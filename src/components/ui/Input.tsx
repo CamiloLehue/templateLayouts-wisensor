@@ -22,7 +22,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
     ref
   ) => {
     const baseStyles =
-      "py-2.5 border bg-bg-100 text-text-100 placeholder-text-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition rounded-lg";
+      "py-2.5 border bg-background text-primary placeholder-secondary focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition rounded-lg";
 
     const errorStyles = error
       ? "border-red-500 focus:ring-red-500"
@@ -41,7 +41,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
         <div className={`relative ${fullWidth ? "w-full" : ""}`}>
           {leftIcon && (
             <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-              <span className="h-5 w-5 text-text-100">{leftIcon}</span>
+              <span className="h-5 w-5 text-primary">{leftIcon}</span>
             </div>
           )}
           <input
@@ -52,7 +52,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
           />
           {rightIcon && (
             <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
-              <span className="h-5 w-5 text-text-100">{rightIcon}</span>
+              <span className="h-5 w-5 text-primary">{rightIcon}</span>
             </div>
           )}
         </div>

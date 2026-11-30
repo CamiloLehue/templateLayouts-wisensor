@@ -49,12 +49,12 @@ export function DataTableWidget<T extends object>({
   // ─── Ordenar ─────────────────────────────────────────────────────────────
   const sorted = sortKey
     ? [...data].sort((a, b) => {
-        const av = a[sortKey];
-        const bv = b[sortKey];
-        if (av === bv) return 0;
-        const cmp = av < bv ? -1 : 1;
-        return sortDir === "asc" ? cmp : -cmp;
-      })
+      const av = a[sortKey];
+      const bv = b[sortKey];
+      if (av === bv) return 0;
+      const cmp = av < bv ? -1 : 1;
+      return sortDir === "asc" ? cmp : -cmp;
+    })
     : data;
 
   // ─── Paginar ─────────────────────────────────────────────────────────────
@@ -91,14 +91,14 @@ export function DataTableWidget<T extends object>({
         <table className="w-full text-sm text-left">
           {/* ── Head ──────────────────────────────────────────────────── */}
           <thead>
-            <tr className="border-b border-border bg-bg-300">
+            <tr className="border-b border-border bg-card">
               {columns.map((col) => (
                 <th
                   key={String(col.key)}
                   className={[
                     cellPad,
-                    "text-xs font-semibold text-text-300 uppercase tracking-wide whitespace-nowrap",
-                    "cursor-pointer select-none hover:text-text-100 transition-colors",
+                    "text-xs font-semibold text-foreground-100 uppercase tracking-wide whitespace-nowrap",
+                    "cursor-pointer select-none hover:text-primary transition-colors",
                   ].join(" ")}
                   style={{ width: col.width }}
                   onClick={() => handleSort(col)}
@@ -124,7 +124,7 @@ export function DataTableWidget<T extends object>({
               <tr>
                 <td
                   colSpan={columns.length}
-                  className="px-4 py-8 text-center text-text-400 text-sm"
+                  className="px-4 py-8 text-center text-contrast-100 text-sm"
                 >
                   Sin datos
                 </td>
@@ -135,8 +135,8 @@ export function DataTableWidget<T extends object>({
                   key={ri}
                   className={[
                     "border-b border-border/50 transition-colors",
-                    striped && ri % 2 === 1 ? "bg-bg-300/40" : "",
-                    hoverable ? "hover:bg-bg-hover" : "",
+                    striped && ri % 2 === 1 ? "bg-card/40" : "",
+                    hoverable ? "hover:bg-accent" : "",
                   ]
                     .filter(Boolean)
                     .join(" ")}
@@ -144,7 +144,7 @@ export function DataTableWidget<T extends object>({
                   {columns.map((col) => (
                     <td
                       key={String(col.key)}
-                      className={`${cellPad} text-text-200`}
+                      className={`${cellPad} text-secondary`}
                     >
                       {col.render
                         ? col.render(row[col.key], row)
@@ -160,7 +160,7 @@ export function DataTableWidget<T extends object>({
 
       {/* ── Paginación ────────────────────────────────────────────────────── */}
       {pageSize > 0 && pages > 1 && (
-        <div className="flex items-center justify-between mt-3 text-xs text-text-400">
+        <div className="flex items-center justify-between mt-3 text-xs text-contrast-100">
           <span>
             {page * pageSize + 1}–{Math.min((page + 1) * pageSize, total)} de{" "}
             {total}
@@ -169,7 +169,7 @@ export function DataTableWidget<T extends object>({
             <button
               disabled={page === 0}
               onClick={() => setPage((p) => p - 1)}
-              className="p-1 rounded hover:bg-bg-300 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+              className="p-1 rounded hover:bg-card disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
             >
               <IconChevronLeft size={14} />
             </button>
@@ -179,7 +179,7 @@ export function DataTableWidget<T extends object>({
             <button
               disabled={page >= pages - 1}
               onClick={() => setPage((p) => p + 1)}
-              className="p-1 rounded hover:bg-bg-300 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+              className="p-1 rounded hover:bg-card disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
             >
               <IconChevronRight size={14} />
             </button>

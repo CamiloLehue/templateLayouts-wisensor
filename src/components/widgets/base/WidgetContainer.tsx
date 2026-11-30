@@ -72,27 +72,27 @@ export function WidgetContainer({
   // ─── Estilos dinámicos ────────────────────────────────────────────────────
   const containerStyle: CSSProperties = absolutePosition
     ? {
-        position: "absolute",
-        left: pos.x,
-        top: pos.y,
-        width: absolutePosition.width ?? "auto",
-        height: absolutePosition.height ?? "auto",
-        zIndex: 100,
-        ...style,
-      }
+      position: "absolute",
+      left: pos.x,
+      top: pos.y,
+      width: absolutePosition.width ?? "auto",
+      height: absolutePosition.height ?? "auto",
+      zIndex: 100,
+      ...style,
+    }
     : gridPosition
-    ? {
+      ? {
         gridColumn: gridPosition.col
           ? `${gridPosition.col} / span ${gridPosition.colSpan ?? 1}`
           : `span ${gridPosition.colSpan ?? 1}`,
         gridRow: gridPosition.row
           ? `${gridPosition.row} / span ${gridPosition.rowSpan ?? 1}`
           : gridPosition.rowSpan
-          ? `span ${gridPosition.rowSpan}`
-          : undefined,
+            ? `span ${gridPosition.rowSpan}`
+            : undefined,
         ...style,
       }
-    : style;
+      : style;
 
   const isDraggable = absolutePosition && draggable;
 
@@ -101,7 +101,7 @@ export function WidgetContainer({
       ref={containerRef}
       style={containerStyle}
       className={[
-        "flex flex-col rounded-xl border border-border-200 bg-bg-200 shadow-sm overflow-hidden",
+        "flex flex-col rounded-xl border border-border-200 bg-foreground shadow-sm overflow-hidden",
         isDraggable ? "cursor-grab active:cursor-grabbing select-none" : "",
         className,
       ]
@@ -118,17 +118,17 @@ export function WidgetContainer({
             {isDraggable && (
               <IconGripHorizontal
                 size={16}
-                className="shrink-0 text-text-200"
+                className="shrink-0 text-secondary"
               />
             )}
             <div className="min-w-0">
               {title && (
-                <p className="text-sm font-semibold text-text-100 truncate">
+                <p className="text-sm font-semibold text-primary truncate">
                   {title}
                 </p>
               )}
               {subtitle && (
-                <p className="text-xs text-text-200 truncate">{subtitle}</p>
+                <p className="text-xs text-secondary truncate">{subtitle}</p>
               )}
             </div>
           </div>
@@ -164,7 +164,7 @@ export function WidgetHeaderButton({
       type="button"
       onClick={onClick}
       aria-label={label}
-      className="p-1 rounded-md text-text-200 hover:text-text-100 hover:bg-bg-300 transition-colors"
+      className="p-1 rounded-md text-secondary hover:text-primary hover:bg-card transition-colors"
     >
       {icon}
     </button>

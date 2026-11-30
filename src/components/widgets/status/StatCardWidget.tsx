@@ -8,7 +8,7 @@ const trendConfig: Record<
 > = {
   up: { icon: IconTrendingUp, color: "text-green-400" },
   down: { icon: IconTrendingDown, color: "text-red-400" },
-  neutral: { icon: IconMinus, color: "text-text-200" },
+  neutral: { icon: IconMinus, color: "text-secondary" },
 };
 
 /**
@@ -58,18 +58,18 @@ export function StatCardWidget({
     >
       <div className="flex items-start justify-between gap-3 border border-border-200/40 p-3 rounded-lg">
         <div className="flex-1 min-w-0">
-          <p className="text-xs font-medium text-text-200 uppercase tracking-wide truncate">
+          <p className="text-xs font-medium text-secondary uppercase tracking-wide truncate">
             {label}
           </p>
           <div className="mt-1 flex items-baseline gap-1.5">
             <span
-              className="text-3xl font-bold text-text-100"
+              className="text-3xl font-bold text-primary"
               style={accentColor ? { color: accentColor } : undefined}
             >
               {value}
             </span>
             {unit && (
-              <span className="text-sm text-text-200 font-medium">{unit}</span>
+              <span className="text-sm text-secondary font-medium">{unit}</span>
             )}
           </div>
 
@@ -81,7 +81,7 @@ export function StatCardWidget({
                 {Math.abs(trend.value)}%
               </span>
               {trend.label && (
-                <span className="text-text-200">{trend.label}</span>
+                <span className="text-secondary">{trend.label}</span>
               )}
             </div>
           )}
@@ -89,7 +89,7 @@ export function StatCardWidget({
 
         {icon && (
           <div
-            className="shrink-0 p-2.5 rounded-lg bg-bg-300"
+            className="shrink-0 p-2.5 rounded-lg bg-card"
             style={accentColor ? { color: accentColor } : { color: "#8ecae0" }}
           >
             {icon}

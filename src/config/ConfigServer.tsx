@@ -1,7 +1,7 @@
 //  Configuración de empresa
 import logoWhite from "@/assets/company/AST-LOGO_BLANCO.png";
 import logoBlack from "@/assets/company/AST-LOGO_NEGRO.png";
-import { IconLayoutDashboard } from "@tabler/icons-react";
+import { IconBrain, IconBrandParsinta, IconCapStraight, IconCategory, IconChecklist, IconCirclesRelation, IconDatabase, IconEaseInOutControlPoints, IconFileAnalytics, IconFlagCheck, IconHexagonLetterA, IconHexagonLetterZ, IconLayoutDashboard, IconLivePhoto, IconLiveView, IconPackageImport, IconView360Number } from "@tabler/icons-react";
 import React from "react";
 import Dashboard from "@/features/dashboard/pages/Dashboard";
 
@@ -11,6 +11,7 @@ import { UserProfilePage } from "@/template/user-profile";
 import { CompaniesPage } from "@/template/companies";
 import { ServicesPanelPage } from "@/template/services-panel";
 import { NotificationsPage } from "@/template/notifications";
+import Live from "@/features/live/pages/Live";
 
 const name = import.meta.env.VITE_COMPANY_NAME;
 const address = import.meta.env.VITE_COMPANY_ADDRESS;
@@ -46,6 +47,7 @@ export interface NavigationItem {
   id: number;
   name: string;
   link: string;
+  category: string;
   icon: React.ElementType;
   component: React.ComponentType;
   target: boolean;
@@ -57,6 +59,7 @@ export interface AppConfig {
   PROVIDER_APP: string;
   THEME_APP?: string;
   NAVIGATION_APP: NavigationItem[];
+  NAVIGATION_APP_HEADER: NavigationItem[];
   TEMPLATE_ROUTES?: NavigationItem[];
 }
 
@@ -88,15 +91,172 @@ export const configServer = () => {
   // Navegación del sistema (aparece en el Sidebar)
   // Aquí se agregarán los menús específicos de cada sistema
   const NAVIGATION_DATA: NavigationItem[] = [
+    // category: "detección",
     {
       id: 1,
-      name: "Dashboard",
+      name: "Sitios y capas",
       link: "/",
-      icon: IconLayoutDashboard,
+      category: "detección",
+      icon: IconCapStraight,
       component: Dashboard,
       target: false,
       state: true,
-    }
+    },
+    {
+      id: 2,
+      name: "Repositorio en vivo",
+      link: "/",
+      category: "detección",
+      icon: IconPackageImport,
+      component: Dashboard,
+      target: false,
+      state: true,
+    },
+    {
+      id: 3,
+      name: "Verificación Categorías",
+      link: "/",
+      category: "detección",
+      icon: IconCategory,
+      component: Dashboard,
+      target: false,
+      state: true,
+    },
+    {
+      id: 4,
+      name: "Modelo y confiabilidad",
+      link: "/",
+      category: "detección",
+      icon: IconBrain,
+      component: Dashboard,
+      target: false,
+      state: true,
+    },
+    // category: "análisis y datos",
+    {
+      id: 5,
+      name: "Workspace + SQL",
+      link: "/",
+      category: "análisis y datos",
+      icon: IconDatabase,
+      component: Dashboard,
+      target: false,
+      state: true,
+    },
+    {
+      id: 6,
+      name: "Zonas",
+      link: "/",
+      category: "análisis y datos",
+      icon: IconHexagonLetterZ,
+      component: Dashboard,
+      target: false,
+      state: true,
+    },
+    {
+      id: 7,
+      name: "Análisis por zonas",
+      link: "/",
+      category: "análisis y datos",
+      icon: IconHexagonLetterA,
+      component: Dashboard,
+      target: false,
+      state: true,
+    },
+    {
+      id: 8,
+      name: "Tracks y similitud",
+      link: "/",
+      category: "análisis y datos",
+      icon: IconEaseInOutControlPoints,
+      component: Dashboard,
+      target: false,
+      state: true,
+    },
+    {
+      id: 9,
+      name: "Relaciones Automáticas",
+      link: "/",
+      category: "análisis y datos",
+      icon: IconCirclesRelation,
+      component: Dashboard,
+      target: false,
+      state: true,
+    },
+    {
+      id: 10,
+      name: "Informes",
+      link: "/",
+      category: "análisis y datos",
+      icon: IconFileAnalytics,
+      component: Dashboard,
+      target: false,
+      state: true,
+    },
+    // Agregar aquí más rutas específicas del sistema...
+  ];
+
+  const NAVIGATION_DATA_HEADER: NavigationItem[] = [
+    {
+      id: 1,
+      name: "Live",
+      link: "/live",
+      icon: IconLivePhoto,
+      category: "intelligence",
+      component: Live,
+      target: false,
+      state: true,
+    },
+    {
+      id: 2,
+      name: "Panorama",
+      link: "/panorama",
+      icon: IconLiveView,
+      category: "intelligence",
+      component: Dashboard,
+      target: false,
+      state: true,
+    },
+    {
+      id: 3,
+      name: "360",
+      link: "/360",
+      icon: IconView360Number,
+      category: "intelligence",
+      component: Dashboard,
+      target: false,
+      state: true,
+    },
+    {
+      id: 4,
+      name: "Casos",
+      link: "/casos",
+      icon: IconChecklist,
+      category: "intelligence",
+      component: Dashboard,
+      target: false,
+      state: true,
+    },
+    {
+      id: 5,
+      name: "Revisión",
+      link: "/revision",
+      icon: IconFlagCheck,
+      category: "intelligence",
+      component: Dashboard,
+      target: false,
+      state: true,
+    },
+    {
+      id: 6,
+      name: "Videoanalítica",
+      link: "/videoanalitica",
+      icon: IconBrandParsinta,
+      category: "intelligence",
+      component: Dashboard,
+      target: false,
+      state: true,
+    },
     // Agregar aquí más rutas específicas del sistema...
   ];
 
@@ -108,6 +268,7 @@ export const configServer = () => {
       name: "Mi Perfil",
       link: "/template/perfil",
       icon: IconLayoutDashboard,
+      category: "system",
       component: UserProfilePage,
       target: false,
       state: true,
@@ -117,6 +278,7 @@ export const configServer = () => {
       name: "Mis Compañías",
       link: "/template/companias",
       icon: IconLayoutDashboard,
+      category: "system",
       component: CompaniesPage,
       target: false,
       state: true,
@@ -126,6 +288,7 @@ export const configServer = () => {
       name: "Mis Servicios",
       link: "/template/servicios",
       icon: IconLayoutDashboard,
+      category: "system",
       component: ServicesPanelPage,
       target: false,
       state: true,
@@ -135,6 +298,7 @@ export const configServer = () => {
       name: "Panel Admin",
       link: "/template/admin",
       icon: IconLayoutDashboard,
+      category: "system",
       component: AdminPage,
       target: false,
       state: true,
@@ -144,6 +308,7 @@ export const configServer = () => {
       name: "Configuración",
       link: "/template/configuracion",
       icon: IconLayoutDashboard,
+      category: "system",
       component: () => <div className="p-6">Configuración del sistema</div>,
       target: false,
       state: true,
@@ -153,6 +318,7 @@ export const configServer = () => {
       name: "Notificaciones",
       link: "/template/notificaciones",
       icon: IconLayoutDashboard,
+      category: "system",
       component: NotificationsPage,
       target: false,
       state: true,
@@ -164,6 +330,7 @@ export const configServer = () => {
     PROVIDER_APP: app_provider,
     THEME_APP: app_theme,
     NAVIGATION_APP: NAVIGATION_DATA,
+    NAVIGATION_APP_HEADER: NAVIGATION_DATA_HEADER,
     TEMPLATE_ROUTES: TEMPLATE_ROUTES,
   };
 

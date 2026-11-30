@@ -49,21 +49,21 @@ export function ProgressWidget({
             pct >= 90
               ? "#f87171"
               : pct >= 70
-              ? "#fbbf24"
-              : color;
+                ? "#fbbf24"
+                : color;
 
           return (
             <li key={i} className="flex flex-col gap-1.5 bg-bg">
               <div className="flex items-center justify-between text-xs">
-                <span className="text-text-200 font-medium">{item.label}</span>
+                <span className="text-secondary font-medium">{item.label}</span>
                 <span className="font-bold" style={{ color: valueColor }}>
                   {item.value}/{max}
-                  <span className="text-text-200 font-normal ml-1">
+                  <span className="text-secondary font-normal ml-1">
                     ({pct.toFixed(0)}%)
                   </span>
                 </span>
               </div>
-              <div className="h-2 rounded-full bg-bg-300 overflow-hidden">
+              <div className="h-2 rounded-full bg-card overflow-hidden">
                 <div
                   className="h-full rounded-full transition-all duration-500"
                   style={{ width: `${pct}%`, backgroundColor: color }}

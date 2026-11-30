@@ -3,7 +3,8 @@ import type { AppConfig } from "@/config/ConfigServer";
 import { NotificationDropdown } from "@/template/notifications";
 import { UserMenu } from "@/template/components";
 import { useBreakpoint } from "@/hooks/useBreakpoints";
-import { IconCategory2 } from "@tabler/icons-react";
+import { IconCategory2, IconMinusVertical } from "@tabler/icons-react";
+import { NavLink } from "react-router";
 
 function Header({
   useConfigApp,
@@ -16,28 +17,58 @@ function Header({
 }) {
   const { isMobile } = useBreakpoint();
   return (
-    <header className="max-w-7xl h-10 mx-auto rounded-xl shadow bg-bg-100  text-text-100 w-full z-60 flex items-center relative">
-      <div className="w-full flex items-center justify-between ">
-        <div className="px-5 flex gap-1">
-          <h4 className="font-bold text-text-200">
-            <span className="text-brand-100">
+    <header className=" text-primary w-full z-60 flex items-center relative ">
+      <div className="flex items-center gap-1 bg-background rounded-lg py-1 px-1.5">
+        {useConfigApp.NAVIGATION_APP_HEADER.map((item) => {
+          const Icon = item.icon;
+          return (
+            <NavLink
+              key={item.id}
+              to={item.link}
+              className={({ isActive }: { isActive: boolean }) => `
+                    flex items-center gap-1 text-contrast  py-2 px-4 rounded hover:text-foreground-100 transition-all duration-300 text-nowrap 
+                    ${isActive ? "bg-contrast hover:bg-contrast/95 text-contrast-100 px-7" : "text-contrast"}
+            `}
+              target={item.target ? "_blank" : "_self"}
+              rel="noreferrer"
+            >
+              <span>
+                <Icon size={22} stroke={1.5} className={item.name === "Live" && "text-red-500 animate-pulse"} />
+              </span>
+              {item.name}
+
+            </NavLink>
+          );
+        })}
+      </div>
+      <div className="px-10 flex gap-4 items-center">
+        <div className="h-1.5 w-1.5 bg-green-400 rounded-full "></div>
+        <div className="h-1.5 w-1.5 bg-amber-300 rounded-full "></div>
+        <div className="h-1.5 w-1.5 bg-green-400 rounded-full "></div>
+      </div>
+      <div className="w-full flex items-center justify-between  ">
+        <div className="relative border-t border-red-500 shadow px-5 flex gap-1 bg-linear-to-bl from-card to-card/10 rounded-tr-none py-1 rounded-full">
+          <h4 className="font-bold text-contrast">
+            <span className="text-card">
               {useConfigApp.PROVIDER_APP.slice(0, 2)}
             </span>
             {useConfigApp.PROVIDER_APP.slice(2)}
           </h4>
+          <span className="text-contrast"><IconMinusVertical stroke={2} /></span>
+          {!isMobile && (
+            <div className="">
+              <span className="text-contrast capitalize">
+                {useConfigApp.NAME_APP}
+              </span>
+            </div>
+          )}
         </div>
-        {!isMobile && (
-          <div className="absolute left-[50%] top-2 -translate-x-1/2">
-            <span className="text-2xl  text-text-200 font-secondary capitalize">
-              {useConfigApp.NAME_APP}
-            </span>
-          </div>
-        )}
+
         <div className="flex items-center gap-3">
           <div className="flex items-center justify-center gap-3 px-1 rounded-2xl">
             {isMobile && (
               <button
-                className="text-text-100"
+                className="text-primary"
                 onClick={() => setIsOpenSidebar(!isOpenSidebar)}
               >
                 <IconCategory2 size={20} />

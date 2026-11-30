@@ -10,7 +10,7 @@ export interface CheckboxProps
 export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
   ({ className = "", label, error = false, id, ...props }, ref) => {
     const baseStyles =
-      "h-4 w-4 text-blue-600 focus:ring-blue-500 border-border rounded bg-bg-100";
+      "h-4 w-4 text-blue-600 focus:ring-blue-500 border-border rounded bg-background";
 
     const errorStyles = error ? "border-red-500" : "";
 
@@ -26,7 +26,7 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
           />
           <label
             htmlFor={id}
-            className="ml-2 block text-sm text-text-100 cursor-pointer"
+            className="ml-2 block text-sm text-primary cursor-pointer"
           >
             {label}
           </label>

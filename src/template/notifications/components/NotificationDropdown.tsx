@@ -35,15 +35,13 @@ function NotificationItem({
 
   return (
     <div
-      className={`px-4 py-3 border-b border-border last:border-b-0 hover:bg-bg-200 transition-colors group ${
-        isUnread ? "bg-bg-200/50" : ""
-      }`}
+      className={`px-4 py-3 border-b border-border last:border-b-0 hover:bg-foreground transition-colors group ${isUnread ? "bg-foreground/50" : ""
+        }`}
     >
       <div className="flex gap-3">
         <div
-          className={`w-2 h-2 rounded-full mt-2 shrink-0 ${
-            typeStyles[notification.type]
-          }`}
+          className={`w-2 h-2 rounded-full mt-2 shrink-0 ${typeStyles[notification.type]
+            }`}
         />
         <div className="flex-1 min-w-0">
           <div className="flex items-start justify-between gap-2">
@@ -51,9 +49,8 @@ function NotificationItem({
               {notification.actionUrl ? (
                 <NavLink
                   to={notification.actionUrl}
-                  className={`text-sm hover:underline ${
-                    isUnread ? "font-medium" : ""
-                  }`}
+                  className={`text-sm hover:underline ${isUnread ? "font-medium" : ""
+                    }`}
                 >
                   {notification.title}
                 </NavLink>
@@ -64,17 +61,17 @@ function NotificationItem({
               )}
             </div>
             {isUnread && (
-              <span className="w-2 h-2 bg-200 rounded-full shrink-0 mt-1.5" />
+              <span className="w-2 h-2 foreground rounded-full shrink-0 mt-1.5" />
             )}
           </div>
-          <p className="text-xs text-text-200 mt-0.5 line-clamp-2">
+          <p className="text-xs text-secondary mt-0.5 line-clamp-2">
             {notification.message}
           </p>
           <div className="flex items-center justify-between mt-1">
-            <span className="text-[10px] text-text-200">
+            <span className="text-[10px] text-secondary">
               {formatTime(notification.createdAt)}
             </span>
-            
+
             {/* Acciones (visibles en hover) */}
             <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
               {isUnread && (
@@ -83,7 +80,7 @@ function NotificationItem({
                     e.stopPropagation();
                     onMarkAsRead(notification.id);
                   }}
-                  className="p-1 hover:bg-bg-100 rounded"
+                  className="p-1 hover:bg-background rounded"
                   title="Marcar como leída"
                 >
                   <IconCheck size={14} />
@@ -94,7 +91,7 @@ function NotificationItem({
                   e.stopPropagation();
                   onDelete(notification.id);
                 }}
-                className="p-1 hover:bg-bg-100 rounded text-red-500"
+                className="p-1 hover:bg-background rounded text-red-500"
                 title="Eliminar"
               >
                 <IconTrash size={14} />
@@ -128,13 +125,13 @@ export default function NotificationDropdown() {
           <div className="relative top-1 transition-colors cursor-pointer">
             <IconBell size={20} />
             {unreadCount > 0 && (
-              <span className="absolute -top-0.5 -right-2 px-1 bg-red-500 rounded-full flex justify-center items-center text-text-100 text-[10px] font-semibold">
+              <span className="absolute -top-0.5 -right-2 px-1 bg-red-500 rounded-full flex justify-center items-center text-primary text-[10px] font-semibold">
                 {unreadCount > 9 ? "9+" : unreadCount}
               </span>
             )}
           </div>
         }
-        menuClassName="bg-bg-100 border border-border shadow-xl"
+        menuClassName="bg-background border border-border shadow-xl"
         align="right"
       >
         <div className="w-80 ">
@@ -144,7 +141,7 @@ export default function NotificationDropdown() {
             {unreadCount > 0 && (
               <button
                 onClick={markAllAsRead}
-                className="text-xs text-200 hover:text-200/80 transition-colors"
+                className="text-xs secondary hover:secondary/80 transition-colors"
               >
                 Marcar todas como leídas
               </button>
@@ -166,10 +163,10 @@ export default function NotificationDropdown() {
               <div className="py-8 text-center">
                 <IconBell
                   size={32}
-                  className="mx-auto text-text-200 mb-2"
+                  className="mx-auto text-secondary mb-2"
                   stroke={1.5}
                 />
-                <p className="text-sm text-text-200">
+                <p className="text-sm text-secondary">
                   No tienes notificaciones
                 </p>
               </div>
@@ -181,7 +178,7 @@ export default function NotificationDropdown() {
             <div className="px-4 py-2.5 border-t border-border">
               <NavLink
                 to="/template/notificaciones"
-                className="block w-full text-xs text-center text-200 hover:text-200/80 transition-colors font-medium"
+                className="block w-full text-xs text-center secondary hover:secondary/80 transition-colors font-medium"
               >
                 Ver todas las notificaciones ({notifications.length})
               </NavLink>

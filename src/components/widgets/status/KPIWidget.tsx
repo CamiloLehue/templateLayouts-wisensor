@@ -10,7 +10,7 @@ const trendIcon: Record<TrendDirection, typeof IconTrendingUp> = {
 const trendColor: Record<TrendDirection, string> = {
   up: "text-green-400",
   down: "text-red-400",
-  neutral: "text-text-200",
+  neutral: "text-secondary",
 };
 
 const colsClass: Record<1 | 2 | 3 | 4, string> = {
@@ -69,25 +69,25 @@ export function KPIWidget({
           return (
             <div
               key={i}
-              className="flex flex-col gap-1 p-3 rounded-lg bg-bg-300 border border-border/50"
+              className="flex flex-col gap-1 p-3 rounded-lg bg-card border border-border/50"
             >
-              <p className="text-xs text-text-200 font-medium truncate">
+              <p className="text-xs text-secondary font-medium truncate">
                 {item.label}
               </p>
               <div className="flex items-baseline gap-1">
                 <span
-                  className="text-xl font-bold text-text-100"
+                  className="text-xl font-bold text-primary"
                   style={item.color ? { color: item.color } : undefined}
                 >
                   {item.value}
                 </span>
                 {item.unit && (
-                  <span className="text-xs text-text-200">{item.unit}</span>
+                  <span className="text-xs text-secondary">{item.unit}</span>
                 )}
               </div>
               {item.target !== undefined && (
                 <div className="mt-1">
-                  <div className="h-1 rounded-full bg-bg-400 overflow-hidden">
+                  <div className="h-1 rounded-full bg-contrast overflow-hidden">
                     <div
                       className="h-full rounded-full transition-all"
                       style={{
@@ -96,7 +96,7 @@ export function KPIWidget({
                       }}
                     />
                   </div>
-                  <p className="text-[10px] text-text-200 mt-0.5">
+                  <p className="text-[10px] text-secondary mt-0.5">
                     Meta: {item.target}
                   </p>
                 </div>

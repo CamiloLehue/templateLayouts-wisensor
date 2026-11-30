@@ -1,7 +1,7 @@
 import { IconChevronLeft, IconChevronRight, IconX } from "@tabler/icons-react";
 import { useSidebar } from "../../../libs/zustand/hooks/useUI";
 import { useTheme } from "@/context/ThemeContext";
-import type { CompanyConfig, AppConfig } from "@/config/ConfigServer";
+import type { CompanyConfig, AppConfig, NavigationItem } from "@/config/ConfigServer";
 import { Link, NavLink } from "react-router";
 import { useEffect, useState } from "react";
 import { useBreakpoint } from "@/hooks/useBreakpoints";
@@ -32,18 +32,17 @@ function Sidebar({
   }, [isCollapsed, isHovered, setCollapsed]);
 
   return !isMobile ? (
-    <aside className={`relative bg-bg-200 min-h-screen w-19 z-10 `}>
+    <aside className={`relative bg-foreground min-h-screen w-19 z-10 `}>
       <div
-        className={`absolute top-0 left-0 h-full rounded-e-2xl    ${
-          isCollapsed
-            ? "w-19 animate-slide-in-left"
-            : "w-64  bg-bg-100"
-        } transition-all duration-200 ease-in-out flex flex-col justify-between`}
+        className={`absolute top-0 left-0 h-full rounded-e-2xl    ${isCollapsed
+          ? "w-19 animate-slide-in-left"
+          : "w-64  bg-background"
+          } transition-all duration-200 ease-in-out flex flex-col justify-between`}
         onMouseEnter={() => setIsHovered(true)}
         onMouseLeave={() => setIsHovered(false)}
       >
         <button
-          className="absolute top-3 -right-10 text-text-300 outline outline-transparent p-0.5 hover:text-text-100 bg-bg-100 hover:bg-brand-100 rounded-full"
+          className="absolute top-16.5 right-6 text-foreground-100 outline outline-transparent p-0.5 hover:text-primary bg-background hover:bg-brand-100 rounded"
           onClick={() => setCollapsed(!isCollapsed)}
         >
           {isCollapsed ? (
@@ -52,8 +51,8 @@ function Sidebar({
             <IconChevronLeft size={20} />
           )}
         </button>
-        <div className="w-full h-full p-1">
-          <div className="bg-bg-100 rounded-lg">
+        <div className="w-full h-full ">
+          <div className="bg-background ">
             <TopSidebar
               isCollapsed={isCollapsed}
               useCompany={useCompany}
@@ -70,9 +69,9 @@ function Sidebar({
     </aside>
   ) : (
     isOpenSidebar && (
-      <div className="fixed inset-0 z-50 bg-bg-100">
+      <div className="fixed inset-0 z-50 bg-background">
         <button
-          className="fixed top-2 right-2 bg-bg-100  z-50 p-2 text-text-300 outline outline-transparent "
+          className="fixed top-2 right-2 bg-background  z-50 p-2 text-foreground-100 outline outline-transparent "
           onClick={() => setIsOpenSidebar(!isOpenSidebar)}
         >
           <IconX size={20} />
@@ -94,11 +93,10 @@ function Sidebar({
 const BottomSidebar = ({ isCollapsed }: { isCollapsed: boolean }) => {
   return (
     <div
-      className={`border-t border-border bg-bg-200 flex items-center p-3 ${
-        isCollapsed ? "justify-center" : "justify-start"
-      } `}
+      className={`border-t border-border bg-foreground flex items-center p-3 ${isCollapsed ? "justify-center" : "justify-start"
+        } `}
     >
-      <span className={`text-xs text-text-200 text-center`}>
+      <span className={`text-xs text-secondary text-center`}>
         © {new Date().getFullYear()} v0.0.1
       </span>
     </div>
@@ -112,33 +110,60 @@ const MenuNavigation = ({
   isCollapsed: boolean;
   useConfigApp: AppConfig;
 }) => {
+  const groupedNavigation = _useConfigApp.NAVIGATION_APP.reduce<
+    Record<string, NavigationItem[]>
+  >((acc, item) => {
+    const category = item.category || "general";
+    if (!acc[category]) {
+      acc[category] = [];
+    }
+    acc[category].push(item);
+    return acc;
+  }, {});
+
+  const categories = Object.entries(groupedNavigation);
+
   return (
     <div
-      className={` ${_isCollapsed ? "mt-4  p-1 " : "mt-4 p-1 mx-1 bg-bg-100 rounded-lg"} `}
+      className={` ${_isCollapsed ? "mt-4 p-1 space-y-2" : "mt-4 p-1 mx-1 bg-background rounded-lg space-y-3"} `}
     >
-      {_useConfigApp.NAVIGATION_APP.map((item) => {
-        const Icon = item.icon;
-        return (
-          <NavLink
-            key={item.id}
-            to={item.link}
-            className={({ isActive }: { isActive: boolean }) => `
-              flex items-center text-text-100  p-3 rounded hover:bg-bg-200 transition-all duration-300
-              ${_isCollapsed ? "justify-center" : "justify-start"}
-              ${isActive ? "bg-bg-300 hover:bg-bg-200" : "text-text-100"}
-            `}
-            target={item.target ? "_blank" : "_self"}
-            rel="noreferrer"
-          >
-            <span>
-              <Icon size={22} stroke={1.5} />
+      {categories.map(([category, items], groupIndex) => (
+        <div key={category}>
+          {!_isCollapsed ? (
+            <span className="block px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-foreground-100 truncate">
+              {category}
             </span>
-            {!_isCollapsed && (
-              <span className="ml-2 truncate">{item.name}</span>
-            )}
-          </NavLink>
-        );
-      })}
+          ) : (
+            groupIndex > 0 && <div className="my-1 border-t border-border" />
+          )}
+
+          <div className="space-y-0.5">
+            {items.map((item) => {
+              const Icon = item.icon;
+              return (
+                <NavLink
+                  key={item.id}
+                  to={item.link}
+                  className={({ isActive }: { isActive: boolean }) => `
+                    flex items-center bg-foreground text-contrast p-3 rounded hover:bg-card hover:text-contrast transition-all duration-300
+                    ${_isCollapsed ? "justify-center" : "justify-start"}
+                    ${isActive ? "bg-contrast hover:bg-card" : "text-contrast"}
+                  `}
+                  target={item.target ? "_blank" : "_self"}
+                  rel="noreferrer"
+                >
+                  <span>
+                    <Icon size={22} stroke={1.5} />
+                  </span>
+                  {!_isCollapsed && (
+                    <span className="ml-2 truncate">{item.name}</span>
+                  )}
+                </NavLink>
+              );
+            })}
+          </div>
+        </div>
+      ))}
     </div>
   );
 };

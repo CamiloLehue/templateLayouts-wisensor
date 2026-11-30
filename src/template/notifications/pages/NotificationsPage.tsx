@@ -111,13 +111,13 @@ export default function NotificationsPage() {
         <div className="flex items-center justify-between mb-6">
           <div>
             <h1 className="text-2xl font-bold">Notificaciones</h1>
-            <p className="text-text-200 text-sm mt-1">
+            <p className="text-secondary text-sm mt-1">
               {stats.unread} sin leer de {stats.total} totales
             </p>
           </div>
           <NavLink
             to="/template/notificaciones/preferencias"
-            className="flex items-center gap-2 px-4 py-2 text-sm border border-border rounded-lg hover:bg-bg-200 transition-colors"
+            className="flex items-center gap-2 px-4 py-2 text-sm border border-border rounded-lg hover:bg-foreground transition-colors"
           >
             <IconSettings size={18} />
             Preferencias
@@ -130,18 +130,17 @@ export default function NotificationsPage() {
             <button
               key={type}
               onClick={() => setSelectedType(selectedType === type ? "all" : type)}
-              className={`p-4 rounded-lg border transition-colors ${
-                selectedType === type
-                  ? "border-secondary bg-200/10"
-                  : "border-border hover:bg-bg-200"
-              }`}
+              className={`p-4 rounded-lg border transition-colors ${selectedType === type
+                ? "border-secondary foreground/10"
+                : "border-border hover:bg-foreground"
+                }`}
             >
               <div
                 className={`w-8 h-8 rounded-lg ${typeStyles[type].bg} ${typeStyles[type].text} flex items-center justify-center mb-2`}
               >
                 <IconBell size={18} />
               </div>
-              <p className="text-xs text-text-200">{typeLabels[type]}</p>
+              <p className="text-xs text-secondary">{typeLabels[type]}</p>
               <p className="text-lg font-semibold">{stats.byType[type] || 0}</p>
             </button>
           ))}
@@ -150,25 +149,23 @@ export default function NotificationsPage() {
         {/* Tabs y Búsqueda */}
         <div className="flex items-center justify-between mb-4 gap-4">
           {/* Tabs */}
-          <div className="flex gap-1 p-1 bg-bg-200 rounded-lg">
+          <div className="flex gap-1 p-1 bg-foreground rounded-lg">
             <button
               onClick={() => setActiveTab("all")}
-              className={`px-4 py-2 text-sm rounded-md transition-colors ${
-                activeTab === "all"
-                  ? "bg-bg-100 shadow"
-                  : "hover:bg-bg-100/50"
-              }`}
+              className={`px-4 py-2 text-sm rounded-md transition-colors ${activeTab === "all"
+                ? "bg-background shadow"
+                : "hover:bg-background/50"
+                }`}
             >
               <IconInbox size={16} className="inline mr-2" />
               Todas
             </button>
             <button
               onClick={() => setActiveTab("unread")}
-              className={`px-4 py-2 text-sm rounded-md transition-colors ${
-                activeTab === "unread"
-                  ? "bg-bg-100 shadow"
-                  : "hover:bg-bg-100/50"
-              }`}
+              className={`px-4 py-2 text-sm rounded-md transition-colors ${activeTab === "unread"
+                ? "bg-background shadow"
+                : "hover:bg-background/50"
+                }`}
             >
               <IconBell size={16} className="inline mr-2" />
               Sin leer ({stats.unread})
@@ -179,27 +176,27 @@ export default function NotificationsPage() {
           <div className="relative flex-1 max-w-xs">
             <IconSearch
               size={18}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-text-200"
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-secondary"
             />
             <input
               type="text"
               placeholder="Buscar notificaciones..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 text-sm border border-border rounded-lg bg-bg-100 focus:outline-none focus:ring-2 focus:ring-secondary/50"
+              className="w-full pl-10 pr-4 py-2 text-sm border border-border rounded-lg bg-background focus:outline-none focus:ring-2 focus:ring-secondary/50"
             />
           </div>
         </div>
 
         {/* Acciones en lote */}
         {selectedNotifications.length > 0 && (
-          <div className="flex items-center gap-4 mb-4 p-3 bg-200/10 border border-secondary/30 rounded-lg">
+          <div className="flex items-center gap-4 mb-4 p-3 foreground/10 border border-secondary/30 rounded-lg">
             <span className="text-sm">
               {selectedNotifications.length} seleccionadas
             </span>
             <button
               onClick={bulkMarkAsRead}
-              className="flex items-center gap-1 px-3 py-1.5 text-sm hover:bg-200/20 rounded transition-colors"
+              className="flex items-center gap-1 px-3 py-1.5 text-sm hover:foreground/20 rounded transition-colors"
             >
               <IconCheck size={16} /> Marcar como leídas
             </button>
@@ -215,7 +212,7 @@ export default function NotificationsPage() {
         {/* Lista de notificaciones */}
         <div className="border border-border rounded-lg overflow-hidden">
           {/* Header de lista */}
-          <div className="flex items-center gap-4 px-4 py-3 bg-bg-200 border-b border-border">
+          <div className="flex items-center gap-4 px-4 py-3 bg-foreground border-b border-border">
             <input
               type="checkbox"
               checked={
@@ -225,13 +222,13 @@ export default function NotificationsPage() {
               onChange={selectAll}
               className="rounded"
             />
-            <span className="text-sm text-text-200 flex-1">
+            <span className="text-sm text-secondary flex-1">
               {filteredNotifications.length} notificaciones
             </span>
             {stats.unread > 0 && (
               <button
                 onClick={markAllAsRead}
-                className="text-xs text-200 hover:underline"
+                className="text-xs secondary hover:underline"
               >
                 <IconChecks size={14} className="inline mr-1" />
                 Marcar todas como leídas
@@ -256,10 +253,10 @@ export default function NotificationsPage() {
               <div className="py-12 text-center">
                 <IconInbox
                   size={48}
-                  className="mx-auto text-text-200 mb-3"
+                  className="mx-auto text-secondary mb-3"
                   stroke={1}
                 />
-                <p className="text-text-200">
+                <p className="text-secondary">
                   No hay notificaciones
                   {activeTab === "unread" && " sin leer"}
                 </p>
@@ -292,9 +289,8 @@ function NotificationRow({
 
   return (
     <div
-      className={`flex items-start gap-4 px-4 py-4 hover:bg-bg-200 transition-colors group ${
-        isUnread ? "bg-200/5" : ""
-      }`}
+      className={`flex items-start gap-4 px-4 py-4 hover:bg-foreground transition-colors group ${isUnread ? "foreground/5" : ""
+        }`}
     >
       <input
         type="checkbox"
@@ -315,18 +311,18 @@ function NotificationRow({
                 {notification.title}
               </p>
               {isUnread && (
-                <span className="w-2 h-2 bg-200 rounded-full" />
+                <span className="w-2 h-2 foreground rounded-full" />
               )}
             </div>
-            <p className="text-sm text-text-200 mt-1 line-clamp-2">
+            <p className="text-sm text-secondary mt-1 line-clamp-2">
               {notification.message}
             </p>
             <div className="flex items-center gap-3 mt-2">
-              <span className="text-xs text-text-200">
+              <span className="text-xs text-secondary">
                 {formatTime(notification.createdAt)}
               </span>
               {notification.category && (
-                <span className="text-xs px-2 py-0.5 bg-bg-200 rounded">
+                <span className="text-xs px-2 py-0.5 bg-foreground rounded">
                   {notification.category}
                 </span>
               )}
@@ -338,7 +334,7 @@ function NotificationRow({
             {isUnread && (
               <button
                 onClick={onMarkAsRead}
-                className="p-2 hover:bg-bg-100 rounded-lg"
+                className="p-2 hover:bg-background rounded-lg"
                 title="Marcar como leída"
               >
                 <IconCheck size={18} />
@@ -358,7 +354,7 @@ function NotificationRow({
         {notification.actionUrl && (
           <NavLink
             to={notification.actionUrl}
-            className="inline-block mt-3 px-4 py-1.5 text-sm bg-200 text-white rounded-lg hover:bg-200/90 transition-colors"
+            className="inline-block mt-3 px-4 py-1.5 text-sm foreground text-white rounded-lg hover:foreground/90 transition-colors"
           >
             {notification.actionLabel || "Ver más"}
           </NavLink>

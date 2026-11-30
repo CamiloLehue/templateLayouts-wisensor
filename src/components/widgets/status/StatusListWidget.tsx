@@ -3,7 +3,7 @@ import type { StatusListWidgetProps, StatusItem } from "../types";
 
 const statusDot: Record<StatusItem["status"], string> = {
   online: "bg-green-400",
-  offline: "bg-text-400",
+  offline: "bg-contrast-100",
   warning: "bg-yellow-400",
   error: "bg-red-400",
   idle: "bg-blue-400",
@@ -74,25 +74,24 @@ export function StatusListWidget({
                   className={`relative inline-flex h-2.5 w-2.5 rounded-full ${statusDot[item.status]}`}
                 />
               </span>
-              <span className="text-sm text-text-100 truncate">{item.label}</span>
+              <span className="text-sm text-primary truncate">{item.label}</span>
             </div>
 
             <div className="flex flex-col items-end shrink-0">
               {item.value && (
-                <span className="text-xs font-medium text-text-200">
+                <span className="text-xs font-medium text-secondary">
                   {item.value}
                 </span>
               )}
               <span
-                className={`text-[10px] font-medium ${
-                  item.status === "online"
-                    ? "text-green-400"
-                    : item.status === "error"
+                className={`text-[10px] font-medium ${item.status === "online"
+                  ? "text-green-400"
+                  : item.status === "error"
                     ? "text-red-400"
                     : item.status === "warning"
-                    ? "text-yellow-400"
-                    : "text-text-200"
-                }`}
+                      ? "text-yellow-400"
+                      : "text-secondary"
+                  }`}
               >
                 {item.lastSeen ?? statusLabel[item.status]}
               </span>
@@ -101,7 +100,7 @@ export function StatusListWidget({
         ))}
 
         {maxVisible && items.length > maxVisible && (
-          <li className="pt-1 text-xs text-text-200 text-center">
+          <li className="pt-1 text-xs text-secondary text-center">
             +{items.length - maxVisible} más
           </li>
         )}

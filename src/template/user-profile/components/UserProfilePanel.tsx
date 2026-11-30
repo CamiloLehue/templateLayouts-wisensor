@@ -11,7 +11,7 @@ export default function UserProfilePanel() {
       <div className="flex items-center justify-center min-h-50">
         <div className="text-center">
           <div className="inline-block h-8 w-8 animate-spin rounded-full border-4 border-solid border-current border-r-transparent"></div>
-          <p className="mt-2 text-sm text-text-100">Cargando perfil...</p>
+          <p className="mt-2 text-sm text-primary">Cargando perfil...</p>
         </div>
       </div>
     );
@@ -43,10 +43,10 @@ export default function UserProfilePanel() {
       <div className="p-6">
         <div className="flex items-start justify-between">
           <div>
-            <h3 className="font-semibold text-text-100">
+            <h3 className="font-semibold text-primary">
               Información del Usuario
             </h3>
-            <p className="mt-1 text-sm text-text-200">
+            <p className="mt-1 text-sm text-secondary">
               Datos de tu cuenta y accesos
             </p>
           </div>
@@ -59,36 +59,35 @@ export default function UserProfilePanel() {
 
         <div className="mt-5 py-5 grid grid-cols-1 gap-4 border-t border-border-200">
           <div>
-            <label className="text-sm font-medium text-text-200">Nombre</label>
-            <p className="mt-1 text-base font-semibold text-text-100">
+            <label className="text-sm font-medium text-secondary">Nombre</label>
+            <p className="mt-1 text-base font-semibold text-primary">
               {user.name}
             </p>
           </div>
           <div>
-            <label className="text-sm font-medium text-text-200">Email</label>
-            <p className="mt-1 text-base font-semibold text-text-100">
+            <label className="text-sm font-medium text-secondary">Email</label>
+            <p className="mt-1 text-base font-semibold text-primary">
               {user.email}
             </p>
           </div>
           <div>
-            <label className="text-sm font-medium text-text-200">Estado</label>
+            <label className="text-sm font-medium text-secondary">Estado</label>
             <p className="mt-1">
               <span
-                className={`inline-flex rounded-full px-2 py-1 text-xs font-semibold ${
-                  user.is_active
-                    ? "bg-green-100 text-green-800"
-                    : "bg-red-100 text-red-800"
-                }`}
+                className={`inline-flex rounded-full px-2 py-1 text-xs font-semibold ${user.is_active
+                  ? "bg-green-100 text-green-800"
+                  : "bg-red-100 text-red-800"
+                  }`}
               >
                 {user.is_active ? "Activo" : "Inactivo"}
               </span>
             </p>
           </div>
           <div>
-            <label className="text-sm font-medium text-text-200">
+            <label className="text-sm font-medium text-secondary">
               Fecha de Creación
             </label>
-            <p className="mt-1 text-base text-text-100">
+            <p className="mt-1 text-base text-primary">
               {new Date(user.created_at).toLocaleDateString("es-ES")}
             </p>
           </div>
@@ -98,15 +97,15 @@ export default function UserProfilePanel() {
       <div className="flex flex-col gap-5">
         <div className="relative grid grid-cols-1 gap-x-5 sm:grid-cols-2">
           <div className="col-span-2 flex justify-center items-center py-5">
-            <small className="text-text-200">Resumen Rápido</small>
+            <small className="text-secondary">Resumen Rápido</small>
           </div>
           <div className="flex items-center p-6 border border-border-200 rounded-2xl">
             <div className="text-3xl">
               <IconBuildingSkyscraper size={25} />
             </div>
             <div className="ml-4">
-              <p className="text-sm font-medium text-text-100">Compañías</p>
-              <p className="text-2xl font-bold text-text-100">
+              <p className="text-sm font-medium text-primary">Compañías</p>
+              <p className="text-2xl font-bold text-primary">
                 {total_companies}
               </p>
             </div>
@@ -116,8 +115,8 @@ export default function UserProfilePanel() {
               <IconSettings size={25} />
             </div>
             <div className="ml-4">
-              <p className="text-sm font-medium text-text-100">Servicios</p>
-              <p className="text-2xl font-bold text-text-100">
+              <p className="text-sm font-medium text-primary">Servicios</p>
+              <p className="text-2xl font-bold text-primary">
                 {total_services}
               </p>
             </div>
@@ -126,8 +125,8 @@ export default function UserProfilePanel() {
 
         {/* Compañías */}
         {companies.length > 0 && (
-          <div className=" bg-bg-100 p-6 shadow">
-            <h3 className="text-lg font-semibold text-text-100 mb-4">
+          <div className=" bg-background p-6 shadow">
+            <h3 className="text-lg font-semibold text-primary mb-4">
               Mis Compañías
             </h3>
             <div className="space-y-3">
@@ -137,12 +136,12 @@ export default function UserProfilePanel() {
                   style={{
                     backgroundColor: companyConfig?.color_theme,
                   }}
-                  className="flex items-center  rounded justify-between  border border-border-200 p-4 hover:bg-bg-200"
+                  className="flex items-center  rounded justify-between  border border-border-200 p-4 hover:bg-foreground"
                 >
                   <div>
-                    <h2 className="font-bold text-text-100">{company.name} </h2>
-                    <p className="text-sm text-text-100">RUT: {company.rut}</p>
-                    <p className="text-sm text-text-100">
+                    <h2 className="font-bold text-primary">{company.name} </h2>
+                    <p className="text-sm text-primary">RUT: {company.rut}</p>
+                    <p className="text-sm text-primary">
                       {companyConfig?.address}
                     </p>
                   </div>
@@ -154,22 +153,22 @@ export default function UserProfilePanel() {
 
         {/* Servicios */}
         {services.length > 0 && (
-          <div className=" bg-bg-100 p-6 shadow">
-            <h3 className="text-lg font-semibold text-text-100 mb-4">
+          <div className=" bg-background p-6 shadow">
+            <h3 className="text-lg font-semibold text-primary mb-4">
               Mis Servicios
             </h3>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {services.map((service) => (
                 <div
                   key={service.id}
-                  className=" border border-border p-4 hover:bg-bg-200"
+                  className=" border border-border p-4 hover:bg-foreground"
                 >
                   <div className="flex items-start justify-between">
                     <div>
-                      <p className="font-medium text-text-100">
+                      <p className="font-medium text-primary">
                         {service.name}
                       </p>
-                      <p className="text-xs text-text-200 mt-1">
+                      <p className="text-xs text-secondary mt-1">
                         {service.code}
                       </p>
                     </div>

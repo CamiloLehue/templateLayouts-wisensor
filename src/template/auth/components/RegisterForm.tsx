@@ -85,7 +85,7 @@ export function RegisterForm() {
           onChange={handleChange}
           className="mt-0.5"
           label={
-            <span className="text-text-100">
+            <span className="text-primary">
               Acepto los{" "}
               <a href="#" className="text-blue-600 hover:text-blue-500">
                 términos y condiciones
@@ -109,7 +109,7 @@ export function RegisterForm() {
         Crear cuenta
       </Button>
 
-      <p className="text-center text-sm text-text-200">
+      <p className="text-center text-sm text-secondary">
         ¿Ya tienes una cuenta?{" "}
         <Link
           to={useAuthConfig.AUTH_LOGIN_PATH}

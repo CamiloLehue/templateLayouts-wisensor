@@ -11,7 +11,7 @@ export default function ServicesPanel() {
       <div className="flex items-center justify-center min-h-100">
         <div className="text-center">
           <div className="inline-block h-8 w-8 animate-spin rounded-full border-4 border-solid border-current border-r-transparent"></div>
-          <p className="mt-2 text-sm text-text-200">Cargando servicios...</p>
+          <p className="mt-2 text-sm text-secondary">Cargando servicios...</p>
         </div>
       </div>
     );
@@ -36,17 +36,17 @@ export default function ServicesPanel() {
     <div className="space-y-6">
       <div>
         <h2 className="text-2xl font-bold">Mis Servicios</h2>
-        <p className="mt-1 text-sm text-text-200">
+        <p className="mt-1 text-sm text-secondary">
           Servicios a los que tienes acceso ({services.length})
         </p>
       </div>
 
       {services.length === 0 ? (
-        <div className="rounded-lg bg-bg-200 p-8 text-center flex justify-center items-center flex-col ">
+        <div className="rounded-lg bg-foreground p-8 text-center flex justify-center items-center flex-col ">
           <p className="text-4xl mb-4">
             <IconSettings size={25} />
           </p>
-          <p className="text-text-200">No tienes servicios asignados</p>
+          <p className="text-secondary">No tienes servicios asignados</p>
         </div>
       ) : (
         <div className="space-y-6">
@@ -54,11 +54,11 @@ export default function ServicesPanel() {
             ([companyName, companyServices]) => (
               <div
                 key={companyName}
-                className="rounded-lg bg-bg-100 border border-border p-6"
+                className="rounded-lg bg-background border border-border p-6"
               >
                 <div className="mb-4 flex items-center justify-between">
                   <h3 className="text-lg font-semibold">{companyName}</h3>
-                  <span className="rounded-full bg-200/10 text-200 px-3 py-1 text-sm font-semibold">
+                  <span className="rounded-full foreground/10 secondary px-3 py-1 text-sm font-semibold">
                     {companyServices.length} servicio
                     {companyServices.length !== 1 ? "s" : ""}
                   </span>
@@ -68,13 +68,13 @@ export default function ServicesPanel() {
                   {companyServices.map((service) => (
                     <div
                       key={service.id}
-                      className="rounded-lg border border-border p-4 hover:shadow-md transition-shadow bg-bg-200"
+                      className="rounded-lg border border-border p-4 hover:shadow-md transition-shadow bg-foreground"
                     >
                       <div className="flex items-start justify-between mb-2">
                         <div className="flex-1">
                           <h4 className="font-semibold">{service.name}</h4>
                           {service.code && (
-                            <p className="text-xs text-text-200 mt-1">
+                            <p className="text-xs text-secondary mt-1">
                               {service.code}
                             </p>
                           )}
@@ -85,14 +85,14 @@ export default function ServicesPanel() {
                       </div>
 
                       {service.description && (
-                        <p className="text-sm text-text-200 mt-2 line-clamp-2">
+                        <p className="text-sm text-secondary mt-2 line-clamp-2">
                           {service.description}
                         </p>
                       )}
 
-                      <div className="mt-3 flex items-center justify-between text-xs text-text-200">
+                      <div className="mt-3 flex items-center justify-between text-xs text-secondary">
                         {service.db_name && (
-                          <span className="rounded bg-bg-100 px-2 py-1">
+                          <span className="rounded bg-background px-2 py-1">
                             DB: {service.db_name}
                           </span>
                         )}
@@ -101,7 +101,7 @@ export default function ServicesPanel() {
                             href={service.website}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-200 hover:underline"
+                            className="secondary hover:underline"
                           >
                             Web
                           </a>
@@ -109,7 +109,7 @@ export default function ServicesPanel() {
                       </div>
 
                       {service.assigned_at && (
-                        <p className="mt-2 text-xs text-text-200">
+                        <p className="mt-2 text-xs text-secondary">
                           Asignado:{" "}
                           {new Date(service.assigned_at).toLocaleDateString(
                             "es-ES",

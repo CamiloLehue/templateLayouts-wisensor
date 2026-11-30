@@ -65,6 +65,13 @@ createRoot(document.getElementById("root")!).render(
                     element={<item.component />}
                   />
                 ))}
+                {useConfigApp.NAVIGATION_APP_HEADER.map((item) => (
+                  <Route
+                    key={item.id}
+                    path={item.link}
+                    element={<item.component />}
+                  />
+                ))}
 
                 {/* Rutas del template (Header/UserMenu) */}
                 {useConfigApp.TEMPLATE_ROUTES?.map((item) => (

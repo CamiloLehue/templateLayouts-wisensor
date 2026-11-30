@@ -23,11 +23,11 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const variantStyles: Record<ButtonVariant, string> = {
   solid:
-    "bg-bg-400 text-text-400 hover:opacity-80 focus:ring-blue-500 border-transparent shadow-sm",
+    "bg-contrast text-contrast-100 hover:opacity-80 focus:ring-blue-500 border-transparent shadow-sm",
   outline:
-    "bg-transparent border-border text-text-100 hover:bg-bg-200 focus:ring-blue-500",
+    "bg-transparent border-border text-primary hover:bg-foreground focus:ring-blue-500",
   ghost:
-    "bg-transparent text-text-100 hover:bg-bg-200 focus:ring-blue-500 border-transparent",
+    "bg-transparent text-primary hover:bg-foreground focus:ring-blue-500 border-transparent",
   link: "bg-transparent text-blue-600 hover:text-blue-500 dark:text-blue-400 focus:ring-blue-500 border-transparent underline-offset-4 hover:underline p-0",
   danger:
     "bg-red-600 text-white hover:bg-red-700 focus:ring-red-500 border-transparent shadow-sm",

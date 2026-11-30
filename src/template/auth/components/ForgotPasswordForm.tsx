@@ -24,10 +24,10 @@ export function ForgotPasswordForm() {
           <IconCheck className="h-6 w-6 text-green-600 dark:text-green-400" />
         </div>
         <div>
-          <h3 className="text-lg font-medium text-text-100">
+          <h3 className="text-lg font-medium text-primary">
             ¡Correo enviado!
           </h3>
-          <p className="mt-2 text-sm text-text-200">
+          <p className="mt-2 text-sm text-secondary">
             Hemos enviado un enlace de recuperación a <strong>{email}</strong>.
             Por favor revisa tu bandeja de entrada.
           </p>
@@ -80,7 +80,7 @@ export function ForgotPasswordForm() {
         Enviar enlace de recuperación
       </Button>
 
-      <p className="text-center text-sm text-text-200">
+      <p className="text-center text-sm text-secondary">
         <Link
           to={useAuthConfig.AUTH_LOGIN_PATH}
           className="font-medium text-blue-600 hover:text-blue-500 dark:text-blue-400"

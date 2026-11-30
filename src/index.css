@@ -27,21 +27,21 @@
 
 @theme {
   /* Fondos (Backgrounds) */
-  --color-bg-100: var(--bg-100);
-  --color-bg-200: var(--bg-200);
-  --color-bg-300: var(--bg-300);
-  --color-bg-400: var(--bg-400);
-  --color-bg-hover: var(--bg-hover);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-contrast: var(--contrast);
+  --color-accent: var(--accent);
 
   /* Colores de Marca y Acción */
   --color-brand-100: var(--brand-100);
   --color-brand-200: var(--brand-200);
 
   /* Textos */
-  --color-text-100: var(--text-100);
-  --color-text-200: var(--text-200);
-  --color-text-300: var(--text-300);
-  --color-text-400: var(--text-400);
+  --color-primary: var(--primary);
+  --color-secondary: var(--secondary);
+  --color-foreground-100: var(--foreground-100);
+  --color-contrast-100: var(--contrast-100);
   /* Bordes */
   --color-border: var(--border-100);
   --color-border-200: var(--border-200);
@@ -50,23 +50,23 @@
 @layer base {
   :root {
     /* Fondos (Backgrounds) */
-    --bg-100: #f2f2f2;
-    --bg-200: #e7e7e7;
-    --bg-300: #ffffff;
-    --bg-400: #000000;
+    --background: #f2f2f2;
+    --foreground: #e7e7e7;
+    --card: #e51616;
+    --contrast: #000000;
 
     /* Interacción */
-    --bg-hover: #e2e8f0;
+    --accent: #e2e8f0;
 
     /* Colores de Marca y Acción */
     --brand-100: #e02c2c;
     --brand-200: #ff4b4b;
 
     /* Textos */
-    --text-100: #1f2937;
-    --text-200: #0a2955;
-    --text-300: #9ca3af;
-    --text-400: #f2f2f2;
+    --primary: #1f2937;
+    --secondary: #0a2955;
+    --foreground-100: #9ca3af;
+    --contrast-100: #f2f2f2;
 
     /* Bordes y Separadores */
     --border-100: #dedfdf;
@@ -75,31 +75,32 @@
 
   .dark {
     /* Fondos (Backgrounds) */
-    --bg-100: #060c0c;
-    --bg-200: #292c33;
-    --bg-300: #373a42;
-    --bg-400: #dce0e4;
+    --background: #060C0C;
+    --foreground: #1B1E24;
+    --card: #e51616;
+    --contrast: #dce0e4;
 
     /* Interacción */
-    --bg-hover: #101a1a;
+    --accent: #282c35;
 
     /* Colores de Marca y Acción */
     --brand-100: #e51616;
-    --brand-200: #00ffe5;
+    --brand-200: #a1a4a7;
 
     /* Textos */
-    --text-100: #f9fafb;
-    --text-200: #9ca3af;
-    --text-300: #6b7280;
-    --text-400: #1f2937;
+    --primary: #f9fafb;
+    --secondary: #9ca3af;
+    --foreground-100: #6b7280;
+    --contrast-100: #1f2937;
 
     /* Bordes y Separadores */
     --border-100: #2a2c37;
     --border-200: #4e525e;
   }
+
   ˝ body {
-    background-color: var(--bg-100);
-    color: var(--text-100) !important;
+    background-color: var(--background);
+    color: var(--primary) !important;
     transition:
       background-color 0.3s ease,
       color 0.3s ease;
@@ -151,6 +152,7 @@
   input {
     @apply transition-all duration-200 ease-in cursor-pointer;
   }
+
   section:not([aria-label]) {
     @apply w-full min-w-screen min-h-150;
   }
@@ -166,8 +168,8 @@ body {
   /* font-family: "Space Grotesk", sans-serif; */
 }
 
-.font-secondary{
-    font-family: "La Belle Aurore", cursive;
+.font-secondary {
+  font-family: "La Belle Aurore", cursive;
 
 }
 

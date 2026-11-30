@@ -1,19 +1,9 @@
-import BottomBar from "@/components/bars/BottomBar";
 import RightBar from "@/components/bars/RightBar";
 import BaseMap from "@/components/baseMap/components/BaseMap";
 import { useBreakpoint } from "@/hooks/useBreakpoints";
-import { LineChartWrapper } from "@/libs/recharts";
 import { useState } from "react";
 import { IconArrowNarrowLeft, IconX } from "@tabler/icons-react";
 
-// Ejemplo de uso
-const actividadPuertas = [
-  { nombre: "Puerta 1", aperturas: 45, cierres: 42 },
-  { nombre: "Puerta 2", aperturas: 32, cierres: 30 },
-  { nombre: "Puerta 3", aperturas: 28, cierres: 28 },
-  { nombre: "Puerta 4", aperturas: 15, cierres: 14 },
-  { nombre: "Puerta 5", aperturas: 52, cierres: 50 },
-];
 
 function Dashboard() {
   const { isMobile } = useBreakpoint();
@@ -24,20 +14,7 @@ function Dashboard() {
     >
       <div className="col-span-10 h-full flex flex-col w-full">
         <BaseMap>{/* Contenido del mapa */}</BaseMap>
-        <BottomBar
-          title="Actividad de Puertas"
-          overlays={<div className="bg-100 px-3">Overlays</div>}
-        >
-          <LineChartWrapper
-            data={actividadPuertas}
-            dataKey={["aperturas", "cierres"]}
-            xAxisKey="nombre"
-            height={170}
-            colors={["gray", "red"]}
-            showGrid={true}
-            showLegend={true}
-          ></LineChartWrapper>
-        </BottomBar>
+
       </div>
       {!isMobile ? (
         <RightBarDashboard />

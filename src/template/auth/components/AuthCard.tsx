@@ -31,13 +31,13 @@ export function AuthCard({ children, title, subtitle }: AuthCardProps) {
       <div
         className={`absolute left-0 top-0  w-full h-full
         
-          ${theme === "dark" ? "bg-linear-120 from-bg-200/50 to-bg-300/50" : "bg-[#ffffff75]"}
+          ${theme === "dark" ? "bg-linear-120 from-foreground/50 to-card/50" : "bg-[#ffffff75]"}
         `}
       ></div>
       <div className="relative flex flex-col justify-center items-center gap-5  max-w-3xl  backdrop-blur py-10 w-full">
         <div className="text-center">
-          <h2 className="text-text-100 font-light">{title}</h2>
-          {subtitle && <p className=" text-text-200 font-light">{subtitle}</p>}
+          <h2 className="text-primary font-light">{title}</h2>
+          {subtitle && <p className=" text-secondary font-light">{subtitle}</p>}
         </div>
         <div className="w-full flex justify-center items-center gap-10 md:flex-row lg:flex-row xl:flex-row flex-col">
           <div className="flex flex-col items-center justify-center gap-5  w-full md:w-1/2 lg:w-1/2 xl:w-1/2 ">
@@ -49,7 +49,7 @@ export function AuthCard({ children, title, subtitle }: AuthCardProps) {
               />
             </div>
             <div className="flex justify-center items-center ">
-              <h1 className="text-center text-transparent text-4xl font-light text-clip bg-clip-text bg-linear-60 from-text-300 via-text-200 to-text-300">
+              <h1 className="text-center text-transparent text-4xl font-light text-clip bg-clip-text bg-linear-60 from-foreground-100 via-secondary to-foreground-100">
                 {useConfigApp.NAME_APP}
               </h1>
             </div>

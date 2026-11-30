@@ -39,32 +39,32 @@ export default function UserMenu() {
       {/* Trigger */}
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-2 pe-2 ps-0.5 bg-bg-200  hover:bg-bg-300 rounded-lg transition-colors"
+        className="flex items-center gap-2 py-1 pe-2 ps-0.5 bg-background  hover:bg-foreground rounded-lg transition-colors"
       >
-        <div className="w-8 h-8 bg-bg-100 rounded-lg flex justify-center items-center">
-          <span className="font-bold text-text-100">
+        <div className="w-8 h-8 bg-background rounded-lg flex justify-center items-center">
+          <span className="font-bold text-brand-200">
             {user?.name?.charAt(0).toUpperCase() || "?"}
           </span>
         </div>
         <div className="flex flex-col text-left">
-          <span className="text-sm font-medium text-text-100">
+          <span className="text-sm font-medium text-primary">
             {user?.name}
           </span>
-          <span className="text-xs text-text-200">{user?.email}</span>
+          <span className="text-xs text-secondary">{user?.email}</span>
         </div>
         <IconChevronDown
           size={16}
-          className={`transition-transform text-text-100 ${isOpen ? "rotate-180" : ""}`}
+          className={`transition-transform text-primary ${isOpen ? "rotate-180" : ""}`}
         />
       </button>
 
       {/* Dropdown Menu */}
       {isOpen && (
-        <div className="absolute animate-fade-in-down animate-duration-300  right-0 top-full mt-2 w-64 bg-bg-100 border border-border rounded-lg shadow-lg z-500 overflow-hidden">
+        <div className="absolute animate-fade-in-down animate-duration-300  right-0 top-full mt-2 w-64 bg-background border border-border rounded-lg shadow-lg z-500 overflow-hidden">
           {/* Header del menú */}
-          <div className="px-4 py-3 border-b border-border bg-bg-200">
+          <div className="px-4 py-3 border-b border-border bg-foreground">
             <p className="text-sm font-semibold">{user?.name}</p>
-            <p className="text-xs text-text-100">{user?.email}</p>
+            <p className="text-xs text-primary">{user?.email}</p>
           </div>
 
           {/* Opciones del usuario */}
@@ -77,8 +77,7 @@ export default function UserMenu() {
                   to={item.link}
                   onClick={() => setIsOpen(false)}
                   className={({ isActive }) =>
-                    `flex items-center gap-3 px-4 py-2 text-sm hover:bg-bg-200 transition-colors ${
-                      isActive ? "bg-bg-200 text-100" : "text-text-100"
+                    `flex items-center gap-3 px-4 py-2 text-sm hover:bg-foreground transition-colors ${isActive ? "bg-foreground primary" : "text-primary"
                     }`
                   }
                 >
@@ -86,7 +85,7 @@ export default function UserMenu() {
                   <div>
                     <p className="font-medium">{item.name}</p>
                     {item.description && (
-                      <p className="text-xs text-text-200">
+                      <p className="text-xs text-secondary">
                         {item.description}
                       </p>
                     )}
@@ -101,7 +100,7 @@ export default function UserMenu() {
             <>
               <div className="border-t border-border" />
               <div className="py-2">
-                <p className="px-4 py-1 text-xs font-semibold text-text-200 uppercase">
+                <p className="px-4 py-1 text-xs font-semibold text-secondary uppercase">
                   Administración
                 </p>
                 {ADMIN_MENU_ITEMS.map((item) => {
@@ -112,8 +111,7 @@ export default function UserMenu() {
                       to={item.link}
                       onClick={() => setIsOpen(false)}
                       className={({ isActive }) =>
-                        `flex items-center gap-3 px-4 py-2 text-sm hover:bg-bg-200 transition-colors ${
-                          isActive ? "bg-bg-200 text-100" : "text-text-100"
+                        `flex items-center gap-3 px-4 py-2 text-sm hover:bg-foreground transition-colors ${isActive ? "bg-foreground primary" : "text-primary"
                         }`
                       }
                     >
@@ -121,7 +119,7 @@ export default function UserMenu() {
                       <div>
                         <p className="font-medium">{item.name}</p>
                         {item.description && (
-                          <p className="text-xs text-text-200">
+                          <p className="text-xs text-secondary">
                             {item.description}
                           </p>
                         )}
@@ -137,7 +135,7 @@ export default function UserMenu() {
           <div className="border-t border-border">
             <button
               onClick={handleLogout}
-              className="flex items-center gap-3 px-4 py-3 text-sm w-full hover:bg-bg-300  text-text-100 transition-colors"
+              className="flex items-center gap-3 px-4 py-3 text-sm w-full hover:bg-card  text-primary transition-colors"
             >
               <LOGOUT_ITEM.icon size={18} stroke={1.5} />
               <span className="font-medium">{LOGOUT_ITEM.name}</span>

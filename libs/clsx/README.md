@@ -23,8 +23,8 @@ import { cn, clsx } from "@/libs/clsx";
 
 // Con objetos
 <div className={cn({
-  "bg-100": isPrimary,
-  "bg-200": !isPrimary,
+  "background": isPrimary,
+  "foreground": !isPrimary,
   "text-white": true,
 })} />
 
@@ -65,13 +65,13 @@ const buttonVariants = createVariants({
 // Uso
 <button className={buttonVariants({ color: "primary", size: "lg" })}>
   Click
-</button>
+</button>;
 ```
 
 ## Funciones Disponibles
 
-| Funcion | Descripcion |
-|---------|-------------|
-| `cn` | Combina clases con condicionales |
-| `clsx` | Re-export de clsx original |
-| `createVariants` | Crea sistema de variantes |
+| Funcion          | Descripcion                      |
+| ---------------- | -------------------------------- |
+| `cn`             | Combina clases con condicionales |
+| `clsx`           | Re-export de clsx original       |
+| `createVariants` | Crea sistema de variantes        |

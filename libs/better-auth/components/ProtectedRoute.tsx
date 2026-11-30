@@ -15,7 +15,7 @@ export function ProtectedRoute({
   children,
   redirectTo = "/login",
   fallback = (
-    <div className="bg-bg-100 text-text-100 h-screen w-screen flex items-center justify-center">
+    <div className="bg-background text-primary h-screen w-screen flex items-center justify-center">
       Cargando...
     </div>
   ),
@@ -51,7 +51,7 @@ export function PublicOnlyRoute({
 
   if (isLoading) {
     return (
-      <div className="bg-bg-100 text-text-100 h-screen w-screen flex items-center justify-center">
+      <div className="bg-background text-primary h-screen w-screen flex items-center justify-center">
         Cargando...
       </div>
     );

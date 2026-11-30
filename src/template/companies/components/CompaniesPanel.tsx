@@ -18,7 +18,7 @@ export default function CompaniesPanel() {
       <div className="flex items-center justify-center min-h-100">
         <div className="text-center">
           <div className="inline-block h-8 w-8 animate-spin rounded-full border-4 border-solid border-current border-r-transparent"></div>
-          <p className="mt-2 text-sm text-text-200">Cargando compañías...</p>
+          <p className="mt-2 text-sm text-secondary">Cargando compañías...</p>
         </div>
       </div>
     );
@@ -42,15 +42,15 @@ export default function CompaniesPanel() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-bold text-text-100">Compañías</h2>
-        <p className="mt-1 text-sm text-text-200">
+        <h2 className="text-2xl font-bold text-primary">Compañías</h2>
+        <p className="mt-1 text-sm text-secondary">
           Gestión y visualización de todas las compañías
         </p>
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <div className=" p-6 ">
-          <h3 className="mb-4 text-lg font-semibold text-text-100">
+          <h3 className="mb-4 text-lg font-semibold text-primary">
             Lista de Compañías ({companies.length})
           </h3>
           <div className="space-y-3 max-h-150 overflow-y-auto">
@@ -59,29 +59,28 @@ export default function CompaniesPanel() {
                 <div
                   key={company.id}
                   onClick={() => handleCompanyClick(company)}
-                  className={`cursor-pointer  rounded-lg border p-4 transition-colors ${
-                    selectedCompany?.id === company.id
-                      ? `border-bg-400/15 bg-bg-300`
-                      : "border-border hover:bg-bg-100"
-                  }`}
+                  className={`cursor-pointer  rounded-lg border p-4 transition-colors ${selectedCompany?.id === company.id
+                    ? `border-contrast/15 bg-card`
+                    : "border-border hover:bg-background"
+                    }`}
                 >
                   <div className="flex items-center justify-between">
                     <div className="flex-1 flex flex-col">
-                      <h3 className="font-semibold text-text-100">
+                      <h3 className="font-semibold text-primary">
                         {company.name}
                       </h3>
-                      <p className="text-sm text-text-200">
+                      <p className="text-sm text-secondary">
                         RUT: {company.rut}
                       </p>
                       {company.email && (
-                        <p className="text-sm text-text-200">{company.email}</p>
+                        <p className="text-sm text-secondary">{company.email}</p>
                       )}
                     </div>
                     <div className=" flex  items-center space-x-2">
-                      <span className="rounded-full border border-border px-2 py-1 text-xs font-semibold text-text-200">
+                      <span className="rounded-full border border-border px-2 py-1 text-xs font-semibold text-secondary">
                         {company.total_users || 0} usuarios
                       </span>
-                      <span className="rounded-full border border-border px-2 py-1 text-xs font-semibold text-text-200">
+                      <span className="rounded-full border border-border px-2 py-1 text-xs font-semibold text-secondary">
                         {company.total_services || 0} servicios
                       </span>
                     </div>
@@ -92,20 +91,20 @@ export default function CompaniesPanel() {
           </div>
         </div>
 
-        <div className="bg-bg-300  p-6 ">
+        <div className="bg-card  p-6 ">
           {selectedCompany ? (
             <>
-              <h3 className="mb-4 text-lg font-semibold text-text-100">
+              <h3 className="mb-4 text-lg font-semibold text-primary">
                 Detalles de {selectedCompany.name}
               </h3>
 
               <div className="space-y-4">
                 {/* Información básica */}
                 <div className=" ">
-                  <h4 className="font-semibold text-text-100 mb-2">
+                  <h4 className="font-semibold text-primary mb-2">
                     Información
                   </h4>
-                  <div className="space-y-2 text-sm text-text-100">
+                  <div className="space-y-2 text-sm text-primary">
                     <p>
                       <span className="font-medium">RUT:</span>{" "}
                       {selectedCompany.rut}
@@ -133,11 +132,11 @@ export default function CompaniesPanel() {
 
                 {/* Usuarios */}
                 <div>
-                  <h4 className="font-semibold text-text-100 mb-2">
+                  <h4 className="font-semibold text-primary mb-2">
                     Usuarios ({companyUsers.length})
                   </h4>
                   {loadingUsers ? (
-                    <p className="text-sm text-text-200">
+                    <p className="text-sm text-secondary">
                       Cargando usuarios...
                     </p>
                   ) : companyUsers.length > 0 ? (
@@ -145,29 +144,28 @@ export default function CompaniesPanel() {
                       {companyUsers.map((user) => (
                         <div
                           key={user.id}
-                          className=" bg-bg-200 border border-border p-3"
+                          className=" bg-foreground border border-border p-3"
                         >
                           <div className="flex items-center justify-between">
                             <div>
-                              <p className="font-medium text-text-100">
+                              <p className="font-medium text-primary">
                                 {user.name}
                               </p>
-                              <p className="text-sm text-text-200">
+                              <p className="text-sm text-secondary">
                                 {user.email}
                               </p>
                             </div>
                             <div className="text-right">
                               <span
-                                className={`inline-flex rounded-full px-2 py-1 text-xs font-semibold ${
-                                  user.is_active
-                                    ? "bg-green-100 text-green-800"
-                                    : "bg-red-100 text-red-800"
-                                }`}
+                                className={`inline-flex rounded-full px-2 py-1 text-xs font-semibold ${user.is_active
+                                  ? "bg-green-100 text-green-800"
+                                  : "bg-red-100 text-red-800"
+                                  }`}
                               >
                                 {user.is_active ? "Activo" : "Inactivo"}
                               </span>
                               {user.total_services && (
-                                <p className="mt-1 text-xs text-text-200">
+                                <p className="mt-1 text-xs text-secondary">
                                   {user.total_services} servicio
                                   {user.total_services !== 1 ? "s" : ""}
                                 </p>
@@ -178,7 +176,7 @@ export default function CompaniesPanel() {
                       ))}
                     </div>
                   ) : (
-                    <p className="text-sm text-text-200">
+                    <p className="text-sm text-secondary">
                       No hay usuarios asignados
                     </p>
                   )}
@@ -186,7 +184,7 @@ export default function CompaniesPanel() {
               </div>
             </>
           ) : (
-            <div className="flex flex-col gap-2 h-full items-center justify-center text-text-200">
+            <div className="flex flex-col gap-2 h-full items-center justify-center text-secondary">
               <IconBuildingSkyscraper size={25} />
               <p>Selecciona una compañía para ver detalles</p>
             </div>

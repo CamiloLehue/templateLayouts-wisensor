@@ -83,8 +83,8 @@ export function WidgetsDemo() {
     <div className="p-6 space-y-6 overflow-y-auto h-full">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-bold text-text-100">Dashboard de Widgets</h1>
-          <p className="text-sm text-text-200 mt-0.5">
+          <h1 className="text-xl font-bold text-primary">Dashboard de Widgets</h1>
+          <p className="text-sm text-secondary mt-0.5">
             Todos los widgets son reposicionables. Algunos pueden cerrarse con ✕.
           </p>
         </div>
@@ -170,7 +170,7 @@ export function WidgetsDemo() {
           chartHeight={240}
           gridPosition={{ colSpan: 7 }}
           headerActions={
-            <button className="p-1 rounded text-text-200 hover:text-text-100 hover:bg-bg-300 transition-colors">
+            <button className="p-1 rounded text-secondary hover:text-primary hover:bg-card transition-colors">
               <IconRefresh size={14} />
             </button>
           }
@@ -249,10 +249,10 @@ export function WidgetsDemo() {
                 v === "Online"
                   ? "text-green-400 bg-green-400/10"
                   : v === "Error"
-                  ? "text-red-400 bg-red-400/10"
-                  : v === "Warning"
-                  ? "text-yellow-400 bg-yellow-400/10"
-                  : "text-text-400 bg-bg-300";
+                    ? "text-red-400 bg-red-400/10"
+                    : v === "Warning"
+                      ? "text-yellow-400 bg-yellow-400/10"
+                      : "text-contrast-100 bg-card";
               return (
                 <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${color}`}>
                   {String(v)}

@@ -14,7 +14,7 @@ export default function AdminDashboard() {
       <div className="flex items-center justify-center min-h-100">
         <div className="text-center">
           <div className="inline-block h-8 w-8 rounded-full border-4 border-solid border-current border-r-transparent animate-spin"></div>
-          <p className="mt-2 text-sm text-text-200">Cargando estadísticas...</p>
+          <p className="mt-2 text-sm text-secondary">Cargando estadísticas...</p>
         </div>
       </div>
     );
@@ -22,7 +22,7 @@ export default function AdminDashboard() {
 
   if (error) {
     return (
-      <div className="rounded-lg bg-red-500 p-4 text-text-100">
+      <div className="rounded-lg bg-red-500 p-4 text-primary">
         <h3 className="font-semibold">Error</h3>
         <p className="text-sm">{error}</p>
         <button
@@ -40,10 +40,10 @@ export default function AdminDashboard() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-bold text-text-100">
+        <h2 className="text-2xl font-bold text-primary">
           Panel Administrativo
         </h2>
-        <p className="mt-1 text-sm text-text-200">
+        <p className="mt-1 text-sm text-secondary">
           Estadísticas generales del sistema
         </p>
       </div>
@@ -76,8 +76,8 @@ export default function AdminDashboard() {
         />
       </div>
 
-      <div className="rounded-lg bg-bg-100 p-6 shadow">
-        <h3 className="text-lg font-semibold text-text-100">
+      <div className="rounded-lg bg-background p-6 shadow">
+        <h3 className="text-lg font-semibold text-primary">
           Usuarios Recientes (últimos 7 días)
         </h3>
         <p className="mt-2 text-3xl font-bold text-blue-600">
@@ -85,22 +85,22 @@ export default function AdminDashboard() {
         </p>
       </div>
 
-      <div className="rounded-lg bg-bg-100 p-6 shadow">
-        <h3 className="mb-4 text-lg font-semibold text-text-100">
+      <div className="rounded-lg bg-background p-6 shadow">
+        <h3 className="mb-4 text-lg font-semibold text-primary">
           Usuarios por Compañía (Top 10)
         </h3>
         <div className="space-y-3">
           {stats.users_by_company.map((item, index) => (
             <div key={index} className="flex items-center justify-between">
               <div className="flex items-center space-x-3">
-                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-bg-400 text-sm font-semibold text-text-400">
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-contrast text-sm font-semibold text-contrast-100">
                   {index + 1}
                 </span>
-                <span className="font-medium text-text-100">
+                <span className="font-medium text-primary">
                   {item.company_name}
                 </span>
               </div>
-              <span className="rounded-full bg-bg-300 px-3 py-1 text-sm font-semibold text-text-100">
+              <span className="rounded-full bg-card px-3 py-1 text-sm font-semibold text-primary">
                 {item.user_count} usuario{item.user_count !== 1 ? "s" : ""}
               </span>
             </div>
@@ -120,16 +120,16 @@ interface StatCardProps {
 
 function StatCard({ title, value, icon, color }: StatCardProps) {
   return (
-    <div className="overflow-hidden rounded-lg bg-bg-100 shadow text-text-100">
+    <div className="overflow-hidden rounded-lg bg-background shadow text-primary">
       <div className="p-5">
         <div className="flex items-center">
           <div className={`shrink-0 rounded-full ${color} p-3`}>{icon}</div>
           <div className="ml-5 w-0 flex-1">
             <dl>
-              <dt className="truncate text-sm font-medium text-text-200">
+              <dt className="truncate text-sm font-medium text-secondary">
                 {title}
               </dt>
-              <dd className="text-3xl font-semibold text-text-100">{value}</dd>
+              <dd className="text-3xl font-semibold text-primary">{value}</dd>
             </dl>
           </div>
         </div>
