@@ -285,7 +285,7 @@ const BaseMap: React.FC<BaseMapProps> = ({
         </div>
 
         {/* Terreno 3D opcional */}
-        <Terrain3DLayer enabled={enable3DTerrain} />
+        {enable3DTerrain && <Terrain3DLayer enabled={enable3DTerrain} />}
 
         {/* Contenido adicional (markers, layers, etc.) */}
         {children}

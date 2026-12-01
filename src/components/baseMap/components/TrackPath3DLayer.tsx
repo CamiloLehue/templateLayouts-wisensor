@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from "react";
 import { Layer, Source, useMap } from "react-map-gl";
-import type { MapLayerMouseEvent } from "mapbox-gl";
+import type { MapMouseEvent } from "mapbox-gl";
 import {
   buildTrackHeadsFeatureCollection,
   buildTracksFeatureCollection,
@@ -45,14 +45,38 @@ const TrackPath3DLayer: React.FC<TrackPath3DLayerProps> = ({
     }
 
     const interactiveLayers = showHeads
-      ? [lineLayerId, headLayerId]
+      ? [headLayerId, lineLayerId]
       : [lineLayerId];
 
-    const onClick = (event: MapLayerMouseEvent) => {
-      const feature = event.features?.[0];
-      const key = feature?.properties?.key as string | number | undefined;
-      if (key !== undefined && key !== null) {
-        handleSelect(key);
+    const onMapClick = (event: MapMouseEvent) => {
+      if (typeof map.queryRenderedFeatures !== "function") {
+        return;
+      }
+
+      try {
+        const features = map.queryRenderedFeatures(event.point, {
+          layers: interactiveLayers,
+        });
+        if (!features.length) {
+          return;
+        }
+
+        const headFeature = showHeads
+          ? features.find((feature) => feature.layer?.id === headLayerId)
+          : undefined;
+        const lineFeature = features.find(
+          (feature) => feature.layer?.id === lineLayerId,
+        );
+        const selectedFeature = headFeature ?? lineFeature ?? features[0];
+        const key = selectedFeature?.properties?.key as
+          | string
+          | number
+          | undefined;
+        if (key !== undefined && key !== null) {
+          handleSelect(key);
+        }
+      } catch {
+        return;
       }
     };
 
@@ -70,17 +94,21 @@ const TrackPath3DLayer: React.FC<TrackPath3DLayerProps> = ({
       }
     };
 
+    map.on("click", onMapClick);
     for (const id of interactiveLayers) {
-      map.on("click", id, onClick);
       map.on("mouseenter", id, onMouseEnter);
       map.on("mouseleave", id, onMouseLeave);
     }
 
     return () => {
+      map.off("click", onMapClick);
       for (const id of interactiveLayers) {
-        map.off("click", id, onClick);
         map.off("mouseenter", id, onMouseEnter);
         map.off("mouseleave", id, onMouseLeave);
+      }
+      const canvas = map.getCanvas?.();
+      if (canvas) {
+        canvas.style.cursor = "";
       }
     };
   }, [map, handleSelect, lineLayerId, headLayerId, showHeads]);

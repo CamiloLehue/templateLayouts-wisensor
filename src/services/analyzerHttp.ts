@@ -192,7 +192,11 @@ async function performFetch(
   opts?: HttpRequestOptions,
 ): Promise<Response> {
   const normalizedPath = normalizePath(path);
-  const url = `${getBaseUrl()}${normalizedPath}${buildQuery(opts?.params)}`;
+  const qs = buildQuery(opts?.params);
+  const querySuffix = qs
+    ? `${normalizedPath.includes("?") ? "&" : "?"}${qs.slice(1)}`
+    : "";
+  const url = `${getBaseUrl()}${normalizedPath}${querySuffix}`;
   const isFormData = typeof FormData !== "undefined" && body instanceof FormData;
 
   const headers: Record<string, string> = {};

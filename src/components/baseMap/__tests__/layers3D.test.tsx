@@ -11,7 +11,9 @@ interface MockMapInstance {
   getLayer: ReturnType<typeof vi.fn<AnyFn>>;
   addLayer: ReturnType<typeof vi.fn<AnyFn>>;
   removeLayer: ReturnType<typeof vi.fn<AnyFn>>;
+  getTerrain: ReturnType<typeof vi.fn<AnyFn>>;
   setTerrain: ReturnType<typeof vi.fn<AnyFn>>;
+  queryRenderedFeatures: ReturnType<typeof vi.fn<AnyFn>>;
   isStyleLoaded: ReturnType<typeof vi.fn<() => boolean>>;
   on: ReturnType<typeof vi.fn>;
   off: ReturnType<typeof vi.fn>;
@@ -25,13 +27,16 @@ interface MockMapInstance {
 
 const mockState = vi.hoisted(() => {
   const listeners = new Map<string, Set<MapEventHandler>>();
+  const canvas = { style: { cursor: "" } };
   const mapInstance: MockMapInstance = {
     getSource: vi.fn(),
     addSource: vi.fn(),
     getLayer: vi.fn(),
     addLayer: vi.fn(),
     removeLayer: vi.fn(),
+    getTerrain: vi.fn(() => null),
     setTerrain: vi.fn(),
+    queryRenderedFeatures: vi.fn(() => []),
     isStyleLoaded: vi.fn(() => true),
     on: vi.fn((event: string, layerOrCb: string | MapEventHandler, cb?: MapEventHandler) => {
       const key = typeof layerOrCb === "string" ? `${event}:${layerOrCb}` : event;
@@ -47,7 +52,7 @@ const mockState = vi.hoisted(() => {
       listeners.get(key)?.delete(handler);
     }),
     resize: vi.fn(),
-    getCanvas: vi.fn(() => ({ style: { cursor: "" } })),
+    getCanvas: vi.fn(() => canvas),
     easeTo: vi.fn(),
     flyTo: vi.fn(),
     zoomIn: vi.fn(),
@@ -56,6 +61,7 @@ const mockState = vi.hoisted(() => {
 
   return {
     listeners,
+    canvas,
     mapInstance,
     layerLifecycle: [] as Array<{ action: "mount" | "unmount"; id?: string; type: string }>,
     emit(event: string, payload?: unknown) {
@@ -64,17 +70,20 @@ const mockState = vi.hoisted(() => {
     reset() {
       listeners.clear();
       this.layerLifecycle.length = 0;
+      canvas.style.cursor = "";
       mapInstance.getSource.mockReset().mockReturnValue(undefined);
       mapInstance.addSource.mockReset();
       mapInstance.getLayer.mockReset().mockReturnValue(undefined);
       mapInstance.addLayer.mockReset();
       mapInstance.removeLayer.mockReset();
+      mapInstance.getTerrain.mockReset().mockReturnValue(null);
       mapInstance.setTerrain.mockReset();
+      mapInstance.queryRenderedFeatures.mockReset().mockReturnValue([]);
       mapInstance.isStyleLoaded.mockReset().mockReturnValue(true);
       mapInstance.on.mockClear();
       mapInstance.off.mockClear();
       mapInstance.resize.mockReset();
-      mapInstance.getCanvas.mockReset().mockReturnValue({ style: { cursor: "" } });
+      mapInstance.getCanvas.mockReset().mockReturnValue(canvas);
     },
   };
 });
@@ -264,13 +273,41 @@ describe("Mapbox 3D layers", () => {
         "circle",
       );
 
-      mockState.emit("click:track-heads-layer", {
-        features: [{ properties: { key: "track-a" } }],
-      });
+      mockState.mapInstance.queryRenderedFeatures.mockReturnValueOnce([
+        { layer: { id: "track-heads-layer" }, properties: { key: "track-a" } },
+      ]);
+      mockState.emit("click", { point: { x: 10, y: 20 } });
+      expect(onSelectTrack).toHaveBeenCalledTimes(1);
       expect(onSelectTrack).toHaveBeenCalledWith("track-a");
 
       unmount();
-      expect(mockState.mapInstance.off).toHaveBeenCalled();
+      expect(mockState.mapInstance.off).toHaveBeenCalledWith("click", expect.any(Function));
+    });
+
+    it("triggers onSelectTrack once when head and line overlap (prioritizing head) and resets cursor on unmount", () => {
+      const onSelectTrack = vi.fn();
+      const { unmount } = render(
+        <TrackPath3DLayer tracks={sampleTracks} onSelectTrack={onSelectTrack} />,
+      );
+
+      mockState.emit("mouseenter:track-heads-layer");
+      expect(mockState.canvas.style.cursor).toBe("pointer");
+
+      mockState.mapInstance.queryRenderedFeatures.mockReturnValueOnce([
+        { layer: { id: "track-paths-layer" }, properties: { key: "track-line" } },
+        { layer: { id: "track-heads-layer" }, properties: { key: "track-head" } },
+      ]);
+      mockState.emit("click", { point: { x: 100, y: 120 } });
+
+      expect(mockState.mapInstance.queryRenderedFeatures).toHaveBeenCalledWith(
+        { x: 100, y: 120 },
+        { layers: expect.arrayContaining(["track-heads-layer", "track-paths-layer"]) },
+      );
+      expect(onSelectTrack).toHaveBeenCalledTimes(1);
+      expect(onSelectTrack).toHaveBeenCalledWith("track-head");
+
+      unmount();
+      expect(mockState.canvas.style.cursor).toBe("");
     });
 
     it("hides circle head layer when showHeads is false", () => {
@@ -349,21 +386,55 @@ describe("Mapbox 3D layers", () => {
     });
 
     it("calls setTerrain(null) and removes sky layer when enabled is false", () => {
+      mockState.mapInstance.getTerrain.mockReturnValue({ source: "mapbox-dem", exaggeration: 1.5 });
       mockState.mapInstance.getLayer.mockReturnValue({ id: "sky-atmosphere" });
       render(<Terrain3DLayer enabled={false} />);
 
       expect(mockState.mapInstance.setTerrain).toHaveBeenCalledWith(null);
       expect(mockState.mapInstance.removeLayer).toHaveBeenCalledWith("sky-atmosphere");
     });
+
+    it("does not call setTerrain(null) when getTerrain returns null", () => {
+      mockState.mapInstance.getTerrain.mockReturnValue(null);
+      render(<Terrain3DLayer enabled={false} />);
+
+      expect(mockState.mapInstance.setTerrain).not.toHaveBeenCalled();
+    });
+
+    it("clears terrain and sky layer on unmount when enabled was true", () => {
+      mockState.mapInstance.getTerrain.mockReturnValue({ source: "mapbox-dem", exaggeration: 1.5 });
+      mockState.mapInstance.getLayer.mockReturnValue({ id: "sky-atmosphere" });
+
+      const { unmount } = render(<Terrain3DLayer enabled={true} />);
+      mockState.mapInstance.setTerrain.mockClear();
+      mockState.mapInstance.removeLayer.mockClear();
+
+      unmount();
+
+      expect(mockState.mapInstance.off).toHaveBeenCalledWith("style.load", expect.any(Function));
+      expect(mockState.mapInstance.setTerrain).toHaveBeenCalledWith(null);
+      expect(mockState.mapInstance.removeLayer).toHaveBeenCalledWith("sky-atmosphere");
+    });
+
+    it("skips clearing terrain on unmount when style is not loaded", () => {
+      const { unmount } = render(<Terrain3DLayer enabled={true} />);
+      mockState.mapInstance.setTerrain.mockClear();
+      mockState.mapInstance.isStyleLoaded.mockReturnValue(false);
+      mockState.mapInstance.getTerrain.mockReturnValue({ source: "mapbox-dem", exaggeration: 1.5 });
+
+      unmount();
+
+      expect(mockState.mapInstance.setTerrain).not.toHaveBeenCalled();
+    });
   });
 
   describe("BaseMap 3D & ResizeObserver", () => {
-    it("keeps 3D terrain disabled by default and enables it when enable3DTerrain is true", () => {
+    it("does not mount Terrain3DLayer when enable3DTerrain is false and cleans up when toggled true -> false", () => {
       const { rerender } = render(<BaseMap />);
-      expect(mockState.mapInstance.setTerrain).toHaveBeenCalledWith(null);
+      expect(mockState.mapInstance.setTerrain).not.toHaveBeenCalled();
       expect(mockState.mapInstance.addSource).not.toHaveBeenCalled();
+      expect(mockState.listeners.get("style.load")?.size ?? 0).toBe(0);
 
-      mockState.reset();
       rerender(<BaseMap enable3DTerrain={true} />);
       expect(mockState.mapInstance.addSource).toHaveBeenCalledWith(
         "mapbox-dem",
@@ -373,6 +444,15 @@ describe("Mapbox 3D layers", () => {
         source: "mapbox-dem",
         exaggeration: 1.5,
       });
+
+      mockState.mapInstance.getTerrain.mockReturnValue({ source: "mapbox-dem", exaggeration: 1.5 });
+      mockState.mapInstance.getLayer.mockReturnValue({ id: "sky-atmosphere" });
+      mockState.mapInstance.setTerrain.mockClear();
+
+      rerender(<BaseMap enable3DTerrain={false} />);
+      expect(mockState.mapInstance.setTerrain).toHaveBeenCalledWith(null);
+      expect(mockState.mapInstance.removeLayer).toHaveBeenCalledWith("sky-atmosphere");
+      expect(mockState.listeners.get("style.load")?.size ?? 0).toBe(0);
     });
 
     it("resizes the map when the container is observed by ResizeObserver", () => {

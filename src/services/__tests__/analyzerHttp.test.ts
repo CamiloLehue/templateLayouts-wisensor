@@ -78,6 +78,18 @@ describe("analyzerHttp", () => {
         "Bearer tok-123",
       );
     });
+
+    it("appends params with & when path already contains a query string", async () => {
+      const fetchSpy = vi
+        .spyOn(globalThis, "fetch")
+        .mockResolvedValueOnce(jsonResponse({ ok: true }));
+
+      await analyzerHttp.get("/site360/1?lite=1", { params: { days: 7 } });
+
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+      const [url] = fetchSpy.mock.calls[0];
+      expect(url).toBe("/api/site360/1?lite=1&days=7");
+    });
   });
 
   describe("poll and HTTP activity tracking", () => {

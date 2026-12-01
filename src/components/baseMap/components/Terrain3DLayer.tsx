@@ -24,6 +24,24 @@ const Terrain3DLayer: React.FC<Terrain3DLayerProps> = ({
       return;
     }
 
+    const clearTerrain = () => {
+      try {
+        const styleLoaded =
+          typeof map.isStyleLoaded !== "function" || map.isStyleLoaded();
+        if (!styleLoaded) {
+          return;
+        }
+        if (typeof map.getTerrain !== "function" || map.getTerrain()) {
+          map.setTerrain(null);
+        }
+        if (map.getLayer(SKY_LAYER_ID)) {
+          map.removeLayer(SKY_LAYER_ID);
+        }
+      } catch {
+        // Ignore transient style-transition errors when map/style is tearing down.
+      }
+    };
+
     const applyTerrain = () => {
       try {
         if (enabled) {
@@ -52,10 +70,7 @@ const Terrain3DLayer: React.FC<Terrain3DLayerProps> = ({
             map.removeLayer(SKY_LAYER_ID);
           }
         } else {
-          map.setTerrain(null);
-          if (map.getLayer(SKY_LAYER_ID)) {
-            map.removeLayer(SKY_LAYER_ID);
-          }
+          clearTerrain();
         }
       } catch {
         // Ignore transient style-transition errors when map/style is tearing down.
@@ -72,6 +87,9 @@ const Terrain3DLayer: React.FC<Terrain3DLayerProps> = ({
 
     return () => {
       map.off("style.load", applyTerrain);
+      if (enabled) {
+        clearTerrain();
+      }
     };
   }, [map, enabled, sourceId, exaggeration, enableSky]);
 
