@@ -7,6 +7,7 @@ export { LineChartWidget } from "./charts/LineChartWidget";
 export { BarChartWidget } from "./charts/BarChartWidget";
 export { PieChartWidget } from "./charts/PieChartWidget";
 export { AreaChartWidget } from "./charts/AreaChartWidget";
+export { ScatterChartWidget } from "./charts/ScatterChartWidget";
 
 // ─── Tabla ────────────────────────────────────────────────────────────────────
 export { DataTableWidget } from "./table/DataTableWidget";
@@ -37,6 +38,8 @@ export type {
   BarChartWidgetProps,
   PieChartWidgetProps,
   AreaChartWidgetProps,
+  ScatterPointItem,
+  ScatterChartWidgetProps,
   DataTableWidgetProps,
   StatCardWidgetProps,
   KPIWidgetProps,

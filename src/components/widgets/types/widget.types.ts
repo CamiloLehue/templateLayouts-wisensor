@@ -93,6 +93,22 @@ export interface AreaChartWidgetProps extends BaseChartWidgetProps {
   fillOpacity?: number;
 }
 
+export type ScatterPointItem = Record<string, string | number | undefined>;
+
+export interface ScatterChartWidgetProps extends Omit<WidgetContainerProps, "children"> {
+  data: ScatterPointItem[];
+  xKey: string;
+  yKey: string;
+  zKey?: string;
+  nameKey?: string;
+  xLabel?: string;
+  yLabel?: string;
+  chartHeight?: number;
+  color?: string;
+  colorKey?: string;
+  onPointClick?: (point: ScatterPointItem) => void;
+}
+
 // ─── Widget Tabla ─────────────────────────────────────────────────────────────
 export interface TableColumn<T> {
   key: keyof T;
