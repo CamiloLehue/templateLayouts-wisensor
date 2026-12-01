@@ -37,7 +37,7 @@ const Live = () => {
         (STATUS_CONFIG[id] ?? DEFAULT_STATUS).className;
 
     return (
-        <div className="relative w-full h-full bg-background">
+        <div className="relative w-full h-full bg-background/80">
             <TopBar>
 
                 <div className="flex items-center">
@@ -64,8 +64,15 @@ const Live = () => {
                 </div>
             </TopBar>
 
-            <div className="relative bg-accent  w-full">
+            <div className="relative w-full ">
+                <div className="grid grid-cols-12 gap-1">
+                    <div className="relative col-span-8 min-h-230 bg-linear-to-bl from-background to-foreground border border-accent/50 rounded-2xl rounded-tl-none">
+                        <div className="absolute -left-50 h-200 w-200 rounded-full bg-card blur-3xl opacity-5 "></div>
 
+                    </div>
+                    <div className="col-span-4 min-h-230 bg-background"></div>
+
+                </div>
             </div>
         </div>
     );

@@ -3,7 +3,7 @@ import type { AppConfig } from "@/config/ConfigServer";
 import { NotificationDropdown } from "@/template/notifications";
 import { UserMenu } from "@/template/components";
 import { useBreakpoint } from "@/hooks/useBreakpoints";
-import { IconCategory2, IconMinusVertical } from "@tabler/icons-react";
+import { IconCategory2, IconMinusVertical, IconRefresh } from "@tabler/icons-react";
 import { NavLink } from "react-router";
 
 function Header({
@@ -22,22 +22,44 @@ function Header({
         {useConfigApp.NAVIGATION_APP_HEADER.map((item) => {
           const Icon = item.icon;
           return (
-            <NavLink
+            item.name === "Live" ? <NavLink
               key={item.id}
               to={item.link}
               className={({ isActive }: { isActive: boolean }) => `
-                    flex items-center gap-1 text-contrast  py-2 px-4 rounded hover:text-foreground-100 transition-all duration-300 text-nowrap 
-                    ${isActive ? "bg-contrast hover:bg-contrast/95 text-contrast-100 px-7" : "text-contrast"}
+                    flex items-center gap-1 text-contrast    hover:text-foreground-100 transition-all duration-300 text-nowrap overflow-hidden
+                    ${isActive ? "bg-contrast hover:bg-contrast/95 text-contrast-100 ps-7" : "text-contrast"}
             `}
               target={item.target ? "_blank" : "_self"}
               rel="noreferrer"
             >
               <span>
-                <Icon size={22} stroke={1.5} className={item.name === "Live" && "text-red-500 animate-pulse"} />
+                <Icon size={22} stroke={1.5} className={"text-red-500 animate-pulse"} />
               </span>
-              {item.name}
+              <span className="pe-5">En vivo</span>
+              <div className="bg-accent h-10  px-5 flex items-center justify-center gap-1">
+                <IconRefresh stroke={2} size={15} className="text-primary" />
+                <span className="text-primary text-xs">
+                  1 seg
+                </span>
+              </div>
 
-            </NavLink>
+            </NavLink> :
+              <NavLink
+                key={item.id}
+                to={item.link}
+                className={({ isActive }: { isActive: boolean }) => `
+                    flex items-center gap-1 text-contrast  py-2 px-4 rounded hover:text-foreground-100 transition-all duration-300 text-nowrap 
+                    ${isActive ? "bg-contrast hover:bg-contrast/95 text-contrast-100 px-7" : "text-contrast"}
+            `}
+                target={item.target ? "_blank" : "_self"}
+                rel="noreferrer"
+              >
+                <span>
+                  <Icon size={22} stroke={1.5} />
+                </span>
+                {item.name}
+
+              </NavLink>
           );
         })}
       </div>
