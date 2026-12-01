@@ -1,0 +1,124 @@
+# Documentación Global de Arquitectura — `analyzer-front`
+
+> Documento vivo del frontend **Wisensor Analyzer** en React + TypeScript (`/Users/roco/Desktop/SystemsAST/analyzer_pro/analyzer-front`). Se actualiza al cerrar cada fase de [PLAN_MIGRACION_FRONTEND.md](/Users/roco/Desktop/SystemsAST/analyzer/PLAN_MIGRACION_FRONTEND.md).
+
+**Última fase completada:** Fase 0 — Fundación Técnica, Mapbox 3D, Adaptador HTTP y Documentación Global.
+
+---
+
+## 1. Alcance y Límites del Sistema
+
+- **Migración 100% Frontend:** Toda la lógica de negocio, ML, DuckDB, NVR, YOLO, alertas y reportes permanece en `/Users/roco/Desktop/SystemsAST/analyzer/backend/` (puerto `8090`). Este repositorio consume `/api/*` vía proxy Vite en desarrollo (`VITE_API_PROXY_TARGET="http://127.0.0.1:8090"`).
+- **Prototipo origen (solo lectura):** `/Users/roco/Desktop/SystemsAST/analyzer/frontend/`.
+- **Zonas protegidas por `.templatelock` (`Lock`):**
+  - `libs/`, `tsconfig*.json`, `vite.config.ts`, `eslint.config.js`
+  - `src/layouts/` (`Template.tsx`, `header/`, `sidebar/`, `modeColor/`)
+  - `src/context/ThemeContext.tsx`
+  - `src/apis/apiClient.ts` *(y toda `src/apis/` se mantiene inmutable)*
+  - `src/main.tsx`, `src/index.css`
+- **Zonas configurables (`Configurar`):** `.env`, `.env.example`, `src/config/ConfigServer.tsx`, `package.json` (solo agregar dependencias, nunca alterar scripts base).
+- **Zonas editables (`Editable`):** `src/features/*`, `src/components/*`, `src/services/*`, `src/utils/*`, `src/hooks/*`, `src/assets/*`, `public/*`, `docs/*`.
+
+---
+
+## 2. Arquitectura y Convenciones de Código
+
+### 2.1 Estructura estándar por Feature
+Cada módulo de dominio vive en `src/features/<feature>/`:
+
+```text
+src/features/<feature>/
+├── types/        # Contratos TypeScript de requests, responses y modelos UI
+├── services/     # Llamadas tipadas a /api/* usando analyzerHttp
+├── hooks/        # Hooks TanStack Query, polling cancelable y estado derivado
+├── components/   # Componentes propios del dominio
+├── pages/        # Páginas conectadas a ConfigServer.tsx
+├── __tests__/    # Pruebas unitarias y de componentes (Vitest + RTL)
+└── README.md     # Documentación específica del feature
+```
+
+### 2.2 Reglas TypeScript (`tsconfig.app.json`) y Calidad
+- `strict: true`, `noUnusedLocals: true`, `noUnusedParameters: true`.
+- `verbatimModuleSyntax: true`: usar siempre `import type { ... }` para tipos.
+- `erasableSyntaxOnly: true`: prohibido usar `enum` o parameter properties en constructores; usar objetos `as const` / uniones de strings y asignación explícita de campos en clases.
+- Testing con Vitest (`vitest.config.ts` separado porque `vite.config.ts` es `Lock`): ejecutar con `bunx vitest run`.
+
+---
+
+## 3. Estado y Auditoría de Features
+
+| Feature | Estado | Decisión / Rol |
+|---|---|---|
+| `centers/` | **Eliminada** (Fase 0) | Contenía modelo genérico incompatible (`/centers/`). Será reemplazada por `sites/` en Fase 2. |
+| `360/` | **Eliminada** (Fase 0) | Carpeta vacía con nombre numérico. Será reemplazada por `site-intel/` en Fase 5 (ruta `/360`). |
+| `dashboard/` | Activa temporalmente en `/` | Sirve como placeholder de Inicio hasta Fase 5 (`home/`). |
+| `live/` | Maqueta base (`Live.tsx`) | Conservada; se conectará a `BaseMap` 3D y alertas en Fase 4. |
+| `tracks/` | Creada vacía | Lista para poblar en Fase 3. |
+| `review/`, `panorama/`, `cases/`, `video-analytics/` | Creadas vacías | Listas para poblar en Fases 3, 5 y 6. |
+
+---
+
+## 4. Inventario de Módulos Transversales (Fase 0)
+
+### 4.1 Configuración y Ruteo (`src/config/ConfigServer.tsx`)
+- `NAVIGATION_DATA` define las rutas del Sidebar con `link` único por módulo (`/` activo para Inicio; `/sitios`, `/repositorio`, `/verificacion-categorias`, `/modelo-ml`, `/workspace`, `/zonas`, `/analisis-zonas`, `/tracks`, `/relaciones`, `/informes` marcados `state: false` hasta su fase).
+- `NAVIGATION_DATA_HEADER` define el Header (`/live` activo; `/panorama`, `/360`, `/casos`, `/revision`, `/videoanalitica` en `state: false`).
+- `configServer()` filtra `NAVIGATION_APP` y `NAVIGATION_APP_HEADER` por `item.state`, ya que `Sidebar.tsx` y `Header.tsx` (`Lock`) renderizan todos los ítems recibidos.
+
+### 4.2 Utilidades de Formato (`src/utils/format.ts`)
+- `fmtNum(n, d = 0)`: formato numérico `es-CL` (`"—"` ante `null`/`undefined`/`NaN`).
+- `fmtDur(s)`: duración compacta (`s`, `m s`, `h m`, `d h`).
+- `fmtEpoch(t)` / `fmtDate(t)`: timestamps Unix en segundos a `es-CL`.
+- `fmtDist(m)`: metros (`< 1000 m`) o kilómetros (`>= 1000` → `km`).
+- `PALETTE` (12 colores hex) y `colorFor(key)`: color determinista por clave de track/zona.
+
+### 4.3 Adaptador HTTP (`src/services/analyzerHttp.ts`)
+Resuelve las necesidades que `Lock - src/apis/apiClient.ts` no cubre sin modificar archivos protegidos:
+- Base URL `VITE_API_BASE_URL || "/api"`, `credentials: "include"` e inyección de `Bearer` desde `localStorage.getItem("auth_token")`.
+- Métodos: `get`, `poll` (`silent: true` por defecto para no disparar indicadores de carga), `post`, `put`, `patch`, `del`, `upload` (`FormData` sin forzar `Content-Type`), `downloadBlob` (extrae `filename` de `Content-Disposition`), y `buildQuery`.
+- Soporte de `AbortSignal` para cancelar peticiones al cambiar rápido de sitio o track.
+- `AnalyzerHttpError`: preserva `status`, `data` y `metrics` devueltos por el backend.
+- `onUnauthorized(cb)`: notifica HTTP `401` solo cuando el path normalizado no comienza por `/auth/`.
+- `subscribeHttpActivity(cb)` / `getHttpActivityCount()`: contador seguro (`Math.max(0, count - 1)`) de peticiones activas no silenciosas.
+
+### 4.4 Cartografía Mapbox 3D (`src/components/baseMap/`)
+Construida íntegramente sobre `react-map-gl` (`7.1.7`) + `mapbox-gl`:
+- `BaseMap.tsx`: soporta 29 estilos Mapbox (tipados en `MapLayer` dentro de `types/map.types.ts`), inclinación 3D (`pitch: 65`, `maxPitch: 85`), prop `enable3DTerrain?: boolean` (default `false`) y `ResizeObserver` para ejecutar `mapRef.current?.resize()` al colapsar/expandir el sidebar.
+- `libs/geoJsonBuilders.ts`: funciones puras (`buildZonesFeatureCollection`, `buildTracksFeatureCollection`, `buildTrackHeadsFeatureCollection`, `buildHeatmapFeatureCollection`) con validación `Number.isFinite` y orden `[lon, lat]`.
+- `components/Terrain3DLayer.tsx`: registra fuente DEM `mapbox://mapbox.mapbox-dem-v1`, aplica `setTerrain` con exageración configurable y capa atmosférica `sky`, re-aplicando ante `style.load`.
+- `components/GeoJsonExtrusionLayer.tsx`: polígonos 3D (`fill-extrusion`) o 2D (`fill`) con contorno `line` y `key` por modo para permitir cambio dinámico 2D ↔ 3D.
+- `components/TrackPath3DLayer.tsx`: trayectorias `LineString` y cabezas de track `Point` con colores deterministas y handlers `onSelectTrack`/`onTrackClick`.
+- `components/HeatmapLayer.tsx`: capa GPU `heatmap` con rampa térmica/oceánica y peso por punto.
+
+### 4.5 UI y Widgets (`src/components/ui/`, `src/components/widgets/`)
+- `Modal` (`src/components/ui/Modal.tsx`): portal en `document.body`, accesible (`role="dialog"`, `aria-modal="true"`, `aria-labelledby`), cierre con `Escape` y backdrop configurable.
+- `ScatterChartWidget` (`src/components/widgets/charts/ScatterChartWidget.tsx`): scatter/bubble basado en `Recharts` dentro de `WidgetContainer`, con soporte `zKey`, `colorKey` y callback `onPointClick`.
+
+---
+
+## 5. Flujos Transversales Base (Vigente en Fase 0)
+
+```text
+Navegador (React + Vite :3001)
+   ├── /api/*  ──(Vite proxy en desarrollo)──► Backend FastAPI (:8090)
+   ├── analyzerHttp (JSON / FormData / Blob / AbortSignal)
+   │      ├── HTTP 401 (no /auth/*) ─► onUnauthorized() ─► limpieza de sesión (Fase 1)
+   │      └── !ok con metrics       ─► AnalyzerHttpError.metrics
+   └── BaseMap (Mapbox GL 3D)
+          ├── Terrain3DLayer (DEM + Sky)
+          ├── GeoJsonExtrusionLayer (Zonas 2D/3D)
+          ├── TrackPath3DLayer (Trayectorias + Cabezas)
+          └── HeatmapLayer (Densidad GPU)
+```
+
+---
+
+## 6. Plantilla Obligatoria para Documentación de cada Feature (`src/features/<feature>/README.md`)
+
+Toda feature creada o poblada desde la Fase 1 debe incluir su `README.md` con estas secciones:
+1. **Propósito y alcance** (qué resuelve dentro del analizador de tracks).
+2. **Analogía origen → destino** (`analyzer/frontend/...` → `analyzer-front/src/features/<feature>/`).
+3. **Estructura y archivos clave** (`types/`, `services/`, `hooks/`, `components/`, `pages/`).
+4. **Contratos y Endpoints `/api/*`** consumidos.
+5. **Flujos de usuario y uso de Mapbox 3D / Widgets**.
+6. **Pruebas y casos borde cubiertos**.
