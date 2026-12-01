@@ -57,11 +57,13 @@ const mockState = vi.hoisted(() => {
   return {
     listeners,
     mapInstance,
+    layerLifecycle: [] as Array<{ action: "mount" | "unmount"; id?: string; type: string }>,
     emit(event: string, payload?: unknown) {
       listeners.get(event)?.forEach((fn) => fn(payload));
     },
     reset() {
       listeners.clear();
+      this.layerLifecycle.length = 0;
       mapInstance.getSource.mockReset().mockReturnValue(undefined);
       mapInstance.addSource.mockReset();
       mapInstance.getLayer.mockReset().mockReturnValue(undefined);
@@ -113,15 +115,26 @@ vi.mock("react-map-gl", () => {
     </div>
   );
 
-  const Layer = ({ id, type, paint, layout }: { id?: string; type: string; paint?: unknown; layout?: unknown }) => (
-    <div
-      data-testid={`layer-${id ?? type}`}
-      data-layer-id={id}
-      data-layer-type={type}
-      data-paint={JSON.stringify(paint ?? {})}
-      data-layout={JSON.stringify(layout ?? {})}
-    />
-  );
+  const Layer = ({ id, type, paint, layout }: { id?: string; type: string; paint?: unknown; layout?: unknown }) => {
+    React.useEffect(() => {
+      mockState.layerLifecycle.push({ action: "mount", id, type });
+      return () => {
+        mockState.layerLifecycle.push({ action: "unmount", id, type });
+      };
+      // Intentional mount/unmount tracking to verify React key-based remounts.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
+    return (
+      <div
+        data-testid={`layer-${id ?? type}`}
+        data-layer-id={id}
+        data-layer-type={type}
+        data-paint={JSON.stringify(paint ?? {})}
+        data-layout={JSON.stringify(layout ?? {})}
+      />
+    );
+  };
 
   return {
     default: ReactMapGL,
@@ -190,6 +203,37 @@ describe("Mapbox 3D layers", () => {
 
       const outlineLayer = screen.getByTestId("layer-zones-extrusion-layer-outline");
       expect(outlineLayer).toHaveAttribute("data-layer-type", "line");
+    });
+
+    it("unmounts and remounts the layer with the new type when extrude toggles", () => {
+      const { rerender } = render(
+        <GeoJsonExtrusionLayer zones={sampleZones} extrude={true} />,
+      );
+
+      const initialNode = screen.getByTestId("layer-zones-extrusion-layer");
+      expect(initialNode).toHaveAttribute("data-layer-type", "fill-extrusion");
+
+      mockState.layerLifecycle.length = 0;
+      rerender(<GeoJsonExtrusionLayer zones={sampleZones} extrude={false} />);
+
+      const toggledNode = screen.getByTestId("layer-zones-extrusion-layer");
+      expect(toggledNode).toHaveAttribute("data-layer-type", "fill");
+      expect(toggledNode).not.toBe(initialNode);
+      expect(mockState.layerLifecycle).toEqual([
+        { action: "unmount", id: "zones-extrusion-layer", type: "fill-extrusion" },
+        { action: "mount", id: "zones-extrusion-layer", type: "fill" },
+      ]);
+
+      mockState.layerLifecycle.length = 0;
+      rerender(<GeoJsonExtrusionLayer zones={sampleZones} extrude={true} />);
+
+      const restoredNode = screen.getByTestId("layer-zones-extrusion-layer");
+      expect(restoredNode).toHaveAttribute("data-layer-type", "fill-extrusion");
+      expect(restoredNode).not.toBe(toggledNode);
+      expect(mockState.layerLifecycle).toEqual([
+        { action: "unmount", id: "zones-extrusion-layer", type: "fill" },
+        { action: "mount", id: "zones-extrusion-layer", type: "fill-extrusion" },
+      ]);
     });
   });
 

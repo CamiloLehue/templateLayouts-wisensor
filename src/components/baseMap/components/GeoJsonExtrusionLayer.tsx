@@ -24,6 +24,7 @@ const GeoJsonExtrusionLayer: React.FC<GeoJsonExtrusionLayerProps> = ({
     <Source id={sourceId} type="geojson" data={data}>
       {extrude ? (
         <Layer
+          key="fill-extrusion"
           id={layerId}
           type="fill-extrusion"
           beforeId={beforeId}
@@ -37,6 +38,7 @@ const GeoJsonExtrusionLayer: React.FC<GeoJsonExtrusionLayerProps> = ({
         />
       ) : (
         <Layer
+          key="fill"
           id={layerId}
           type="fill"
           beforeId={beforeId}
