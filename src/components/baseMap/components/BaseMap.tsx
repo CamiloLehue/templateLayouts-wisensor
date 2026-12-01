@@ -1,4 +1,4 @@
-import React, { useRef, useCallback, useMemo, useState } from "react";
+import React, { useRef, useCallback, useEffect, useMemo, useState } from "react";
 import ReactMapGL from "react-map-gl";
 import type { MapRef } from "react-map-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
@@ -37,6 +37,7 @@ import {
 import CustomZoomControl from "./CustomZoomControl";
 import ViewControls from "./ViewControls";
 import LayerSelector from "./LayerSelector";
+import Terrain3DLayer from "./Terrain3DLayer";
 import { MAPBOX_TOKEN, DEFAULT_CENTER, MAP_ZOOM_LEVEL } from "../libs";
 import type { BaseMapProps, MapLayer, MapLayerConfig } from "../types";
 
@@ -45,7 +46,9 @@ const BaseMap: React.FC<BaseMapProps> = ({
   initialCenter = DEFAULT_CENTER,
   initialZoom = MAP_ZOOM_LEVEL,
   onMapRef,
+  enable3DTerrain = false,
 }) => {
+  const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapRef>(null);
   const [selectedLayer, setSelectedLayer] = useState<MapLayer>("satellite");
 
@@ -210,8 +213,27 @@ const BaseMap: React.FC<BaseMapProps> = ({
     setSelectedLayer(layer);
   }, []);
 
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container || typeof ResizeObserver === "undefined") {
+      return;
+    }
+
+    const observer = new ResizeObserver(() => {
+      mapRef.current?.resize();
+    });
+    observer.observe(container);
+
+    return () => {
+      observer.disconnect();
+    };
+  }, []);
+
   return (
-    <div className="w-full h-full relative animate-fade-in-down animate-duration-500">
+    <div
+      ref={containerRef}
+      className="w-full h-full relative animate-fade-in-down animate-duration-500"
+    >
       <ReactMapGL
         ref={mapRef}
         initialViewState={{
@@ -261,6 +283,9 @@ const BaseMap: React.FC<BaseMapProps> = ({
             </span>
           </div>
         </div>
+
+        {/* Terreno 3D opcional */}
+        <Terrain3DLayer enabled={enable3DTerrain} />
 
         {/* Contenido adicional (markers, layers, etc.) */}
         {children}

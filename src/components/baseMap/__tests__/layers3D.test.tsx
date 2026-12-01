@@ -1,0 +1,360 @@
+import React from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, render, screen } from "@testing-library/react";
+
+type MapEventHandler = (event?: unknown) => void;
+type AnyFn = (...args: unknown[]) => unknown;
+
+interface MockMapInstance {
+  getSource: ReturnType<typeof vi.fn<AnyFn>>;
+  addSource: ReturnType<typeof vi.fn<AnyFn>>;
+  getLayer: ReturnType<typeof vi.fn<AnyFn>>;
+  addLayer: ReturnType<typeof vi.fn<AnyFn>>;
+  removeLayer: ReturnType<typeof vi.fn<AnyFn>>;
+  setTerrain: ReturnType<typeof vi.fn<AnyFn>>;
+  isStyleLoaded: ReturnType<typeof vi.fn<() => boolean>>;
+  on: ReturnType<typeof vi.fn>;
+  off: ReturnType<typeof vi.fn>;
+  resize: ReturnType<typeof vi.fn<AnyFn>>;
+  getCanvas: ReturnType<typeof vi.fn<() => { style: { cursor: string } }>>;
+  easeTo: ReturnType<typeof vi.fn<AnyFn>>;
+  flyTo: ReturnType<typeof vi.fn<AnyFn>>;
+  zoomIn: ReturnType<typeof vi.fn<AnyFn>>;
+  zoomOut: ReturnType<typeof vi.fn<AnyFn>>;
+}
+
+const mockState = vi.hoisted(() => {
+  const listeners = new Map<string, Set<MapEventHandler>>();
+  const mapInstance: MockMapInstance = {
+    getSource: vi.fn(),
+    addSource: vi.fn(),
+    getLayer: vi.fn(),
+    addLayer: vi.fn(),
+    removeLayer: vi.fn(),
+    setTerrain: vi.fn(),
+    isStyleLoaded: vi.fn(() => true),
+    on: vi.fn((event: string, layerOrCb: string | MapEventHandler, cb?: MapEventHandler) => {
+      const key = typeof layerOrCb === "string" ? `${event}:${layerOrCb}` : event;
+      const handler = typeof layerOrCb === "string" ? cb : layerOrCb;
+      if (!handler) return;
+      if (!listeners.has(key)) listeners.set(key, new Set());
+      listeners.get(key)!.add(handler);
+    }),
+    off: vi.fn((event: string, layerOrCb: string | MapEventHandler, cb?: MapEventHandler) => {
+      const key = typeof layerOrCb === "string" ? `${event}:${layerOrCb}` : event;
+      const handler = typeof layerOrCb === "string" ? cb : layerOrCb;
+      if (!handler) return;
+      listeners.get(key)?.delete(handler);
+    }),
+    resize: vi.fn(),
+    getCanvas: vi.fn(() => ({ style: { cursor: "" } })),
+    easeTo: vi.fn(),
+    flyTo: vi.fn(),
+    zoomIn: vi.fn(),
+    zoomOut: vi.fn(),
+  };
+
+  return {
+    listeners,
+    mapInstance,
+    emit(event: string, payload?: unknown) {
+      listeners.get(event)?.forEach((fn) => fn(payload));
+    },
+    reset() {
+      listeners.clear();
+      mapInstance.getSource.mockReset().mockReturnValue(undefined);
+      mapInstance.addSource.mockReset();
+      mapInstance.getLayer.mockReset().mockReturnValue(undefined);
+      mapInstance.addLayer.mockReset();
+      mapInstance.removeLayer.mockReset();
+      mapInstance.setTerrain.mockReset();
+      mapInstance.isStyleLoaded.mockReset().mockReturnValue(true);
+      mapInstance.on.mockClear();
+      mapInstance.off.mockClear();
+      mapInstance.resize.mockReset();
+      mapInstance.getCanvas.mockReset().mockReturnValue({ style: { cursor: "" } });
+    },
+  };
+});
+
+vi.mock("react-map-gl", () => {
+  const MapRefWrapper = {
+    getMap: () => mockState.mapInstance,
+    resize: () => mockState.mapInstance.resize(),
+    easeTo: (...args: unknown[]) => mockState.mapInstance.easeTo(...args),
+    flyTo: (...args: unknown[]) => mockState.mapInstance.flyTo(...args),
+    zoomIn: (...args: unknown[]) => mockState.mapInstance.zoomIn(...args),
+    zoomOut: (...args: unknown[]) => mockState.mapInstance.zoomOut(...args),
+  };
+
+  const ReactMapGL = React.forwardRef<typeof MapRefWrapper, { children?: React.ReactNode; onLoad?: () => void }>(
+    ({ children, onLoad }, ref) => {
+      React.useImperativeHandle(ref, () => MapRefWrapper, []);
+      React.useEffect(() => {
+        onLoad?.();
+      }, [onLoad]);
+      return (
+        <div data-testid="mock-react-map-gl">
+          {children}
+        </div>
+      );
+    },
+  );
+  ReactMapGL.displayName = "MockReactMapGL";
+
+  const Source = ({ id, type, data, children }: { id?: string; type: string; data?: unknown; children?: React.ReactNode }) => (
+    <div
+      data-testid={`source-${id ?? "unnamed"}`}
+      data-source-id={id}
+      data-source-type={type}
+      data-has-data={data ? "true" : "false"}
+    >
+      {children}
+    </div>
+  );
+
+  const Layer = ({ id, type, paint, layout }: { id?: string; type: string; paint?: unknown; layout?: unknown }) => (
+    <div
+      data-testid={`layer-${id ?? type}`}
+      data-layer-id={id}
+      data-layer-type={type}
+      data-paint={JSON.stringify(paint ?? {})}
+      data-layout={JSON.stringify(layout ?? {})}
+    />
+  );
+
+  return {
+    default: ReactMapGL,
+    Source,
+    Layer,
+    useMap: () => ({
+      current: MapRefWrapper,
+    }),
+  };
+});
+
+import BaseMap from "../components/BaseMap";
+import GeoJsonExtrusionLayer from "../components/GeoJsonExtrusionLayer";
+import HeatmapLayer from "../components/HeatmapLayer";
+import Terrain3DLayer from "../components/Terrain3DLayer";
+import TrackPath3DLayer from "../components/TrackPath3DLayer";
+
+describe("Mapbox 3D layers", () => {
+  beforeEach(() => {
+    mockState.reset();
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+  });
+
+  describe("GeoJsonExtrusionLayer", () => {
+    const sampleZones = [
+      {
+        id: "z-1",
+        name: "Zona 1",
+        height: 180,
+        geometry: {
+          type: "Polygon" as const,
+          coordinates: [
+            [
+              [-72.95, -41.47],
+              [-72.94, -41.47],
+              [-72.94, -41.46],
+              [-72.95, -41.47],
+            ],
+          ],
+        },
+      },
+    ];
+
+    it("renders fill-extrusion and line outline layers when extrude is true by default", () => {
+      render(<GeoJsonExtrusionLayer zones={sampleZones} />);
+
+      const source = screen.getByTestId("source-zones-extrusion-source");
+      expect(source).toHaveAttribute("data-source-type", "geojson");
+
+      const extrusionLayer = screen.getByTestId("layer-zones-extrusion-layer");
+      expect(extrusionLayer).toHaveAttribute("data-layer-type", "fill-extrusion");
+
+      const outlineLayer = screen.getByTestId("layer-zones-extrusion-layer-outline");
+      expect(outlineLayer).toHaveAttribute("data-layer-type", "line");
+    });
+
+    it("renders flat fill and line outline layers when extrude is false", () => {
+      render(<GeoJsonExtrusionLayer zones={sampleZones} extrude={false} />);
+
+      const fillLayer = screen.getByTestId("layer-zones-extrusion-layer");
+      expect(fillLayer).toHaveAttribute("data-layer-type", "fill");
+
+      const outlineLayer = screen.getByTestId("layer-zones-extrusion-layer-outline");
+      expect(outlineLayer).toHaveAttribute("data-layer-type", "line");
+    });
+  });
+
+  describe("TrackPath3DLayer", () => {
+    const sampleTracks = [
+      {
+        key: "track-a",
+        label: "Track A",
+        points: [
+          { lat: -41.47, lon: -72.95, speed: 12 },
+          { lat: -41.46, lon: -72.94, speed: 14, bearing: 30 },
+        ],
+      },
+    ];
+
+    it("renders line and circle layers and triggers onSelectTrack on layer click", () => {
+      const onSelectTrack = vi.fn();
+      const { unmount } = render(
+        <TrackPath3DLayer tracks={sampleTracks} onSelectTrack={onSelectTrack} />,
+      );
+
+      expect(screen.getByTestId("layer-track-paths-layer")).toHaveAttribute(
+        "data-layer-type",
+        "line",
+      );
+      expect(screen.getByTestId("layer-track-heads-layer")).toHaveAttribute(
+        "data-layer-type",
+        "circle",
+      );
+
+      mockState.emit("click:track-heads-layer", {
+        features: [{ properties: { key: "track-a" } }],
+      });
+      expect(onSelectTrack).toHaveBeenCalledWith("track-a");
+
+      unmount();
+      expect(mockState.mapInstance.off).toHaveBeenCalled();
+    });
+
+    it("hides circle head layer when showHeads is false", () => {
+      render(<TrackPath3DLayer tracks={sampleTracks} showHeads={false} />);
+
+      expect(screen.getByTestId("layer-track-paths-layer")).toHaveAttribute(
+        "data-layer-type",
+        "line",
+      );
+      expect(screen.queryByTestId("layer-track-heads-layer")).not.toBeInTheDocument();
+    });
+  });
+
+  describe("HeatmapLayer", () => {
+    it("renders geojson source and heatmap layer with configured paint properties", () => {
+      render(
+        <HeatmapLayer
+          points={[
+            { lat: -41.47, lon: -72.95, weight: 2 },
+            { lat: -41.46, lon: -72.94 },
+          ]}
+          intensity={1.8}
+          radius={32}
+          opacity={0.7}
+        />,
+      );
+
+      const source = screen.getByTestId("source-heatmap-source");
+      expect(source).toHaveAttribute("data-source-type", "geojson");
+
+      const layer = screen.getByTestId("layer-heatmap-layer");
+      expect(layer).toHaveAttribute("data-layer-type", "heatmap");
+      const paint = JSON.parse(layer.getAttribute("data-paint") || "{}");
+      expect(paint["heatmap-intensity"]).toBe(1.8);
+      expect(paint["heatmap-radius"]).toBe(32);
+      expect(paint["heatmap-opacity"]).toBe(0.7);
+      expect(paint["heatmap-weight"]).toEqual(["coalesce", ["get", "weight"], 1]);
+    });
+  });
+
+  describe("Terrain3DLayer", () => {
+    it("adds mapbox-dem source, calls setTerrain, and adds sky layer when enabled", () => {
+      render(<Terrain3DLayer enabled={true} exaggeration={1.6} />);
+
+      expect(mockState.mapInstance.addSource).toHaveBeenCalledWith("mapbox-dem", {
+        type: "raster-dem",
+        url: "mapbox://mapbox.mapbox-dem-v1",
+        tileSize: 512,
+        maxzoom: 14,
+      });
+      expect(mockState.mapInstance.setTerrain).toHaveBeenCalledWith({
+        source: "mapbox-dem",
+        exaggeration: 1.6,
+      });
+      expect(mockState.mapInstance.addLayer).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: "sky",
+        }),
+      );
+    });
+
+    it("waits for style.load when style is not yet loaded", () => {
+      mockState.mapInstance.isStyleLoaded.mockReturnValue(false);
+      render(<Terrain3DLayer enabled={true} />);
+
+      expect(mockState.mapInstance.setTerrain).not.toHaveBeenCalled();
+
+      mockState.mapInstance.isStyleLoaded.mockReturnValue(true);
+      mockState.emit("style.load");
+
+      expect(mockState.mapInstance.addSource).toHaveBeenCalled();
+      expect(mockState.mapInstance.setTerrain).toHaveBeenCalledWith({
+        source: "mapbox-dem",
+        exaggeration: 1.5,
+      });
+    });
+
+    it("calls setTerrain(null) and removes sky layer when enabled is false", () => {
+      mockState.mapInstance.getLayer.mockReturnValue({ id: "sky-atmosphere" });
+      render(<Terrain3DLayer enabled={false} />);
+
+      expect(mockState.mapInstance.setTerrain).toHaveBeenCalledWith(null);
+      expect(mockState.mapInstance.removeLayer).toHaveBeenCalledWith("sky-atmosphere");
+    });
+  });
+
+  describe("BaseMap 3D & ResizeObserver", () => {
+    it("keeps 3D terrain disabled by default and enables it when enable3DTerrain is true", () => {
+      const { rerender } = render(<BaseMap />);
+      expect(mockState.mapInstance.setTerrain).toHaveBeenCalledWith(null);
+      expect(mockState.mapInstance.addSource).not.toHaveBeenCalled();
+
+      mockState.reset();
+      rerender(<BaseMap enable3DTerrain={true} />);
+      expect(mockState.mapInstance.addSource).toHaveBeenCalledWith(
+        "mapbox-dem",
+        expect.objectContaining({ type: "raster-dem" }),
+      );
+      expect(mockState.mapInstance.setTerrain).toHaveBeenCalledWith({
+        source: "mapbox-dem",
+        exaggeration: 1.5,
+      });
+    });
+
+    it("resizes the map when the container is observed by ResizeObserver", () => {
+      const holder: { cb: ResizeObserverCallback | null } = { cb: null };
+      const observeSpy = vi.fn();
+      const disconnectSpy = vi.fn();
+
+      class MockResizeObserver {
+        constructor(cb: ResizeObserverCallback) {
+          holder.cb = cb;
+        }
+        observe = observeSpy;
+        unobserve = vi.fn();
+        disconnect = disconnectSpy;
+      }
+
+      vi.stubGlobal("ResizeObserver", MockResizeObserver);
+
+      const { unmount } = render(<BaseMap />);
+      expect(observeSpy).toHaveBeenCalledTimes(1);
+
+      holder.cb?.([], {} as ResizeObserver);
+      expect(mockState.mapInstance.resize).toHaveBeenCalledTimes(1);
+
+      unmount();
+      expect(disconnectSpy).toHaveBeenCalledTimes(1);
+    });
+  });
+});
