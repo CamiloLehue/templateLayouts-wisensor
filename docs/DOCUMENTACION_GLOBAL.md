@@ -2,7 +2,7 @@
 
 > Documento vivo del frontend **Wisensor Analyzer** en React + TypeScript (`/Users/roco/Desktop/SystemsAST/analyzer_pro/analyzer-front`). Se actualiza al cerrar cada fase de [PLAN_MIGRACION_FRONTEND.md](/Users/roco/Desktop/SystemsAST/analyzer/PLAN_MIGRACION_FRONTEND.md).
 
-**Última fase completada:** Fase 3 — Núcleo del Analizador: Tracks, Clasificación ML/ClassCheck y Revisión/Etiquetado (`src/features/tracks/`, `src/features/classification/`, `src/features/review/`).
+**Última fase completada:** Fase 4 — Operación en Tiempo Real y Alertas por Comportamiento (`src/features/live/`).
 
 ---
 
@@ -56,7 +56,7 @@ src/features/<feature>/
 | `zones/` | **Completa** (Fase 2) | CRUD de zonas GeoJSON, conversión geodésica 3D de círculos/corredores, dibujo por clics sobre `BaseMap` 3D, import/export y [README.md](src/features/zones/README.md). |
 | `sites/` | **Completa** (Fase 2) | Catálogo y editor de centros/radares, capas por categoría/zona en Mapbox 3D, estimación de radar, canales NVR, proveniencia y [README.md](src/features/sites/README.md). |
 | `dashboard/` | Activa temporalmente en `/` | Sirve como placeholder de Inicio hasta Fase 5 (`home/`). |
-| `live/` | Maqueta base (`Live.tsx`) | Conservada; se conectará a `BaseMap` 3D y alertas en Fase 4. |
+| `live/` | **Completa** (Fase 4) | Centro en tiempo real `/live` (`LivePage`, `LiveSitePanel`, `LiveTracksLayer3D` con `source.setData()`, `AlertsTab`, `AlertRuleModal`), alertas Web Audio y [README.md](src/features/live/README.md). |
 | `tracks/` | **Completa** (Fase 3) | Exploración, trayectorias Mapbox 3D (`TracksMap3D`), construcción de tracks desde dataset, similitud, clustering DBSCAN y [README.md](src/features/tracks/README.md). |
 | `classification/` | **Completa** (Fase 3) | Verificación de pares (`ClassCheckPage`), card embebible (`TrackClassCheck`, `ClassVerdict`, `TrackSignals`), modelo ML y confiabilidad (`ModelPage`, `ModelDetailPanel`) y [README.md](src/features/classification/README.md). |
 | `review/` | **Completa** (Fase 3) | Bandeja de revisión y etiquetado (`ReviewPage`, `ReviewMap3D`, `LabelBar`, `TrackDetail`) con `<TrackClassCheck />`, atajos `1–9`/`↑↓`/`Esc`, slots Fase 6 y [README.md](src/features/review/README.md). |
@@ -131,9 +131,14 @@ Construida íntegramente sobre `react-map-gl` (`7.1.7`) + `mapbox-gl`:
 - `reviewService` / `useReview.ts`: consume `/taxonomy`, `/review/tracks`, `/review/tracks/{key}`, `/review/tracks/{key}/similar`, `/labels` (individual y lote) y `DELETE /labels/{key}`, invalidando en `Promise.all` las queries de revisión, detalle y `LABELS_SUMMARY_QUERY_KEY`.
 - `ReviewMap3D`, `LabelBar`, `TrackDetail`, `ReviewPage`: mapa 3D con perfil de velocidad y zonas del sitio (`SiteProvenanceModal`, `zoneToExtrusionInput`), perfil cinemático SVG con reproducción temporal, `<TrackClassCheck />`, etiquetado rápido por botones o atajos (`1–9`, `↑/↓`, `Esc`), búsqueda debounced (`250 ms`), lote multi-selección protegido por `canMutate`, sincronización `?track=` en URL y slots desacoplados (`renderEvidenceSlot`, `onOpenAddToCase`) preparados para Fase 6.
 
+### 4.12 Operación en Tiempo Real y Alertas (`src/features/live/`, Fase 4)
+- `liveService` / `useLive.ts`: consume `/live/overview`, `/live/site/{id}`, `/live/zones`, `/live/tracks` y `/alerts/events` vía `analyzerHttp.poll` con `refetchInterval` + `AbortSignal`, además de `/alerts/meta`, `/alerts/rules*`, `/alerts/test`, `/alerts/events/*/ack*` con `canMutate` y `Promise` en invalidaciones.
+- `LiveTracksLayer3D` (`libs/liveHelpers.ts`): actualiza imperativamente un `GeoJSONSource` de Mapbox vía `setData()` en `requestAnimationFrame` (~110 ms) con interpolación `[lon, lat]`, `bearing` rotado en mapa y resaltado de alertas activas.
+- `LivePage`, `LiveSitePanel`, `LiveActivityChart`, `AlertsTab`, `AlertCard`, `AlertRuleModal`: monitoreo nacional/por sitio con `HeatmapLayer`, `GeoJsonExtrusionLayer`, Recharts `ComposedChart`, notificaciones toast + tono Web Audio (`beepAlert`) y saltos hacia `/revision?track=...` y `/360?site=...`.
+
 ---
 
-## 5. Flujos Transversales Base (Vigente en Fase 3)
+## 5. Flujos Transversales Base (Vigente en Fase 4)
 
 ```text
 Navegador (React + Vite :3001)
@@ -151,10 +156,14 @@ Navegador (React + Vite :3001)
    │      ├── /verificacion-categorias ──► ClassCheckPage ─► enlace a /revision?track=...
    │      ├── /modelo-ml               ──► ModelPage (entreno, umbral, confiabilidad)
    │      └── /revision                ──► ReviewPage ─► TrackDetail (<TrackClassCheck /> + ReviewMap3D + LabelBar)
+   ├── Operación en Tiempo Real (Fase 4)
+   │      └── /live ──► LivePage ─┬─► LiveTracksLayer3D (GPU setData) + GeoJsonExtrusionLayer + Alert markers
+   │                              ├─► LiveSitePanel (HeatmapLayer + Recharts + tracks recientes → /revision?track=...)
+   │                              └─► AlertsTab / AlertRuleModal (CRUD + /alerts/test + ack/ack-all + beepAlert)
    └── BaseMap (Mapbox GL 3D)
           ├── Terrain3DLayer (DEM + Sky)
           ├── GeoJsonExtrusionLayer (Zonas 2D/3D)
-          ├── TrackPath3DLayer (Trayectorias + Cabezas)
+          ├── TrackPath3DLayer & LiveTracksLayer3D (Trayectorias + GPU setData)
           └── HeatmapLayer (Densidad GPU)
 ```
 
