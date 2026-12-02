@@ -2,7 +2,7 @@
 
 > Documento vivo del frontend **Wisensor Analyzer** en React + TypeScript (`/Users/roco/Desktop/SystemsAST/analyzer_pro/analyzer-front`). Se actualiza al cerrar cada fase de [PLAN_MIGRACION_FRONTEND.md](/Users/roco/Desktop/SystemsAST/analyzer/PLAN_MIGRACION_FRONTEND.md).
 
-**Última fase completada:** Fase 2 — Entidades Raíz: Sitios, Capas y Zonas Geográficas 3D (`src/features/sites/`, `src/features/zones/`).
+**Última fase completada:** Fase 3 — Núcleo del Analizador: Tracks, Clasificación ML/ClassCheck y Revisión/Etiquetado (`src/features/tracks/`, `src/features/classification/`, `src/features/review/`).
 
 ---
 
@@ -57,16 +57,18 @@ src/features/<feature>/
 | `sites/` | **Completa** (Fase 2) | Catálogo y editor de centros/radares, capas por categoría/zona en Mapbox 3D, estimación de radar, canales NVR, proveniencia y [README.md](src/features/sites/README.md). |
 | `dashboard/` | Activa temporalmente en `/` | Sirve como placeholder de Inicio hasta Fase 5 (`home/`). |
 | `live/` | Maqueta base (`Live.tsx`) | Conservada; se conectará a `BaseMap` 3D y alertas en Fase 4. |
-| `tracks/` | Creada vacía | Lista para poblar en Fase 3. |
-| `review/`, `panorama/`, `cases/`, `video-analytics/` | Creadas vacías | Listas para poblar en Fases 3, 5 y 6. |
+| `tracks/` | **Completa** (Fase 3) | Exploración, trayectorias Mapbox 3D (`TracksMap3D`), construcción de tracks desde dataset, similitud, clustering DBSCAN y [README.md](src/features/tracks/README.md). |
+| `classification/` | **Completa** (Fase 3) | Verificación de pares (`ClassCheckPage`), card embebible (`TrackClassCheck`, `ClassVerdict`, `TrackSignals`), modelo ML y confiabilidad (`ModelPage`, `ModelDetailPanel`) y [README.md](src/features/classification/README.md). |
+| `review/` | **Completa** (Fase 3) | Bandeja de revisión y etiquetado (`ReviewPage`, `ReviewMap3D`, `LabelBar`, `TrackDetail`) con `<TrackClassCheck />`, atajos `1–9`/`↑↓`/`Esc`, slots Fase 6 y [README.md](src/features/review/README.md). |
+| `panorama/`, `cases/`, `video-analytics/` | Creadas vacías | Listas para poblar en Fases 5 y 6. |
 
 ---
 
 ## 4. Inventario de Módulos Transversales (Fase 0)
 
 ### 4.1 Configuración y Ruteo (`src/config/ConfigServer.tsx`)
-- `NAVIGATION_DATA` define las rutas del Sidebar con `link` único por módulo: activos `/` (*Inicio*), `/sitios` (`SitesPage`, Fase 2) y `/zonas` (`ZonesPage`, Fase 2); el resto (`/repositorio`, `/verificacion-categorias`, `/modelo-ml`, `/workspace`, `/analisis-zonas`, `/tracks`, `/relaciones`, `/informes`) permanecen con `state: false` hasta su fase.
-- `NAVIGATION_DATA_HEADER` define el Header (`/live` activo; `/panorama`, `/360`, `/casos`, `/revision`, `/videoanalitica` en `state: false`).
+- `NAVIGATION_DATA` define las rutas del Sidebar con `link` único por módulo: activos `/` (*Inicio*), `/sitios` (`SitesPage`, Fase 2), `/verificacion-categorias` (`ClassCheckPage`, Fase 3), `/modelo-ml` (`ModelPage`, Fase 3), `/zonas` (`ZonesPage`, Fase 2) y `/tracks` (`TracksPage`, Fase 3); el resto (`/repositorio`, `/workspace`, `/analisis-zonas`, `/relaciones`, `/informes`) permanecen con `state: false` hasta su fase.
+- `NAVIGATION_DATA_HEADER` define el Header (`/live` y `/revision` con `ReviewPage` activos; `/panorama`, `/360`, `/casos`, `/videoanalitica` en `state: false`).
 - `configServer()` filtra `NAVIGATION_APP` y `NAVIGATION_APP_HEADER` por `item.state`, ya que `Sidebar.tsx` y `Header.tsx` (`Lock`) renderizan todos los ítems recibidos.
 
 ### 4.2 Utilidades de Formato (`src/utils/format.ts`)
@@ -84,6 +86,7 @@ Resuelve las necesidades que `Lock - src/apis/apiClient.ts` no cubre sin modific
 - `AnalyzerHttpError`: preserva `status`, `data` y `metrics` devueltos por el backend.
 - `onUnauthorized(cb)`: notifica HTTP `401` solo cuando el path normalizado no comienza por `/auth/`.
 - `subscribeHttpActivity(cb)` / `getHttpActivityCount()`: contador seguro (`Math.max(0, count - 1)`) de peticiones activas no silenciosas.
+- `getErrorMessage(err, fallback)`: extractor unificado de mensajes legibles desde `AnalyzerHttpError`, `Error` o strings.
 
 ### 4.4 Cartografía Mapbox 3D (`src/components/baseMap/`)
 Construida íntegramente sobre `react-map-gl` (`7.1.7`) + `mapbox-gl`:
@@ -115,9 +118,22 @@ Construida íntegramente sobre `react-map-gl` (`7.1.7`) + `mapbox-gl`:
 - `SiteMap3D`: reutiliza `zoneToExtrusionInput` y `computeZonesBounds` para mostrar zonas activas (`MODULO` `#ef4444`, otras `#3b82f6`, `120 m`) vs excluidas (`#64748b`, `40 m`) con toggle por clic y capa de pines radar (`#fbbf24`).
 - `SiteEditor`, `SiteInlineName`, `SiteProvenanceModal`, `SitesPage`: edición de nombre visible/empresa/NVR/canales (con `_rowKey` estable para preservar foco)/notas, estimación de radar, trazabilidad Fuente → Réplica DuckDB → Vista y enlace directo hacia `/360?site={id}`.
 
+### 4.9 Tracks, Similitud y Clusters 3D (`src/features/tracks/`, Fase 3)
+- `tracksService` / `useTracks.ts`: consume `/workspace/datasets` (con fallback `[]`), `/tracks/build`, `/tracks/list`, `/tracks/geometry`, `/tracks/similar` (`cosine`/`euclidean`) y `/tracks/clusters` (DBSCAN), con `AbortSignal` para cancelar geometrías superpuestas y guards en overlays concurrentes.
+- `TracksMap3D` + `TracksPage`: tabla `DataTableWidget` con `onRowClick`/`selectedKey`, reconstrucción manual de tracks desde dataset sin esperar a Fase 7, y renderizado en `BaseMap` 3D mediante `TrackPath3DLayer` + `GeoJsonExtrusionLayer` diferenciando track primario y comparaciones/similares.
+
+### 4.10 Clasificación, Verificación de Pares y Modelos ML (`src/features/classification/`, Fase 3)
+- `classCheckService` / `mlModelService`: consumen `/classcheck/models`, `/classcheck/overview`, `/classcheck/track/{key}` (caché TTL `110 s`, máx. `200` entradas FIFO, aislamiento por `withAbortSignal` sin envenenar la entrada compartida), `/labels`, `/ml/models*`, `/ml/train`, `/ml/predict` y `/ml/reliability`.
+- `ClassCheckPage` + `ModelPage`: selector de pares y ventanas (`placeholderData: keepPreviousData`), KPIs con `ClassificationKpiCard`, histogramas/curvas Recharts, barras de poder discriminante, matriz de consistencia, listas de sospechosos con navegación a `/revision?track=...`, curva umbral SVG, entrenamiento/activación/eliminación protegida por `usePermissions().canMutate` e invalidación esperada en mutaciones.
+- `TrackClassCheck` (`PairPicker`, `ClassVerdict`, `TrackSignals`): tarjeta autónoma reutilizable con estado en `localStorage("wa.cc.trackpair")` lista para incrustarse en `ReviewPage` y futuros inspectores.
+
+### 4.11 Revisión y Etiquetado de Tracks (`src/features/review/`, Fase 3)
+- `reviewService` / `useReview.ts`: consume `/taxonomy`, `/review/tracks`, `/review/tracks/{key}`, `/review/tracks/{key}/similar`, `/labels` (individual y lote) y `DELETE /labels/{key}`, invalidando en `Promise.all` las queries de revisión, detalle y `LABELS_SUMMARY_QUERY_KEY`.
+- `ReviewMap3D`, `LabelBar`, `TrackDetail`, `ReviewPage`: mapa 3D con perfil de velocidad y zonas del sitio (`SiteProvenanceModal`, `zoneToExtrusionInput`), perfil cinemático SVG con reproducción temporal, `<TrackClassCheck />`, etiquetado rápido por botones o atajos (`1–9`, `↑/↓`, `Esc`), búsqueda debounced (`250 ms`), lote multi-selección protegido por `canMutate`, sincronización `?track=` en URL y slots desacoplados (`renderEvidenceSlot`, `onOpenAddToCase`) preparados para Fase 6.
+
 ---
 
-## 5. Flujos Transversales Base (Vigente en Fase 2)
+## 5. Flujos Transversales Base (Vigente en Fase 3)
 
 ```text
 Navegador (React + Vite :3001)
@@ -125,10 +141,16 @@ Navegador (React + Vite :3001)
    ├── /api/*  ──(Vite proxy en desarrollo)──► Backend FastAPI (:8090)
    ├── analyzerHttp (JSON / FormData / Blob / AbortSignal)
    │      ├── HTTP 401 (no /auth/*) ─► onUnauthorized() ─► analyzerSessionStore ─► AnalyzerSessionModal
-   │      └── !ok con metrics       ─► AnalyzerHttpError.metrics
+   │      ├── !ok con metrics       ─► AnalyzerHttpError.metrics
+   │      └── getErrorMessage()     ─► mensajes consistentes en UI / Toast
    ├── Entidades Raíz (Fase 2)
    │      ├── /zonas  ──► ZoneMap3D (polygon/circle/corridor → GeoJsonExtrusionLayer 2D/3D)
    │      └── /sitios ──► SitesPage ─► SiteMap3D (capas activas/excluidas + pines radar) ─► /360?site={id}
+   ├── Núcleo Analizador (Fase 3)
+   │      ├── /tracks                  ──► TracksPage ─► TracksMap3D (similitud + clusters DBSCAN)
+   │      ├── /verificacion-categorias ──► ClassCheckPage ─► enlace a /revision?track=...
+   │      ├── /modelo-ml               ──► ModelPage (entreno, umbral, confiabilidad)
+   │      └── /revision                ──► ReviewPage ─► TrackDetail (<TrackClassCheck /> + ReviewMap3D + LabelBar)
    └── BaseMap (Mapbox GL 3D)
           ├── Terrain3DLayer (DEM + Sky)
           ├── GeoJsonExtrusionLayer (Zonas 2D/3D)
