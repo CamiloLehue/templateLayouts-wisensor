@@ -4,21 +4,45 @@ import {
   NAVIGATION_DATA,
   NAVIGATION_DATA_HEADER,
 } from "@/config/ConfigServer";
+import { SitesPage } from "@/features/sites";
+import { ZonesPage } from "@/features/zones";
 
 describe("ConfigServer", () => {
-  it("returns NAVIGATION_APP with unique links and '/' active", () => {
+  it("returns NAVIGATION_APP with unique links and '/', '/sitios', '/zonas' active", () => {
     const { useConfigApp } = configServer();
     const links = useConfigApp.NAVIGATION_APP.map((item) => item.link);
 
     expect(new Set(links).size).toBe(links.length);
     expect(useConfigApp.NAVIGATION_APP.every((item) => item.state)).toBe(true);
-    expect(links).toContain("/");
+    expect(links).toEqual(["/", "/sitios", "/zonas"]);
 
     const home = useConfigApp.NAVIGATION_APP.find((item) => item.link === "/");
     expect(home).toMatchObject({
       id: 0,
       name: "Inicio",
       category: "general",
+      state: true,
+    });
+
+    const sites = useConfigApp.NAVIGATION_APP.find(
+      (item) => item.link === "/sitios",
+    );
+    expect(sites).toMatchObject({
+      id: 1,
+      name: "Sitios y capas",
+      category: "detección",
+      component: SitesPage,
+      state: true,
+    });
+
+    const zones = useConfigApp.NAVIGATION_APP.find(
+      (item) => item.link === "/zonas",
+    );
+    expect(zones).toMatchObject({
+      id: 6,
+      name: "Zonas",
+      category: "análisis y datos",
+      component: ZonesPage,
       state: true,
     });
   });

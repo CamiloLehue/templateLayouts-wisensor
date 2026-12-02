@@ -4,6 +4,8 @@ import logoBlack from "@/assets/company/AST-LOGO_NEGRO.png";
 import { IconBrain, IconBrandParsinta, IconCapStraight, IconCategory, IconChecklist, IconCirclesRelation, IconDatabase, IconEaseInOutControlPoints, IconFileAnalytics, IconFlagCheck, IconHexagonLetterA, IconHexagonLetterZ, IconLayoutDashboard, IconLivePhoto, IconLiveView, IconPackageImport, IconView360Number } from "@tabler/icons-react";
 import React from "react";
 import Dashboard from "@/features/dashboard/pages/Dashboard";
+import { SitesPage } from "@/features/sites";
+import { ZonesPage } from "@/features/zones";
 
 // Imports del template (rutas base de la plantilla)
 import { AdminPage } from "@/template/admin";
@@ -98,9 +100,9 @@ export const NAVIGATION_DATA: NavigationItem[] = [
     link: "/sitios",
     category: "detección",
     icon: IconCapStraight,
-    component: Dashboard,
+    component: SitesPage,
     target: false,
-    state: false,
+    state: true,
   },
   {
     id: 2,
@@ -149,9 +151,9 @@ export const NAVIGATION_DATA: NavigationItem[] = [
     link: "/zonas",
     category: "análisis y datos",
     icon: IconHexagonLetterZ,
-    component: Dashboard,
+    component: ZonesPage,
     target: false,
-    state: false,
+    state: true,
   },
   {
     id: 7,
