@@ -253,6 +253,12 @@ export function ReviewPage() {
       if (event.metaKey || event.ctrlKey || event.altKey) {
         return;
       }
+      if (
+        typeof document !== "undefined" &&
+        document.querySelector('[aria-modal="true"]') !== null
+      ) {
+        return;
+      }
 
       if (event.key === "Escape") {
         if (selectedKey !== null) {

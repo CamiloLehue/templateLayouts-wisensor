@@ -108,4 +108,100 @@ describe("DataTableWidget", () => {
       expect(row.className).not.toContain("bg-accent/70");
     }
   });
+
+  it("clamps page when data shrinks after navigating past page 1 and preserves global index in rowKey", () => {
+    const fourRows: SampleRow[] = [
+      ...sampleRows,
+      { id: "r-4", name: "Track Delta", count: 40 },
+    ];
+    const seenIndices: number[] = [];
+
+    const { rerender } = render(
+      <DataTableWidget
+        title="Tracks"
+        data={fourRows}
+        columns={columns}
+        pageSize={2}
+        rowKey={(row, idx) => {
+          seenIndices.push(idx);
+          return row.id;
+        }}
+      />,
+    );
+
+    expect(screen.getByText("1 / 2")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Página siguiente" }));
+    expect(screen.getByText("2 / 2")).toBeInTheDocument();
+    expect(screen.getByText("Track Delta")).toBeInTheDocument();
+    expect(seenIndices.slice(-2)).toEqual([2, 3]);
+
+    // Shrink dataset to 1 row: must clamp back to valid row instead of showing "Sin datos"
+    rerender(
+      <DataTableWidget
+        title="Tracks"
+        data={[fourRows[0]]}
+        columns={columns}
+        pageSize={2}
+        rowKey={(row, idx) => {
+          seenIndices.push(idx);
+          return row.id;
+        }}
+      />,
+    );
+
+    expect(screen.queryByText("Sin datos")).not.toBeInTheDocument();
+    expect(screen.getByText("Track Alpha")).toBeInTheDocument();
+
+    // Expand back to 4 rows: internal page does not exceed bounds (shows valid rows & indicator)
+    rerender(
+      <DataTableWidget
+        title="Tracks"
+        data={fourRows}
+        columns={columns}
+        pageSize={2}
+        rowKey={(row) => row.id}
+      />,
+    );
+    expect(screen.queryByText("Sin datos")).not.toBeInTheDocument();
+  });
+
+  it("sorts nullable columns consistently without breaking strict weak ordering", () => {
+    interface NullableRow {
+      id: string;
+      speed: number | null | undefined;
+    }
+    const nullableCols: TableColumn<NullableRow>[] = [
+      { key: "id", header: "ID" },
+      { key: "speed", header: "Velocidad" },
+    ];
+    const rows: NullableRow[] = [
+      { id: "n1", speed: 15 },
+      { id: "n2", speed: null },
+      { id: "n3", speed: 3 },
+      { id: "n4", speed: undefined },
+    ];
+
+    render(
+      <DataTableWidget
+        title="Nullable"
+        data={rows}
+        columns={nullableCols}
+        rowKey={(r) => r.id}
+      />,
+    );
+
+    fireEvent.click(screen.getByText("Velocidad"));
+    const ascIds = screen
+      .getAllByRole("row")
+      .slice(1)
+      .map((tr) => tr.querySelector("td")?.textContent);
+    expect(ascIds.slice(0, 2)).toEqual(["n3", "n1"]);
+
+    fireEvent.click(screen.getByText("Velocidad"));
+    const descIds = screen
+      .getAllByRole("row")
+      .slice(1)
+      .map((tr) => tr.querySelector("td")?.textContent);
+    expect(descIds.slice(0, 2)).toEqual(["n1", "n3"]);
+  });
 });

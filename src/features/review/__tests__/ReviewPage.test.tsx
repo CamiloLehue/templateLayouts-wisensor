@@ -705,4 +705,30 @@ describe("ReviewPage & TrackDetail", () => {
       window.removeEventListener("unhandledrejection", onUnhandled);
     }
   });
+
+  it("ignores global shortcuts including Escape when an aria-modal dialog is open", async () => {
+    renderWithQuery(<ReviewPage />);
+
+    expect(await screen.findByTestId("mock-track-class-check")).toHaveAttribute(
+      "data-track-key",
+      "10-101",
+    );
+
+    const modalEl = document.createElement("div");
+    modalEl.setAttribute("role", "dialog");
+    modalEl.setAttribute("aria-modal", "true");
+    document.body.appendChild(modalEl);
+
+    try {
+      fireEvent.keyDown(window, { key: "Escape" });
+      fireEvent.keyDown(window, { key: "ArrowDown" });
+      expect(screen.getByTestId("mock-track-class-check")).toHaveAttribute(
+        "data-track-key",
+        "10-101",
+      );
+      expect(mockSearchParamsState.setSpy).not.toHaveBeenCalled();
+    } finally {
+      modalEl.remove();
+    }
+  });
 });

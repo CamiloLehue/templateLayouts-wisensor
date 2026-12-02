@@ -54,17 +54,26 @@ export function DataTableWidget<T extends object>({
     ? [...data].sort((a, b) => {
       const av = a[sortKey];
       const bv = b[sortKey];
+      if (av == null && bv == null) return 0;
+      if (av == null) return 1;
+      if (bv == null) return -1;
       if (av === bv) return 0;
-      const cmp = av < bv ? -1 : 1;
+      const cmp =
+        typeof av === "number" && typeof bv === "number"
+          ? av - bv
+          : String(av).localeCompare(String(bv), undefined, { numeric: true });
       return sortDir === "asc" ? cmp : -cmp;
     })
     : data;
 
   // ─── Paginar ─────────────────────────────────────────────────────────────
   const total = sorted.length;
-  const pages = pageSize > 0 ? Math.ceil(total / pageSize) : 1;
+  const pages = pageSize > 0 ? Math.max(1, Math.ceil(total / pageSize)) : 1;
+  const safePage = pageSize > 0 ? Math.min(page, pages - 1) : 0;
   const visible =
-    pageSize > 0 ? sorted.slice(page * pageSize, (page + 1) * pageSize) : sorted;
+    pageSize > 0
+      ? sorted.slice(safePage * pageSize, (safePage + 1) * pageSize)
+      : sorted;
 
   const handleSort = (col: TableColumn<T>) => {
     if (col.key === sortKey) {
@@ -134,7 +143,8 @@ export function DataTableWidget<T extends object>({
               </tr>
             ) : (
               visible.map((row, ri) => {
-                const key = rowKey ? rowKey(row, ri) : ri;
+                const globalIndex = pageSize > 0 ? safePage * pageSize + ri : ri;
+                const key = rowKey ? rowKey(row, globalIndex) : globalIndex;
                 const isSelected =
                   selectedKey != null && key === selectedKey;
 
@@ -189,23 +199,27 @@ export function DataTableWidget<T extends object>({
       {pageSize > 0 && pages > 1 && (
         <div className="flex items-center justify-between mt-3 text-xs text-contrast-100">
           <span>
-            {page * pageSize + 1}–{Math.min((page + 1) * pageSize, total)} de{" "}
+            {safePage * pageSize + 1}–{Math.min((safePage + 1) * pageSize, total)} de{" "}
             {total}
           </span>
           <div className="flex items-center gap-1">
             <button
-              disabled={page === 0}
-              onClick={() => setPage((p) => p - 1)}
+              type="button"
+              aria-label="Página anterior"
+              disabled={safePage === 0}
+              onClick={() => setPage(Math.max(0, safePage - 1))}
               className="p-1 rounded hover:bg-card disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
             >
               <IconChevronLeft size={14} />
             </button>
             <span>
-              {page + 1} / {pages}
+              {safePage + 1} / {pages}
             </span>
             <button
-              disabled={page >= pages - 1}
-              onClick={() => setPage((p) => p + 1)}
+              type="button"
+              aria-label="Página siguiente"
+              disabled={safePage >= pages - 1}
+              onClick={() => setPage(Math.min(pages - 1, safePage + 1))}
               className="p-1 rounded hover:bg-card disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
             >
               <IconChevronRight size={14} />

@@ -88,10 +88,11 @@ Ejecución aislada: `bunx vitest run src/features/tracks src/components/widgets/
 - `tracksService.test.ts` (9 tests):
   - Comportamiento de `getErrorMessage` para `Error`, strings vacíos/no vacíos y valores desconocidos con `fallback`.
   - `listDatasets` con fallback `[]`, `list` con `limit: 1000` y limpieza de opcionales vacíos, `getGeometry` con `AbortSignal`, `findSimilar` (`top_k: 15`, `metric`, `radius_m`, `direction_sensitive`) y `cluster`.
-- `TracksPage.test.tsx` (6 tests):
+- `TracksPage.test.tsx` (8 tests):
   - Carga automática por `?dataset=`, 6 `StatCardWidget` y `DataTableWidget` + `fitBounds`.
   - Ingreso manual de dataset cuando `/workspace/datasets` devuelve `[]`.
   - Selección de fila con conversión `[lat, lon]` → `[lon, lat]`, track blanco `#ffffff`, marcadores `#10b981` / `#ef4444`, secuencia de zonas y cancelación por `AbortSignal` ante cambios rápidos.
-  - Búsqueda de similares con `Promise.all` (top 6 overlays) y activación del tab `Similares`.
+  - Preservación de overlays/comparación al hacer clic sobre trayectorias del mapa cuando existe comparación activa.
+  - Búsqueda de similares con `Promise.all` (top 6 overlays), cancelación segura ante cambios y activación del tab `Similares`.
   - Clustering de rutas con `Promise.all` (representantes) y activación del tab `Rutas`.
   - Toggle `Modo 3D` / `Modo 2D` y búsqueda por entidad.

@@ -16,7 +16,7 @@ El feature `classification` cubre dos capacidades complementarias del analizador
 
 | Origen (`analyzer/frontend`) | Destino (`analyzer-front/src/features/classification/`) | Rol / Adaptación |
 |---|---|---|
-| `src/pages/ClassCheck.jsx` | `pages/ClassCheckPage.tsx` + `components/ClassCheckCharts.tsx` | Migra filtros (`useSearchParams`, `localStorage`), KPIs (`StatCardWidget`), matriz de consistencia (`ConsistencyMatrix`), histograma/poder/densidad/evolución en Recharts, listas de sospechosos con prefetch y el inspector de track con navegación a `/revision?track=...`. |
+| `src/pages/ClassCheck.jsx` | `pages/ClassCheckPage.tsx` + `components/ClassCheckCharts.tsx` | Migra filtros (`useSearchParams`, `localStorage`), KPIs (`ClassificationKpiCard`), matriz de consistencia (`ConsistencyMatrix`), histograma/poder/densidad/evolución en Recharts, listas de sospechosos con prefetch y el inspector de track con navegación a `/revision?track=...`. |
 | `src/components/ClassCheck.jsx` | `libs/classCheckConstants.ts` + `components/PairPicker.tsx` + `components/ClassVerdict.tsx` + `components/TrackSignals.tsx` + `components/TrackClassCheck.tsx` | Reemplaza ECharts por Recharts (`ComposedChart` con `syncId="cc-signals"`), tipado estricto y tarjeta autónoma `TrackClassCheck` con persistencia segura en `localStorage("wa.cc.trackpair")`. |
 | `src/pages/Model.jsx` | `pages/ModelPage.tsx` + `components/ModelDetailPanel.tsx` | Migra entrenamiento, reclasificación, tabla `DataTableWidget` (`onRowClick`, `rowKey`, `selectedKey`), SVG `ThresholdCurveSvg`, tablas de confiabilidad y protección de mutaciones con `usePermissions().canMutate` + `useToast()`. |
 | `api.*` + `loadTrack` | `services/classCheck.service.ts` + `services/mlModel.service.ts` + `hooks/` | Encapsula `/classcheck/*`, `/ml/*` y `/labels` sobre `analyzerHttp`, caché TTL de 110 s (máx. 200 entradas) en `getTrackAssessment` e invalidación esperada de queries TanStack en mutaciones ML. |
@@ -82,7 +82,7 @@ Todos los endpoints se consumen mediante `analyzerHttp` bajo `/api/*` hacia el b
 
 1. **Verificación de clase (`ClassCheckPage` — `/verificacion-categorias`):**
    - Lee `?model=`, `?pair=` y `?track=` desde `useSearchParams()` y sincroniza `wa.cc.model` / `wa.cc.pair` en `localStorage`.
-   - Muestra KPIs con `StatCardWidget`, hallazgos redactados, la matriz `ConsistencyMatrix`, histogramas de puntaje (`BarChart` + `ReferenceArea`), poder discriminante (`BarChart` horizontal), curvas de evolución por edad (`ComposedChart` con banda P25–P75 y mediana) y densidades por variable (`AreaChart` + `ReferenceLine`).
+   - Muestra KPIs con `ClassificationKpiCard`, hallazgos redactados, la matriz `ConsistencyMatrix`, histogramas de puntaje (`BarChart` + `ReferenceArea`), poder discriminante (`BarChart` horizontal), curvas de evolución por edad (`ComposedChart` con banda P25–P75 y mediana) y densidades por variable (`AreaChart` + `ReferenceLine`).
    - Las listas de sospechosos precargan `getTrackAssessment` en `onMouseEnter`; al hacer clic se abre el inspector inferior con `ClassVerdict` completo, `TrackSignals` sincronizado y el botón `"Abrir en Revisión"` (`/revision?track=...`).
 2. **Tarjeta autónoma (`TrackClassCheck`):**
    - Recibe `{ trackKey }`, persiste el par elegido en `localStorage("wa.cc.trackpair")` con respaldo `"auto"`, y renderiza `ClassVerdict` (`compact`, máx. 7 variables) junto a `TrackSignals` (`syncId="cc-signals"`).
