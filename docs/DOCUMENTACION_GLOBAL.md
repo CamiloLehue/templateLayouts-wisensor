@@ -2,7 +2,7 @@
 
 > Documento vivo del frontend **Wisensor Analyzer** en React + TypeScript (`/Users/roco/Desktop/SystemsAST/analyzer_pro/analyzer-front`). Se actualiza al cerrar cada fase de [PLAN_MIGRACION_FRONTEND.md](/Users/roco/Desktop/SystemsAST/analyzer/PLAN_MIGRACION_FRONTEND.md).
 
-**Última fase completada:** Fase 1 — Autenticación Dual, Sesión y Control de Roles (`src/features/auth/`).
+**Última fase completada:** Fase 2 — Entidades Raíz: Sitios, Capas y Zonas Geográficas 3D (`src/features/sites/`, `src/features/zones/`).
 
 ---
 
@@ -50,9 +50,11 @@ src/features/<feature>/
 
 | Feature | Estado | Decisión / Rol |
 |---|---|---|
-| `centers/` | **Eliminada** (Fase 0) | Contenía modelo genérico incompatible (`/centers/`). Será reemplazada por `sites/` en Fase 2. |
+| `centers/` | **Eliminada** (Fase 0) | Reemplazada por `sites/` en Fase 2 (`/api/sites*`). |
 | `360/` | **Eliminada** (Fase 0) | Carpeta vacía con nombre numérico. Será reemplazada por `site-intel/` en Fase 5 (ruta `/360`). |
 | `auth/` | **Completa** (Fase 1) | Sesión dual (`libs/better-auth` en `:8000` + FastAPI `/api/auth/*` en `:8090`), `useAuthSession`, `usePermissions`, `AnalyzerSessionModal` y [README.md](src/features/auth/README.md). |
+| `zones/` | **Completa** (Fase 2) | CRUD de zonas GeoJSON, conversión geodésica 3D de círculos/corredores, dibujo por clics sobre `BaseMap` 3D, import/export y [README.md](src/features/zones/README.md). |
+| `sites/` | **Completa** (Fase 2) | Catálogo y editor de centros/radares, capas por categoría/zona en Mapbox 3D, estimación de radar, canales NVR, proveniencia y [README.md](src/features/sites/README.md). |
 | `dashboard/` | Activa temporalmente en `/` | Sirve como placeholder de Inicio hasta Fase 5 (`home/`). |
 | `live/` | Maqueta base (`Live.tsx`) | Conservada; se conectará a `BaseMap` 3D y alertas en Fase 4. |
 | `tracks/` | Creada vacía | Lista para poblar en Fase 3. |
@@ -63,7 +65,7 @@ src/features/<feature>/
 ## 4. Inventario de Módulos Transversales (Fase 0)
 
 ### 4.1 Configuración y Ruteo (`src/config/ConfigServer.tsx`)
-- `NAVIGATION_DATA` define las rutas del Sidebar con `link` único por módulo (`/` activo para Inicio; `/sitios`, `/repositorio`, `/verificacion-categorias`, `/modelo-ml`, `/workspace`, `/zonas`, `/analisis-zonas`, `/tracks`, `/relaciones`, `/informes` marcados `state: false` hasta su fase).
+- `NAVIGATION_DATA` define las rutas del Sidebar con `link` único por módulo: activos `/` (*Inicio*), `/sitios` (`SitesPage`, Fase 2) y `/zonas` (`ZonesPage`, Fase 2); el resto (`/repositorio`, `/verificacion-categorias`, `/modelo-ml`, `/workspace`, `/analisis-zonas`, `/tracks`, `/relaciones`, `/informes`) permanecen con `state: false` hasta su fase.
 - `NAVIGATION_DATA_HEADER` define el Header (`/live` activo; `/panorama`, `/360`, `/casos`, `/revision`, `/videoanalitica` en `state: false`).
 - `configServer()` filtra `NAVIGATION_APP` y `NAVIGATION_APP_HEADER` por `item.state`, ya que `Sidebar.tsx` y `Header.tsx` (`Lock`) renderizan todos los ítems recibidos.
 
@@ -103,9 +105,19 @@ Construida íntegramente sobre `react-map-gl` (`7.1.7`) + `mapbox-gl`:
 - `AnalyzerSessionModal` (`src/features/auth/components/AnalyzerSessionModal.tsx`): puente modal accesible que aparece cuando el backend analizador responde `401` (`onUnauthorized`), limpia estado al reabrir y bloquea cierre mientras el envío está en curso.
 - Detalles de auditoría de `analyzer-back/app/routes/Auth.py` documentados en `src/features/auth/README.md`.
 
+### 4.7 Zonas Geográficas 3D (`src/features/zones/`, Fase 2)
+- `zoneGeometry.ts` (`src/features/zones/libs/zoneGeometry.ts`): convierte círculos (`Point` + `radius_m`) y corredores (`LineString`/`MultiLineString` + `buffer_m`) a polígonos geodésicos (`circleToPolygon`, `corridorToPolygon`, `zoneToExtrusionInput`), calcula `computeZonesBounds`, filtra con `zoneMatches` y normaliza colores de baja luminancia (`visibleZoneColor`).
+- `zonesService` / `useZones.ts`: CRUD completo contra `/zones*` (`list`, `create`, `update`, `remove`, `bulkDelete`, `importFile`, `importJson`, `exportGeoJson`) con invalidación esperada (`return queryClient.invalidateQueries(...)`) antes de reajustar bounds.
+- `ZoneMap3D` + `ZonesPage`: visualización 2D/3D extruida sobre `BaseMap`, dibujo interactivo por clics (`polygon`, `circle`, `corridor`), previsualización de borrador, importación GeoJSON/JSON pegado, exportación y control de escritura por `usePermissions().canMutate`. *(La creación desde dataset DuckDB se conectará en Fase 7).*
+
+### 4.8 Sitios, Capas y Proveniencia (`src/features/sites/`, Fase 2)
+- `sitesService` / `useSites.ts`: consumo tipado de `/sites`, `/sites/{id}`, `/sites/{id}/estimate-radar`, `/sites/{id}/provenance` y selector opcional `/nvrs` (fallback `[]`), ordenado por `tracks_24h` descendente.
+- `SiteMap3D`: reutiliza `zoneToExtrusionInput` y `computeZonesBounds` para mostrar zonas activas (`MODULO` `#ef4444`, otras `#3b82f6`, `120 m`) vs excluidas (`#64748b`, `40 m`) con toggle por clic y capa de pines radar (`#fbbf24`).
+- `SiteEditor`, `SiteInlineName`, `SiteProvenanceModal`, `SitesPage`: edición de nombre visible/empresa/NVR/canales (con `_rowKey` estable para preservar foco)/notas, estimación de radar, trazabilidad Fuente → Réplica DuckDB → Vista y enlace directo hacia `/360?site={id}`.
+
 ---
 
-## 5. Flujos Transversales Base (Vigente en Fase 1)
+## 5. Flujos Transversales Base (Vigente en Fase 2)
 
 ```text
 Navegador (React + Vite :3001)
@@ -114,6 +126,9 @@ Navegador (React + Vite :3001)
    ├── analyzerHttp (JSON / FormData / Blob / AbortSignal)
    │      ├── HTTP 401 (no /auth/*) ─► onUnauthorized() ─► analyzerSessionStore ─► AnalyzerSessionModal
    │      └── !ok con metrics       ─► AnalyzerHttpError.metrics
+   ├── Entidades Raíz (Fase 2)
+   │      ├── /zonas  ──► ZoneMap3D (polygon/circle/corridor → GeoJsonExtrusionLayer 2D/3D)
+   │      └── /sitios ──► SitesPage ─► SiteMap3D (capas activas/excluidas + pines radar) ─► /360?site={id}
    └── BaseMap (Mapbox GL 3D)
           ├── Terrain3DLayer (DEM + Sky)
           ├── GeoJsonExtrusionLayer (Zonas 2D/3D)
