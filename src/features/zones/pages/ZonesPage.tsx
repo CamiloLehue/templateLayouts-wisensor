@@ -7,7 +7,7 @@ import {
   IconUpload,
 } from "@tabler/icons-react";
 import { Alert, Button, Input, Label } from "@/components/ui";
-import { usePermissions } from "@/features/auth";
+import { AnalyzerSessionBridge, usePermissions } from "@/features/auth";
 import { useToast } from "@/libs/sonner";
 import { PALETTE } from "@/utils/format";
 import { ZoneEditorCard } from "../components/ZoneEditorCard";
@@ -278,6 +278,7 @@ export function ZonesPage() {
 
   return (
     <div className="flex flex-col gap-4 p-4 lg:p-6">
+      <AnalyzerSessionBridge />
       <header className="flex flex-col gap-3 rounded-xl border border-border bg-foreground p-4 shadow-xs lg:flex-row lg:items-center lg:justify-between">
         <div className="min-w-0">
           <div className="flex items-center gap-2">

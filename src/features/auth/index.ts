@@ -26,3 +26,5 @@ export {
   AnalyzerSessionModal,
   type AnalyzerSessionModalProps,
 } from "./components/AnalyzerSessionModal";
+
+export { AnalyzerSessionBridge } from "./components/AnalyzerSessionBridge";

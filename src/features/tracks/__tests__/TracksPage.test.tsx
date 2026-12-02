@@ -12,6 +12,10 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Zone } from "@/features/zones";
 import { zonesService } from "@/features/zones";
+
+vi.mock("@/features/auth", () => ({
+  AnalyzerSessionBridge: () => null,
+}));
 import type {
   TrackClustersResponse,
   TrackDatasetOption,

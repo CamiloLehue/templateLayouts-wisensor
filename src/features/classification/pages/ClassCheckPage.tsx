@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { Alert, Button } from "@/components/ui";
+import { AnalyzerSessionBridge } from "@/features/auth";
 import { getErrorMessage } from "@/services/analyzerHttp";
 import { fmtDate, fmtNum } from "@/utils/format";
 import {
@@ -423,6 +424,7 @@ export function ClassCheckPage() {
 
   return (
     <div className="flex flex-col gap-4 p-4 lg:p-6">
+      <AnalyzerSessionBridge />
       <header className="flex flex-col gap-3 rounded-xl border border-border bg-foreground p-4 shadow-xs xl:flex-row xl:items-center xl:justify-between">
         <div className="min-w-0">
           <h1 className="text-lg font-semibold text-primary">

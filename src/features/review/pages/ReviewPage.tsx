@@ -8,7 +8,7 @@ import {
 } from "@tabler/icons-react";
 import { Alert, Button, Checkbox, Input } from "@/components/ui";
 import { DataTableWidget, type TableColumn } from "@/components/widgets";
-import { usePermissions } from "@/features/auth";
+import { AnalyzerSessionBridge, usePermissions } from "@/features/auth";
 import { useSitesList } from "@/features/sites";
 import { getErrorMessage } from "@/services/analyzerHttp";
 import { fmtDur, fmtNum } from "@/utils/format";
@@ -434,6 +434,7 @@ export function ReviewPage() {
 
   return (
     <div className="flex flex-col gap-4 p-4 lg:p-6">
+      <AnalyzerSessionBridge />
       <header className="flex flex-col gap-3 rounded-xl border border-border bg-foreground p-4 shadow-xs">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">

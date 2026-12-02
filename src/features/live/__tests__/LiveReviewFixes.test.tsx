@@ -47,6 +47,7 @@ vi.mock("@/libs/sonner", () => ({
 
 vi.mock("@/features/auth", () => ({
   usePermissions: () => testCtx.perms,
+  AnalyzerSessionBridge: () => null,
 }));
 
 vi.mock("@/features/sites", () => ({

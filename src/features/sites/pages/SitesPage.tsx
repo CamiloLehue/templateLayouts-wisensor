@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import { Alert, Button, Input } from "@/components/ui";
-import { usePermissions } from "@/features/auth";
+import { AnalyzerSessionBridge, usePermissions } from "@/features/auth";
 import { useToast } from "@/libs/sonner";
 import { fmtDate, fmtNum } from "@/utils/format";
 import { SiteEditor } from "../components/SiteEditor";
@@ -62,6 +62,7 @@ export function SitesPage() {
 
   return (
     <div className="flex flex-col gap-4 p-4 lg:p-6">
+      <AnalyzerSessionBridge />
       <header className="flex flex-col gap-3 rounded-xl border border-border bg-foreground p-4 shadow-xs lg:flex-row lg:items-center lg:justify-between">
         <div className="min-w-0">
           <div className="flex items-center gap-2">

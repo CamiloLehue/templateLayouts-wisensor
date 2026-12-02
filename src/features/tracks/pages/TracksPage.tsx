@@ -14,6 +14,7 @@ import {
   StatCardWidget,
   type TableColumn,
 } from "@/components/widgets";
+import { AnalyzerSessionBridge } from "@/features/auth";
 import { useToast } from "@/libs/sonner";
 import { getErrorMessage } from "@/services/analyzerHttp";
 import { PALETTE, fmtDist, fmtDur, fmtEpoch, fmtNum } from "@/utils/format";
@@ -584,6 +585,7 @@ export function TracksPage() {
 
   return (
     <div className="flex flex-col gap-4 p-4 lg:p-6">
+      <AnalyzerSessionBridge />
       <header className="rounded-xl border border-border bg-foreground p-4 shadow-xs">
         <h1 className="text-lg font-semibold text-primary">
           Tracks, similitud y rutas

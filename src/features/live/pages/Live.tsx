@@ -17,7 +17,7 @@ import {
   type GeoJsonZoneInput,
 } from "@/components/baseMap";
 import { Alert, Button, Input } from "@/components/ui";
-import { usePermissions } from "@/features/auth";
+import { AnalyzerSessionBridge, usePermissions } from "@/features/auth";
 import {
   SiteInlineName,
   SiteProvenanceModal,
@@ -478,6 +478,7 @@ export function LivePage() {
   if (overviewQuery.isError && !overview) {
     return (
       <div className="p-4">
+        <AnalyzerSessionBridge />
         <Alert variant="error">
           {getErrorMessage(
             overviewQuery.error,
@@ -519,6 +520,7 @@ export function LivePage() {
 
   return (
     <div className="relative flex w-full flex-col gap-3 bg-background/80 p-3">
+      <AnalyzerSessionBridge />
       <TopBar>
         <ul className="flex flex-wrap items-center gap-1.5 py-1.5">
           {(Object.entries(LIVE_STATUS_META) as Array<

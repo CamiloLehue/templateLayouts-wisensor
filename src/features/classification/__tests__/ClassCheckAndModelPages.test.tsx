@@ -107,6 +107,7 @@ const mockPermissionsState = vi.hoisted<{ current: AuthPermissions }>(() => ({
 
 vi.mock("@/features/auth", () => ({
   usePermissions: () => mockPermissionsState.current,
+  AnalyzerSessionBridge: () => null,
 }));
 
 const mockToast = vi.hoisted(() => ({
