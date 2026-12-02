@@ -41,6 +41,9 @@ export function DataTableWidget<T extends object>({
   striped = true,
   hoverable = true,
   compact = false,
+  onRowClick,
+  rowKey,
+  selectedKey,
 }: DataTableWidgetProps<T>) {
   const [page, setPage] = useState(0);
   const [sortKey, setSortKey] = useState<keyof T | null>(null);
@@ -130,29 +133,53 @@ export function DataTableWidget<T extends object>({
                 </td>
               </tr>
             ) : (
-              visible.map((row, ri) => (
-                <tr
-                  key={ri}
-                  className={[
-                    "border-b border-border/50 transition-colors",
-                    striped && ri % 2 === 1 ? "bg-card/40" : "",
-                    hoverable ? "hover:bg-accent" : "",
-                  ]
-                    .filter(Boolean)
-                    .join(" ")}
-                >
-                  {columns.map((col) => (
-                    <td
-                      key={String(col.key)}
-                      className={`${cellPad} text-secondary`}
-                    >
-                      {col.render
-                        ? col.render(row[col.key], row)
-                        : String(row[col.key] ?? "")}
-                    </td>
-                  ))}
-                </tr>
-              ))
+              visible.map((row, ri) => {
+                const key = rowKey ? rowKey(row, ri) : ri;
+                const isSelected =
+                  selectedKey != null && key === selectedKey;
+
+                return (
+                  <tr
+                    key={key}
+                    tabIndex={onRowClick ? 0 : undefined}
+                    aria-selected={isSelected || undefined}
+                    onClick={onRowClick ? () => onRowClick(row) : undefined}
+                    onKeyDown={
+                      onRowClick
+                        ? (event) => {
+                            if (event.key === "Enter") {
+                              event.preventDefault();
+                              onRowClick(row);
+                            }
+                          }
+                        : undefined
+                    }
+                    className={[
+                      "border-b border-border/50 transition-colors",
+                      isSelected
+                        ? "bg-accent/70"
+                        : striped && ri % 2 === 1
+                          ? "bg-card/40"
+                          : "",
+                      hoverable ? "hover:bg-accent" : "",
+                      onRowClick ? "cursor-pointer" : "",
+                    ]
+                      .filter(Boolean)
+                      .join(" ")}
+                  >
+                    {columns.map((col) => (
+                      <td
+                        key={String(col.key)}
+                        className={`${cellPad} text-secondary`}
+                      >
+                        {col.render
+                          ? col.render(row[col.key], row)
+                          : String(row[col.key] ?? "")}
+                      </td>
+                    ))}
+                  </tr>
+                );
+              })
             )}
           </tbody>
         </table>

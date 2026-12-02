@@ -260,6 +260,22 @@ async function requestJson<T>(
 }
 
 /**
+ * Extract a human-readable error message from an unknown thrown value.
+ */
+export function getErrorMessage(
+  error: unknown,
+  fallback = "Error inesperado",
+): string {
+  if (error instanceof Error && error.message.trim()) {
+    return error.message;
+  }
+  if (typeof error === "string" && error.trim()) {
+    return error;
+  }
+  return fallback;
+}
+
+/**
  * HTTP client adapter for the analyzer FastAPI backend.
  */
 export const analyzerHttp = {

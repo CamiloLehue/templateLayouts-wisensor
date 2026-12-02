@@ -126,6 +126,9 @@ export interface DataTableWidgetProps<T extends object>
   striped?: boolean;
   hoverable?: boolean;
   compact?: boolean;
+  onRowClick?: (row: T) => void;
+  rowKey?: (row: T, index: number) => string | number;
+  selectedKey?: string | number | null;
 }
 
 // ─── Widgets de Estado ────────────────────────────────────────────────────────
