@@ -5,7 +5,10 @@ import {
   NAVIGATION_DATA_HEADER,
 } from "@/config/ConfigServer";
 import { ClassCheckPage, ModelPage } from "@/features/classification";
+import { HomePage } from "@/features/home";
+import { PanoramaPage } from "@/features/panorama";
 import { ReviewPage } from "@/features/review";
+import { SiteIntelPage } from "@/features/site-intel";
 import { SitesPage } from "@/features/sites";
 import { TracksPage } from "@/features/tracks";
 import { ZonesPage } from "@/features/zones";
@@ -31,6 +34,7 @@ describe("ConfigServer", () => {
       id: 0,
       name: "Inicio",
       category: "general",
+      component: HomePage,
       state: true,
     });
 
@@ -90,7 +94,7 @@ describe("ConfigServer", () => {
     });
   });
 
-  it("returns NAVIGATION_APP_HEADER with '/live' and '/revision' active and hides inactive placeholder routes", () => {
+  it("returns NAVIGATION_APP_HEADER with Fase 4, Fase 3 (/revision), and Fase 5 (/panorama, /360) active", () => {
     const { useConfigApp } = configServer();
     const headerLinks = useConfigApp.NAVIGATION_APP_HEADER.map(
       (item) => item.link,
@@ -99,7 +103,29 @@ describe("ConfigServer", () => {
     expect(useConfigApp.NAVIGATION_APP_HEADER.every((item) => item.state)).toBe(
       true,
     );
-    expect(headerLinks).toEqual(["/live", "/revision"]);
+    expect(headerLinks).toEqual(["/live", "/panorama", "/360", "/revision"]);
+
+    const panorama = useConfigApp.NAVIGATION_APP_HEADER.find(
+      (item) => item.link === "/panorama",
+    );
+    expect(panorama).toMatchObject({
+      id: 2,
+      name: "Panorama",
+      category: "intelligence",
+      component: PanoramaPage,
+      state: true,
+    });
+
+    const site360 = useConfigApp.NAVIGATION_APP_HEADER.find(
+      (item) => item.link === "/360",
+    );
+    expect(site360).toMatchObject({
+      id: 3,
+      name: "360",
+      category: "intelligence",
+      component: SiteIntelPage,
+      state: true,
+    });
 
     const revision = useConfigApp.NAVIGATION_APP_HEADER.find(
       (item) => item.link === "/revision",
@@ -112,12 +138,7 @@ describe("ConfigServer", () => {
       state: true,
     });
 
-    const inactiveHeaderLinks = [
-      "/panorama",
-      "/360",
-      "/casos",
-      "/videoanalitica",
-    ];
+    const inactiveHeaderLinks = ["/casos", "/videoanalitica"];
     for (const link of inactiveHeaderLinks) {
       expect(headerLinks).not.toContain(link);
     }

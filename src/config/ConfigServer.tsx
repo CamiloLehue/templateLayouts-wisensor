@@ -3,9 +3,12 @@ import logoWhite from "@/assets/company/AST-LOGO_BLANCO.png";
 import logoBlack from "@/assets/company/AST-LOGO_NEGRO.png";
 import { IconBrain, IconBrandParsinta, IconCapStraight, IconCategory, IconChecklist, IconCirclesRelation, IconDatabase, IconEaseInOutControlPoints, IconFileAnalytics, IconFlagCheck, IconHexagonLetterA, IconHexagonLetterZ, IconLayoutDashboard, IconLivePhoto, IconLiveView, IconPackageImport, IconView360Number } from "@tabler/icons-react";
 import React from "react";
-import Dashboard from "@/features/dashboard/pages/Dashboard";
+import PendingModulePage from "@/config/PendingModulePage";
 import { ClassCheckPage, ModelPage } from "@/features/classification";
+import { HomePage } from "@/features/home";
+import { PanoramaPage } from "@/features/panorama";
 import { ReviewPage } from "@/features/review";
+import { SiteIntelPage } from "@/features/site-intel";
 import { SitesPage } from "@/features/sites";
 import { TracksPage } from "@/features/tracks";
 import { ZonesPage } from "@/features/zones";
@@ -92,7 +95,7 @@ export const NAVIGATION_DATA: NavigationItem[] = [
     link: "/",
     category: "general",
     icon: IconLayoutDashboard,
-    component: Dashboard,
+    component: HomePage,
     target: false,
     state: true,
   },
@@ -113,7 +116,7 @@ export const NAVIGATION_DATA: NavigationItem[] = [
     link: "/repositorio",
     category: "detección",
     icon: IconPackageImport,
-    component: Dashboard,
+    component: PendingModulePage,
     target: false,
     state: false,
   },
@@ -144,7 +147,7 @@ export const NAVIGATION_DATA: NavigationItem[] = [
     link: "/workspace",
     category: "análisis y datos",
     icon: IconDatabase,
-    component: Dashboard,
+    component: PendingModulePage,
     target: false,
     state: false,
   },
@@ -164,7 +167,7 @@ export const NAVIGATION_DATA: NavigationItem[] = [
     link: "/analisis-zonas",
     category: "análisis y datos",
     icon: IconHexagonLetterA,
-    component: Dashboard,
+    component: PendingModulePage,
     target: false,
     state: false,
   },
@@ -184,7 +187,7 @@ export const NAVIGATION_DATA: NavigationItem[] = [
     link: "/relaciones",
     category: "análisis y datos",
     icon: IconCirclesRelation,
-    component: Dashboard,
+    component: PendingModulePage,
     target: false,
     state: false,
   },
@@ -194,7 +197,7 @@ export const NAVIGATION_DATA: NavigationItem[] = [
     link: "/informes",
     category: "análisis y datos",
     icon: IconFileAnalytics,
-    component: Dashboard,
+    component: PendingModulePage,
     target: false,
     state: false,
   },
@@ -219,9 +222,9 @@ export const NAVIGATION_DATA_HEADER: NavigationItem[] = [
     link: "/panorama",
     icon: IconLiveView,
     category: "intelligence",
-    component: Dashboard,
+    component: PanoramaPage,
     target: false,
-    state: false,
+    state: true,
   },
   {
     id: 3,
@@ -229,9 +232,9 @@ export const NAVIGATION_DATA_HEADER: NavigationItem[] = [
     link: "/360",
     icon: IconView360Number,
     category: "intelligence",
-    component: Dashboard,
+    component: SiteIntelPage,
     target: false,
-    state: false,
+    state: true,
   },
   {
     id: 4,
@@ -239,7 +242,7 @@ export const NAVIGATION_DATA_HEADER: NavigationItem[] = [
     link: "/casos",
     icon: IconChecklist,
     category: "intelligence",
-    component: Dashboard,
+    component: PendingModulePage,
     target: false,
     state: false,
   },
@@ -259,7 +262,7 @@ export const NAVIGATION_DATA_HEADER: NavigationItem[] = [
     link: "/videoanalitica",
     icon: IconBrandParsinta,
     category: "intelligence",
-    component: Dashboard,
+    component: PendingModulePage,
     target: false,
     state: false,
   },
