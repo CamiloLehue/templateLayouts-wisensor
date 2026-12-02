@@ -21,9 +21,11 @@ import type {
   TrackSummaryRow,
 } from "../types/tracks.type";
 
+type MapEventHandler = (event?: unknown) => void;
 type AnyFn = (...args: unknown[]) => unknown;
 
 const mockMapState = vi.hoisted(() => {
+  const listeners = new Map<string, Set<MapEventHandler>>();
   const mapInstance = {
     getSource: vi.fn<AnyFn>(),
     addSource: vi.fn<AnyFn>(),
@@ -35,8 +37,33 @@ const mockMapState = vi.hoisted(() => {
     queryRenderedFeatures: vi.fn<AnyFn>(() => []),
     fitBounds: vi.fn<AnyFn>(),
     isStyleLoaded: vi.fn<() => boolean>(() => true),
-    on: vi.fn<AnyFn>(),
-    off: vi.fn<AnyFn>(),
+    on: vi.fn(
+      (
+        event: string,
+        layerOrCb: string | MapEventHandler,
+        cb?: MapEventHandler,
+      ) => {
+        const key =
+          typeof layerOrCb === "string" ? `${event}:${layerOrCb}` : event;
+        const handler = typeof layerOrCb === "string" ? cb : layerOrCb;
+        if (!handler) return;
+        if (!listeners.has(key)) listeners.set(key, new Set());
+        listeners.get(key)!.add(handler);
+      },
+    ),
+    off: vi.fn(
+      (
+        event: string,
+        layerOrCb: string | MapEventHandler,
+        cb?: MapEventHandler,
+      ) => {
+        const key =
+          typeof layerOrCb === "string" ? `${event}:${layerOrCb}` : event;
+        const handler = typeof layerOrCb === "string" ? cb : layerOrCb;
+        if (!handler) return;
+        listeners.get(key)?.delete(handler);
+      },
+    ),
     resize: vi.fn<AnyFn>(),
     getCanvas: vi.fn(() => ({ style: { cursor: "" } })),
     easeTo: vi.fn<AnyFn>(),
@@ -45,14 +72,19 @@ const mockMapState = vi.hoisted(() => {
     zoomOut: vi.fn<AnyFn>(),
   };
   return {
+    listeners,
     mapInstance,
+    emit(event: string, payload?: unknown) {
+      listeners.get(event)?.forEach((fn) => fn(payload));
+    },
     reset() {
+      listeners.clear();
       mapInstance.fitBounds.mockReset();
       mapInstance.setTerrain.mockReset();
       mapInstance.getTerrain.mockReset().mockReturnValue(null);
       mapInstance.isStyleLoaded.mockReset().mockReturnValue(true);
-      mapInstance.on.mockReset();
-      mapInstance.off.mockReset();
+      mapInstance.on.mockClear();
+      mapInstance.off.mockClear();
       mapInstance.queryRenderedFeatures.mockReset().mockReturnValue([]);
     },
   };
@@ -564,5 +596,176 @@ describe("TracksPage & TracksMap3D integration", () => {
     // Verify table wrapper contains rows
     const table = screen.getByRole("table");
     expect(within(table).getByText("NAV-01#0")).toBeInTheDocument();
+  });
+
+  it("preserves Similares tab and overlays when clicking an overlay track on TracksMap3D", async () => {
+    vi.spyOn(tracksService, "listDatasets").mockResolvedValue(datasetsFixture);
+    vi.spyOn(tracksService, "list").mockResolvedValue(sampleListResponse);
+
+    const simTrack1: TrackSummaryRow = {
+      ...trackB,
+      track_id: "SIM-1#0",
+      entity: "SIM-1",
+    };
+    const geomSim1: TrackGeometryResponse = {
+      track: simTrack1,
+      coords: [
+        [-41.53, -73.03, 1700000600],
+        [-41.51, -73.01, 1700001600],
+      ],
+      zones: [{ zone: "Zona Overlay", points: 4, first: 1700000600, last: 1700001600 }],
+    };
+
+    vi.spyOn(tracksService, "getGeometry").mockImplementation(async (params) => {
+      if (params.track_id === "SIM-1#0") return geomSim1;
+      if (params.track_id === "NAV-01#0") return sampleGeomA;
+      return sampleGeomB;
+    });
+
+    vi.spyOn(tracksService, "findSimilar").mockResolvedValueOnce({
+      reference: trackA,
+      metric: "dtw",
+      scale_m: 500,
+      results: [
+        {
+          ...simTrack1,
+          distance_m: 140,
+          coverage: 0.9,
+          similarity: 0.92,
+          reversed: false,
+        },
+      ],
+    });
+
+    renderTracksPage(queryClient, "/tracks?dataset=ais_sample");
+
+    const rowA = (await screen.findByText("NAV-01#0")).closest("tr")!;
+    fireEvent.click(rowA);
+    await screen.findByText(/secuencia de zonas/i);
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /buscar similares al seleccionado/i }),
+    );
+
+    expect(
+      await screen.findByRole("button", { name: /similares a NAV-01#0/i }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("SIM-1#0")).toBeInTheDocument();
+
+    // Simulate clicking the overlay track SIM-1#0 directly on TracksMap3D
+    mockMapState.mapInstance.queryRenderedFeatures.mockReturnValueOnce([
+      {
+        layer: { id: "tracks-overlays-layer" },
+        properties: { key: "SIM-1#0" },
+      },
+    ]);
+    mockMapState.emit("click", { point: { x: 12, y: 18 } });
+
+    expect(await screen.findByText(/Zona Overlay/)).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /similares a NAV-01#0/i }),
+    ).toBeInTheDocument();
+    expect(within(screen.getByRole("table")).getByText("SIM-1#0")).toBeInTheDocument();
+
+    const overlaysSource = screen.getByTestId("source-tracks-overlays-source");
+    const overlaysGeoJson = JSON.parse(
+      overlaysSource.getAttribute("data-geojson") || "{}",
+    ) as GeoJSON.FeatureCollection;
+    expect(overlaysGeoJson.features).toHaveLength(1);
+  });
+
+  it("cancels and ignores pending findSimilar/cluster overlay Promise.all fetches when changing dataset", async () => {
+    const twoDatasets: TrackDatasetOption[] = [
+      ...datasetsFixture,
+      {
+        name: "ais_other",
+        rows: 800,
+        columns: ["lat", "lon", "ts", "mmsi"],
+        suggested: { lat: "lat", lon: "lon", time: "ts", entity: "mmsi" },
+      },
+    ];
+    const otherTrack: TrackSummaryRow = {
+      ...trackB,
+      track_id: "OTHER-9#0",
+      entity: "OTHER-9",
+    };
+
+    vi.spyOn(tracksService, "listDatasets").mockResolvedValue(twoDatasets);
+    vi.spyOn(tracksService, "list").mockImplementation(async (params) => {
+      if (params.dataset === "ais_other") {
+        return {
+          ...sampleListResponse,
+          total: 1,
+          tracks: [otherTrack],
+        };
+      }
+      return sampleListResponse;
+    });
+
+    let resolveClusterOverlay!: (value: TrackGeometryResponse) => void;
+    const pendingOverlaySignals: Array<AbortSignal | undefined> = [];
+
+    vi.spyOn(tracksService, "getGeometry").mockImplementation(
+      (params, signal) => {
+        if (params.dataset === "ais_sample" && params.track_id === "NAV-02#0") {
+          pendingOverlaySignals.push(signal);
+          return new Promise<TrackGeometryResponse>((resolve) => {
+            resolveClusterOverlay = resolve;
+          });
+        }
+        return Promise.resolve(sampleGeomA);
+      },
+    );
+
+    vi.spyOn(tracksService, "cluster").mockResolvedValueOnce({
+      clusters: [
+        {
+          cluster: 1,
+          size: 3,
+          representative: "NAV-02#0",
+          entities: 2,
+          mean_internal_m: 150,
+          members: ["NAV-02#0"],
+        },
+      ],
+      unclustered: 0,
+    });
+
+    renderTracksPage(queryClient, "/tracks?dataset=ais_sample");
+    await screen.findByText("NAV-01#0");
+
+    // Start clustering, which leaves Promise.all overlay fetch pending
+    fireEvent.click(screen.getByRole("button", { name: /agrupar rutas/i }));
+
+    await waitFor(() => {
+      expect(pendingOverlaySignals).toHaveLength(1);
+    });
+    expect(pendingOverlaySignals[0]).toBeInstanceOf(AbortSignal);
+    expect(pendingOverlaySignals[0]?.aborted).toBe(false);
+
+    // Switch dataset while overlay Promise.all is still pending
+    fireEvent.change(screen.getByLabelText(/dataset/i), {
+      target: { value: "ais_other" },
+    });
+
+    expect(pendingOverlaySignals[0]?.aborted).toBe(true);
+    expect(await screen.findByText("OTHER-9#0")).toBeInTheDocument();
+
+    // Resolve the stale overlay promise late (simulating delayed response)
+    resolveClusterOverlay(sampleGeomB);
+    await waitFor(() => {
+      expect(screen.getByText("OTHER-9#0")).toBeInTheDocument();
+    });
+
+    // Stale cluster overlays/tab must NOT overwrite the new dataset state or trigger error toast
+    expect(
+      screen.queryByRole("button", { name: /rutas \(1\)/i }),
+    ).not.toBeInTheDocument();
+    const overlaysSource = screen.getByTestId("source-tracks-overlays-source");
+    const overlaysGeoJson = JSON.parse(
+      overlaysSource.getAttribute("data-geojson") || "{}",
+    ) as GeoJSON.FeatureCollection;
+    expect(overlaysGeoJson.features).toHaveLength(0);
+    expect(mockToast.error).not.toHaveBeenCalled();
   });
 });

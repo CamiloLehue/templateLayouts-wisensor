@@ -138,6 +138,22 @@ export function TracksPage() {
 
   const buildSeqRef = useRef(0);
   const geomSeqRef = useRef(0);
+  const overlaySeqRef = useRef(0);
+  const overlayAbortRef = useRef<AbortController | null>(null);
+
+  const abortPendingOverlays = useCallback(() => {
+    overlaySeqRef.current += 1;
+    overlayAbortRef.current?.abort();
+    overlayAbortRef.current = null;
+    setIsOverlayLoading(false);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      overlaySeqRef.current += 1;
+      overlayAbortRef.current?.abort();
+    };
+  }, []);
 
   const datasets = useMemo(
     () => datasetsQuery.data ?? [],
@@ -193,6 +209,7 @@ export function TracksPage() {
       const seq = ++buildSeqRef.current;
       geomSeqRef.current += 1;
       geometryMutation.abort();
+      abortPendingOverlays();
 
       setErrorMsg(null);
       setSelectedTrackId(null);
@@ -221,7 +238,7 @@ export function TracksPage() {
         toast.error(msg);
       }
     },
-    [buildBaseParams, buildMutation, geometryMutation, toast],
+    [abortPendingOverlays, buildBaseParams, buildMutation, geometryMutation, toast],
   );
 
   const autoLoadedInitialRef = useRef(false);
@@ -233,6 +250,7 @@ export function TracksPage() {
   }, [initialDataset, runLoad]);
 
   const handleDatasetSelectChange = (nextDataset: string) => {
+    abortPendingOverlays();
     setDataset(nextDataset);
     setCols(EMPTY_COLS);
     if (nextDataset.trim()) {
@@ -249,6 +267,7 @@ export function TracksPage() {
       setErrorMsg(null);
       setSelectedTrackId(trackId);
       if (!preserveComparison) {
+        abortPendingOverlays();
         setOverlays({});
         setSim(null);
       }
@@ -274,13 +293,18 @@ export function TracksPage() {
         toast.error(msg);
       }
     },
-    [buildBaseParams, cols, dataset, geometryMutation, toast],
+    [abortPendingOverlays, buildBaseParams, cols, dataset, geometryMutation, toast],
   );
 
   const handleFindSimilar = async () => {
     if (!selectedTrackId || !dataset.trim()) {
       return;
     }
+    abortPendingOverlays();
+    const controller = new AbortController();
+    overlayAbortRef.current = controller;
+    const mySeq = overlaySeqRef.current;
+
     setErrorMsg(null);
     const base = buildBaseParams(dataset, cols);
     const parsedRadius = Number(radiusM);
@@ -294,18 +318,27 @@ export function TracksPage() {
         radius_m: Number.isFinite(parsedRadius) ? parsedRadius : 500,
         direction_sensitive: dirSensitive,
       });
-      setSim(res);
+      if (controller.signal.aborted || overlaySeqRef.current !== mySeq) {
+        return;
+      }
 
       const top = res.results.slice(0, 6);
       setIsOverlayLoading(true);
       const geometries = await Promise.all(
         top.map((item) =>
-          tracksService.getGeometry({
-            ...base,
-            track_id: item.track_id,
-          }),
+          tracksService.getGeometry(
+            {
+              ...base,
+              track_id: item.track_id,
+            },
+            controller.signal,
+          ),
         ),
       );
+      if (controller.signal.aborted || overlaySeqRef.current !== mySeq) {
+        return;
+      }
+
       const nextOverlays: Record<string, TrackOverlayItem> = {};
       top.forEach((item, index) => {
         nextOverlays[item.track_id] = {
@@ -314,10 +347,15 @@ export function TracksPage() {
           color: PALETTE[(index + 1) % PALETTE.length],
         };
       });
+      setSim(res);
       setOverlays(nextOverlays);
       setTab("similar");
     } catch (err) {
-      if (isAbortError(err)) {
+      if (
+        isAbortError(err) ||
+        controller.signal.aborted ||
+        overlaySeqRef.current !== mySeq
+      ) {
         return;
       }
       const msg = getErrorMessage(
@@ -327,7 +365,9 @@ export function TracksPage() {
       setErrorMsg(msg);
       toast.error(msg);
     } finally {
-      setIsOverlayLoading(false);
+      if (overlaySeqRef.current === mySeq) {
+        setIsOverlayLoading(false);
+      }
     }
   };
 
@@ -335,6 +375,11 @@ export function TracksPage() {
     if (!dataset.trim()) {
       return;
     }
+    abortPendingOverlays();
+    const controller = new AbortController();
+    overlayAbortRef.current = controller;
+    const mySeq = overlaySeqRef.current;
+
     setErrorMsg(null);
     const base = buildBaseParams(dataset, cols);
     const parsedThreshold = Number(thresholdM);
@@ -345,18 +390,27 @@ export function TracksPage() {
         threshold_m: Number.isFinite(parsedThreshold) ? parsedThreshold : 1000,
         direction_sensitive: dirSensitive,
       });
-      setClusters(res);
+      if (controller.signal.aborted || overlaySeqRef.current !== mySeq) {
+        return;
+      }
 
       const reps = res.clusters.slice(0, 10);
       setIsOverlayLoading(true);
       const geometries = await Promise.all(
         reps.map((item) =>
-          tracksService.getGeometry({
-            ...base,
-            track_id: item.representative,
-          }),
+          tracksService.getGeometry(
+            {
+              ...base,
+              track_id: item.representative,
+            },
+            controller.signal,
+          ),
         ),
       );
+      if (controller.signal.aborted || overlaySeqRef.current !== mySeq) {
+        return;
+      }
+
       const nextOverlays: Record<string, TrackOverlayItem> = {};
       reps.forEach((item, index) => {
         nextOverlays[item.representative] = {
@@ -366,19 +420,26 @@ export function TracksPage() {
           label: `Ruta ${item.cluster} (${item.size} tracks)`,
         };
       });
+      setClusters(res);
       setOverlays(nextOverlays);
       setGeom(null);
       setSelectedTrackId(null);
       setTab("clusters");
     } catch (err) {
-      if (isAbortError(err)) {
+      if (
+        isAbortError(err) ||
+        controller.signal.aborted ||
+        overlaySeqRef.current !== mySeq
+      ) {
         return;
       }
       const msg = getErrorMessage(err, "No se pudieron agrupar las rutas.");
       setErrorMsg(msg);
       toast.error(msg);
     } finally {
-      setIsOverlayLoading(false);
+      if (overlaySeqRef.current === mySeq) {
+        setIsOverlayLoading(false);
+      }
     }
   };
 
@@ -787,7 +848,7 @@ export function TracksPage() {
             overlays={overlays}
             is3D={is3D}
             onToggle3D={() => setIs3D((prev) => !prev)}
-            onSelectTrack={(trackId) => void handleSelectTrack(trackId)}
+            onSelectTrack={(trackId) => void handleSelectTrack(trackId, true)}
           />
 
           {geom && (
