@@ -57,7 +57,7 @@ function useZoneMutation<TData, TVariables>(
   return useMutation<TData, Error, TVariables>({
     mutationFn,
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ZONES_QUERY_KEY });
+      return queryClient.invalidateQueries({ queryKey: ZONES_QUERY_KEY });
     },
   });
 }

@@ -192,6 +192,8 @@ vi.mock("@/libs/sonner", () => ({
   useToast: () => mockToast,
 }));
 
+import { ZoneMap3D } from "../components/ZoneMap3D";
+import { computeZonesBounds } from "../libs/zoneGeometry";
 import { ZonesPage } from "../pages/ZonesPage";
 import { zonesService } from "../services/zones.service";
 
@@ -556,6 +558,98 @@ describe("ZonesPage & ZoneMap3D integration", () => {
         geometry: zonePolygon.geometry,
         properties: zonePolygon.properties,
       });
+    });
+  });
+
+  it("auto-fits bounds once when initial empty zones become populated without refitting on property edits", () => {
+    const { rerender } = render(
+      <ZoneMap3D
+        zones={[]}
+        selectedId={null}
+        onSelectZone={vi.fn()}
+        drawMode={null}
+        draftPoints={[]}
+        draftColor="#3b82f6"
+        draftRadiusM={500}
+        draftBufferM={200}
+        onAddDraftPoint={vi.fn()}
+        fitKey={0}
+        is3D={true}
+        onToggle3D={vi.fn()}
+      />,
+    );
+
+    expect(mockMapState.mapInstance.fitBounds).not.toHaveBeenCalled();
+
+    rerender(
+      <ZoneMap3D
+        zones={[zonePolygon, zoneCircle]}
+        selectedId={null}
+        onSelectZone={vi.fn()}
+        drawMode={null}
+        draftPoints={[]}
+        draftColor="#3b82f6"
+        draftRadiusM={500}
+        draftBufferM={200}
+        onAddDraftPoint={vi.fn()}
+        fitKey={0}
+        is3D={true}
+        onToggle3D={vi.fn()}
+      />,
+    );
+
+    expect(mockMapState.mapInstance.fitBounds).toHaveBeenCalledTimes(1);
+    expect(mockMapState.mapInstance.fitBounds).toHaveBeenCalledWith(
+      computeZonesBounds([zonePolygon, zoneCircle]),
+      expect.objectContaining({ padding: 48 }),
+    );
+
+    rerender(
+      <ZoneMap3D
+        zones={[{ ...zonePolygon, name: "Renombrado" }, zoneCircle]}
+        selectedId={null}
+        onSelectZone={vi.fn()}
+        drawMode={null}
+        draftPoints={[]}
+        draftColor="#3b82f6"
+        draftRadiusM={500}
+        draftBufferM={200}
+        onAddDraftPoint={vi.fn()}
+        fitKey={0}
+        is3D={true}
+        onToggle3D={vi.fn()}
+      />,
+    );
+
+    expect(mockMapState.mapInstance.fitBounds).toHaveBeenCalledTimes(1);
+  });
+
+  it("renders zone selection and delete as sibling buttons without nested interactive elements", async () => {
+    vi.spyOn(zonesService, "list").mockResolvedValue([zonePolygon]);
+    const removeSpy = vi
+      .spyOn(zonesService, "remove")
+      .mockResolvedValueOnce({ ok: true });
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+
+    renderZonesPage(queryClient);
+    await screen.findByText("Peaje Norte");
+
+    const selectBtn = screen.getByRole("button", { name: /^peaje norte/i });
+    const deleteBtn = screen.getByRole("button", {
+      name: /eliminar peaje norte/i,
+    });
+
+    expect(selectBtn).toHaveAttribute("aria-pressed", "false");
+    expect(selectBtn.contains(deleteBtn)).toBe(false);
+    expect(deleteBtn.contains(selectBtn)).toBe(false);
+
+    fireEvent.click(selectBtn);
+    expect(selectBtn).toHaveAttribute("aria-pressed", "true");
+    expect(await screen.findByDisplayValue("Peaje Norte")).toBeInTheDocument();
+
+    fireEvent.click(deleteBtn);
+    await waitFor(() => {
+      expect(removeSpy).toHaveBeenCalledWith("z-1");
     });
   });
 });

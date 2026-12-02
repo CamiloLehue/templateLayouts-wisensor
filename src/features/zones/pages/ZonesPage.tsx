@@ -548,62 +548,58 @@ export function ZonesPage() {
                   return (
                     <div
                       key={zone.id}
-                      role="button"
-                      tabIndex={0}
-                      onClick={() => setSelectedId(zone.id)}
-                      onKeyDown={(event) => {
-                        if (event.key === "Enter" || event.key === " ") {
-                          event.preventDefault();
-                          setSelectedId(zone.id);
-                        }
-                      }}
-                      className={`cursor-pointer rounded-lg border px-3 py-2 transition ${
+                      className={`flex items-start gap-2 rounded-lg border px-3 py-2 transition ${
                         isSelected
                           ? "border-blue-500 bg-background"
                           : "border-border bg-background/40 hover:bg-background"
                       }`}
                     >
-                      <div className="flex items-center gap-2">
-                        <span
-                          className="inline-block h-3 w-3 shrink-0 rounded-xs"
-                          style={{
-                            backgroundColor: visibleZoneColor(zone.color),
-                          }}
-                        />
-                        <span className="min-w-0 flex-1 truncate text-sm font-medium text-primary">
-                          {zone.name}
-                        </span>
-                        <span className="rounded bg-foreground px-1.5 py-0.5 text-[11px] text-secondary">
-                          {formatZoneKindLabel(zone.kind)}
-                        </span>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="danger"
-                          aria-label={`Eliminar ${zone.name}`}
-                          disabled={!canMutate || deleteMutation.isPending}
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            void handleDeleteZone(zone.id, zone.name);
-                          }}
-                          className="px-2 py-0.5 text-xs"
-                        >
-                          ✕
-                        </Button>
-                      </div>
+                      <button
+                        type="button"
+                        aria-pressed={isSelected}
+                        onClick={() => setSelectedId(zone.id)}
+                        className="min-w-0 flex-1 cursor-pointer rounded text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                      >
+                        <div className="flex items-center gap-2">
+                          <span
+                            className="inline-block h-3 w-3 shrink-0 rounded-xs"
+                            style={{
+                              backgroundColor: visibleZoneColor(zone.color),
+                            }}
+                          />
+                          <span className="min-w-0 flex-1 truncate text-sm font-medium text-primary">
+                            {zone.name}
+                          </span>
+                          <span className="rounded bg-foreground px-1.5 py-0.5 text-[11px] text-secondary">
+                            {formatZoneKindLabel(zone.kind)}
+                          </span>
+                        </div>
 
-                      {zone.kind === "circle" &&
-                        zone.properties?.radius_m !== undefined && (
-                          <p className="mt-1 text-xs text-secondary">
-                            radio {zone.properties.radius_m} m
-                          </p>
-                        )}
-                      {zone.kind === "corridor" &&
-                        zone.properties?.buffer_m !== undefined && (
-                          <p className="mt-1 text-xs text-secondary">
-                            ancho ±{zone.properties.buffer_m} m
-                          </p>
-                        )}
+                        {zone.kind === "circle" &&
+                          zone.properties?.radius_m !== undefined && (
+                            <p className="mt-1 text-xs text-secondary">
+                              radio {zone.properties.radius_m} m
+                            </p>
+                          )}
+                        {zone.kind === "corridor" &&
+                          zone.properties?.buffer_m !== undefined && (
+                            <p className="mt-1 text-xs text-secondary">
+                              ancho ±{zone.properties.buffer_m} m
+                            </p>
+                          )}
+                      </button>
+
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="danger"
+                        aria-label={`Eliminar ${zone.name}`}
+                        disabled={!canMutate || deleteMutation.isPending}
+                        onClick={() => void handleDeleteZone(zone.id, zone.name)}
+                        className="shrink-0 px-2 py-0.5 text-xs"
+                      >
+                        ✕
+                      </Button>
                     </div>
                   );
                 })}

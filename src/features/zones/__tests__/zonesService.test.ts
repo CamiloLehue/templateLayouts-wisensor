@@ -258,6 +258,49 @@ describe("useZones hooks", () => {
     }
   });
 
+  it("useZoneMutation awaits invalidateQueries before mutateAsync resolves", async () => {
+    let resolveInvalidate!: () => void;
+    const invalidatePromise = new Promise<void>((resolve) => {
+      resolveInvalidate = resolve;
+    });
+    vi.spyOn(queryClient, "invalidateQueries").mockReturnValueOnce(
+      invalidatePromise,
+    );
+    vi.spyOn(zonesService, "create").mockResolvedValueOnce(sampleZone);
+
+    const { result } = renderHook(() => useCreateZone(), {
+      wrapper: createWrapper(queryClient),
+    });
+
+    let settled = false;
+    let pending!: Promise<Zone>;
+    act(() => {
+      pending = result.current
+        .mutateAsync({
+          name: sampleZone.name,
+          color: sampleZone.color,
+          geometry: sampleZone.geometry,
+        })
+        .then((res) => {
+          settled = true;
+          return res;
+        });
+    });
+
+    await waitFor(() => {
+      expect(queryClient.invalidateQueries).toHaveBeenCalledWith({
+        queryKey: ZONES_QUERY_KEY,
+      });
+    });
+    expect(settled).toBe(false);
+
+    await act(async () => {
+      resolveInvalidate();
+      await pending;
+    });
+    expect(settled).toBe(true);
+  });
+
   it("useExportZones downloads zonas.geojson and returns the FeatureCollection", async () => {
     const fc: GeoJSON.FeatureCollection = {
       type: "FeatureCollection",

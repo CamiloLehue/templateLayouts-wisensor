@@ -68,29 +68,44 @@ function ZoneMapBridge({
       : (mapRef as unknown as MapboxMap)
     : null;
 
-  const zonesRef = useRef<Zone[]>(zones);
-  useEffect(() => {
-    zonesRef.current = zones;
-  }, [zones]);
+  const hasInitialFitRef = useRef(false);
+  const prevFitTriggerRef = useRef<{
+    fitKey: number;
+    selectedId: string | null;
+  } | null>(null);
 
   useEffect(() => {
     if (!map || typeof map.fitBounds !== "function") {
       return;
     }
-    const list = zonesRef.current;
+
+    const prevTrigger = prevFitTriggerRef.current;
+    const triggerChanged =
+      prevTrigger === null ||
+      prevTrigger.fitKey !== fitKey ||
+      prevTrigger.selectedId !== selectedId;
+    prevFitTriggerRef.current = { fitKey, selectedId };
+
+    const needsInitialFit = !hasInitialFitRef.current && zones.length > 0;
+    if (!triggerChanged && !needsInitialFit) {
+      return;
+    }
+
     const focused = selectedId
-      ? list.find((zone) => zone.id === selectedId)
+      ? zones.find((zone) => zone.id === selectedId)
       : undefined;
-    const bounds = computeZonesBounds(focused ? [focused] : list);
+    const bounds = computeZonesBounds(focused ? [focused] : zones);
     if (!bounds) {
       return;
     }
+
+    hasInitialFitRef.current = true;
     try {
       map.fitBounds(bounds, { padding: 48, maxZoom: 15, duration: 600 });
     } catch {
       // Ignore transient map state transitions during unmount or style reload.
     }
-  }, [map, fitKey, selectedId]);
+  }, [map, zones, fitKey, selectedId]);
 
   useEffect(() => {
     if (!map) {
