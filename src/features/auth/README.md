@@ -37,8 +37,9 @@ src/features/auth/
 ├── services/
 │   └── auth.service.ts              # ANALYZER_AUTH_QUERY_KEY, authService (me, login, logout), resolvePermissions
 ├── hooks/
-│   ├── useAuthSession.ts            # Coordina BetterAuth + query :8090 + suscripción onUnauthorized + loginAnalyzer + signOut
-│   └── usePermissions.ts            # Memoriza resolvePermissions(betterUser, analyzerUser)
+│   ├── analyzerSessionStore.ts      # Store compartido (useSyncExternalStore) con suscripción ref-counted a onUnauthorized
+│   ├── useAuthSession.ts            # Coordina BetterAuth + query :8090 + store 401 + loginAnalyzer + signOut
+│   └── usePermissions.ts            # Memoriza resolvePermissions(betterUser, analyzerUser) sin re-renderizar por 401
 ├── components/
 │   └── AnalyzerSessionModal.tsx     # Modal puente (Modal/Input/Label/Button/Alert + useToast) para autenticar :8090
 ├── __tests__/
@@ -110,8 +111,8 @@ src/features/auth/
 
 ### 6.1 Cobertura de pruebas (`bunx vitest run src/features/auth`)
 - `authService.test.ts` (11 tests): verifica `ANALYZER_AUTH_QUERY_KEY`, llamadas `me` (con `AbortSignal`), `login`, `logout`, y todas las combinaciones de `resolvePermissions` (sin sesión, salvaguarda `"lector"` sobre `"superadmin"`, flags `is_superuser` / `type_client`, precedencia `"operador"` sobre `"cliente"`, fallback `"cliente"`).
-- `useAuthSession.test.tsx` (7 tests): valida omisión de `/auth/me` por defecto, disparo cuando `checkAnalyzerSession: true` + `isAuthenticated: true`, suscripción/limpieza de `onUnauthorized`, mutación `loginAnalyzer` con actualización de caché, `signOut` resiliente ante fallo de red en `/auth/logout`, y cálculo en `usePermissions`.
-- `AnalyzerSessionModal.test.tsx` (5 tests): valida renderizado condicional, sincronización de `defaultEmail` sin sobrescribir edición manual, validación inline en `<Alert variant="error">` ante campos vacíos, envío con `email.trim()`, limpieza de `password`, toast de éxito, callbacks y manejo de `AnalyzerHttpError` sin cerrar el modal.
+- `useAuthSession.test.tsx` (8 tests): valida omisión de `/auth/me` por defecto, disparo cuando `checkAnalyzerSession: true` + `isAuthenticated: true`, suscripción ref-counted/limpieza de `onUnauthorized`, sincronización multi-consumidor sin re-renderizar `usePermissions`, mutación `loginAnalyzer` con actualización de caché, `signOut` resiliente ante fallo de red en `/auth/logout`, y cálculo en `usePermissions`.
+- `AnalyzerSessionModal.test.tsx` (7 tests): valida renderizado condicional, sincronización de `defaultEmail` sin sobrescribir edición manual, limpieza de `password`/`errorMessage` al reabrir (`open: false -> true`), bloqueo de cierre mientras el login está en vuelo, validación inline en `<Alert variant="error">` ante campos vacíos, envío con `email.trim()`, limpieza de `password`, toast de éxito, callbacks y manejo de `AnalyzerHttpError` sin cerrar el modal.
 
 ### 6.2 Nota de Auditoría sobre `analyzer-back` (`Auth.py`)
 Durante el relevamiento de contratos en `analyzer_pro/analyzer-back/app/routes/Auth.py` (fuera de nuestro alcance de modificación) se observaron dos comportamientos a considerar en despliegues productivos:

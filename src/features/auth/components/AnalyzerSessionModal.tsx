@@ -2,6 +2,7 @@ import { useId, useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Alert, Button, Input, Label, Modal } from "@/components/ui";
 import { useToast } from "@/libs/sonner";
+import { clearAnalyzerSessionRequired } from "../hooks/analyzerSessionStore";
 import { ANALYZER_AUTH_QUERY_KEY, authService } from "../services/auth.service";
 import type { AnalyzerLoginPayload, AnalyzerUser } from "../types/auth.types";
 
@@ -41,6 +42,7 @@ export function AnalyzerSessionModal({
       setEmail(defaultEmail);
     }
     if (open && !prevOpen) {
+      setPassword("");
       setErrorMessage(null);
     }
   }
@@ -49,6 +51,7 @@ export function AnalyzerSessionModal({
     mutationFn: (payload: AnalyzerLoginPayload) => authService.login(payload),
     onSuccess: (user) => {
       queryClient.setQueryData(ANALYZER_AUTH_QUERY_KEY, user);
+      clearAnalyzerSessionRequired();
       setPassword("");
       setErrorMessage(null);
       toast.success("Sesión del analizador iniciada");
@@ -82,10 +85,18 @@ export function AnalyzerSessionModal({
     loginMutation.mutate({ email: trimmedEmail, password });
   };
 
+  const handleClose = () => {
+    if (loginMutation.isPending) {
+      return;
+    }
+    onClose();
+  };
+
   return (
     <Modal
       open={open}
-      onClose={onClose}
+      onClose={handleClose}
+      closeOnBackdrop={!loginMutation.isPending}
       title="Autenticación del Analizador"
       subtitle="Ingresa tus credenciales del backend analizador para continuar."
       size="sm"
@@ -127,7 +138,7 @@ export function AnalyzerSessionModal({
           <Button
             type="button"
             variant="outline"
-            onClick={onClose}
+            onClick={handleClose}
             disabled={loginMutation.isPending}
           >
             Cancelar

@@ -1,16 +1,16 @@
 import { useMemo } from "react";
 import { resolvePermissions } from "../services/auth.service";
 import type { AuthPermissions } from "../types/auth.types";
-import { useAuthSession, type UseAuthSessionOptions } from "./useAuthSession";
+import { useAuthIdentity, type UseAuthSessionOptions } from "./useAuthSession";
 
 /**
- * Retorna los permisos efectivos memorizados a partir de la sesión activa de
- * BetterAuth y, opcionalmente, de la sesión del backend analizador.
+ * Retorna los permisos efectivos memorizados a partir de `betterUser` y
+ * `analyzerUser`, sin suscribirse al estado `analyzerSessionRequired`.
  */
 export function usePermissions(
   options?: UseAuthSessionOptions,
 ): AuthPermissions {
-  const { betterUser, analyzerUser } = useAuthSession(options);
+  const { betterUser, analyzerUser } = useAuthIdentity(options);
 
   return useMemo(
     () => resolvePermissions(betterUser, analyzerUser),

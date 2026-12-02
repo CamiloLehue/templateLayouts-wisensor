@@ -200,4 +200,97 @@ describe("AnalyzerSessionModal", () => {
     expect(onClose).not.toHaveBeenCalled();
     expect(onAuthenticated).not.toHaveBeenCalled();
   });
+
+  it("clears previous password and errorMessage and syncs defaultEmail on reopen (open: false -> true)", async () => {
+    const { rerender } = renderWithQuery(
+      <AnalyzerSessionModal
+        open={true}
+        onClose={vi.fn()}
+        defaultEmail="uno@wisensor.cl"
+      />,
+      queryClient,
+    );
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /ingresar|conectar|iniciar/i }),
+    );
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText(/contraseña/i), {
+      target: { value: "stale-pass" },
+    });
+    expect(
+      (screen.getByLabelText(/contraseña/i) as HTMLInputElement).value,
+    ).toBe("stale-pass");
+
+    rerender(
+      <QueryClientProvider client={queryClient}>
+        <AnalyzerSessionModal
+          open={false}
+          onClose={vi.fn()}
+          defaultEmail="uno@wisensor.cl"
+        />
+      </QueryClientProvider>,
+    );
+
+    rerender(
+      <QueryClientProvider client={queryClient}>
+        <AnalyzerSessionModal
+          open={true}
+          onClose={vi.fn()}
+          defaultEmail="dos@wisensor.cl"
+        />
+      </QueryClientProvider>,
+    );
+
+    expect((screen.getByLabelText(/correo/i) as HTMLInputElement).value).toBe(
+      "dos@wisensor.cl",
+    );
+    expect(
+      (screen.getByLabelText(/contraseña/i) as HTMLInputElement).value,
+    ).toBe("");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("blocks closing via backdrop, Escape, close icon, and cancel button while login is in flight", async () => {
+    let resolveLogin!: (user: AnalyzerUser) => void;
+    const loginPromise = new Promise<AnalyzerUser>((resolve) => {
+      resolveLogin = resolve;
+    });
+    vi.spyOn(authService, "login").mockReturnValueOnce(loginPromise);
+
+    const onClose = vi.fn();
+    renderWithQuery(
+      <AnalyzerSessionModal
+        open={true}
+        onClose={onClose}
+        defaultEmail="operador@wisensor.cl"
+      />,
+      queryClient,
+    );
+
+    fireEvent.change(screen.getByLabelText(/contraseña/i), {
+      target: { value: "pass123" },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: /ingresar|conectar|iniciar/i }),
+    );
+
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: /cancelar/i })).toBeDisabled();
+    });
+
+    fireEvent.click(screen.getByTestId("modal-backdrop"));
+    fireEvent.keyDown(document, { key: "Escape" });
+    fireEvent.click(screen.getByRole("button", { name: "Cerrar" }));
+    fireEvent.click(screen.getByRole("button", { name: /cancelar/i }));
+
+    expect(onClose).not.toHaveBeenCalled();
+
+    resolveLogin(loggedUser);
+
+    await waitFor(() => {
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+  });
 });

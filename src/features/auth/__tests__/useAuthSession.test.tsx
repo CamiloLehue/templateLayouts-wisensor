@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ANALYZER_AUTH_QUERY_KEY } from "../services/auth.service";
+import { resetAnalyzerSessionStore } from "../hooks/analyzerSessionStore";
 import { useAuthSession } from "../hooks/useAuthSession";
 import { usePermissions } from "../hooks/usePermissions";
 import type { AnalyzerUser, BetterAuthExtendedUser } from "../types/auth.types";
@@ -75,6 +76,7 @@ describe("useAuthSession", () => {
   let mockSignOut: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
+    resetAnalyzerSessionStore();
     queryClient = new QueryClient({
       defaultOptions: {
         queries: { retry: false },
@@ -103,6 +105,7 @@ describe("useAuthSession", () => {
 
   afterEach(() => {
     cleanup();
+    resetAnalyzerSessionStore();
     queryClient.clear();
     vi.clearAllMocks();
   });
@@ -228,12 +231,72 @@ describe("useAuthSession", () => {
     expect(result.current.analyzerSessionRequired).toBe(false);
     expect(mockSignOut).toHaveBeenCalledTimes(1);
   });
+
+  it("synchronizes analyzerSessionRequired across multiple consumers with a single onUnauthorized listener without re-rendering usePermissions", async () => {
+    mockHttpPost.mockResolvedValueOnce({ user: sampleAnalyzerUser });
+    let standalonePermRenders = 0;
+
+    const { result } = renderHook(
+      () => {
+        const consumerA = useAuthSession();
+        const consumerB = useAuthSession();
+        return { consumerA, consumerB };
+      },
+      { wrapper: createWrapper(queryClient) },
+    );
+
+    const { result: standalonePermResult } = renderHook(
+      () => {
+        standalonePermRenders += 1;
+        return usePermissions();
+      },
+      { wrapper: createWrapper(queryClient) },
+    );
+
+    expect(unauthorizedListeners.size).toBe(1);
+    const rendersBeforeUnauthorized = standalonePermRenders;
+
+    act(() => {
+      emitUnauthorized();
+    });
+
+    expect(result.current.consumerA.analyzerSessionRequired).toBe(true);
+    expect(result.current.consumerB.analyzerSessionRequired).toBe(true);
+    expect(standalonePermRenders).toBe(rendersBeforeUnauthorized);
+    expect(standalonePermResult.current.role).toBe("admin");
+
+    act(() => {
+      result.current.consumerA.clearAnalyzerSessionRequired();
+    });
+
+    expect(result.current.consumerA.analyzerSessionRequired).toBe(false);
+    expect(result.current.consumerB.analyzerSessionRequired).toBe(false);
+    expect(standalonePermRenders).toBe(rendersBeforeUnauthorized);
+
+    act(() => {
+      emitUnauthorized();
+    });
+    expect(result.current.consumerB.analyzerSessionRequired).toBe(true);
+
+    await act(async () => {
+      await result.current.consumerA.loginAnalyzer({
+        email: "admin@wisensor.cl",
+        password: "secret",
+      });
+    });
+
+    expect(result.current.consumerA.analyzerSessionRequired).toBe(false);
+    expect(result.current.consumerB.analyzerSessionRequired).toBe(false);
+    expect(result.current.consumerB.analyzerUser).toEqual(sampleAnalyzerUser);
+    expect(standalonePermResult.current.role).toBe("admin");
+  });
 });
 
 describe("usePermissions", () => {
   let queryClient: QueryClient;
 
   beforeEach(() => {
+    resetAnalyzerSessionStore();
     queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });

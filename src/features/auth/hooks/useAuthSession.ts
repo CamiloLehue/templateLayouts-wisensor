@@ -1,13 +1,16 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useBetterAuth, useBetterSession } from "@/libs/better-auth";
-import { onUnauthorized } from "@/services/analyzerHttp";
 import { ANALYZER_AUTH_QUERY_KEY, authService } from "../services/auth.service";
 import type {
   AnalyzerLoginPayload,
   AnalyzerUser,
   BetterAuthExtendedUser,
 } from "../types/auth.types";
+import {
+  clearAnalyzerSessionRequired as clearSharedAnalyzerSessionRequired,
+  useAnalyzerSessionRequired,
+} from "./analyzerSessionStore";
 
 /** Opciones de configuración para `useAuthSession`. */
 export interface UseAuthSessionOptions {
@@ -15,12 +18,16 @@ export interface UseAuthSessionOptions {
   checkAnalyzerSession?: boolean;
 }
 
-/** Estado y acciones combinadas de BetterAuth y el backend analizador. */
-export interface UseAuthSessionReturn {
+/** Estado base de identidad compartida entre `useAuthSession` y `usePermissions`. */
+export interface AuthIdentityState {
   betterUser: BetterAuthExtendedUser | null;
   analyzerUser: AnalyzerUser | null;
   isAuthenticated: boolean;
   isLoading: boolean;
+}
+
+/** Estado y acciones combinadas de BetterAuth y el backend analizador. */
+export interface UseAuthSessionReturn extends AuthIdentityState {
   analyzerSessionRequired: boolean;
   clearAnalyzerSessionRequired: () => void;
   loginAnalyzer: (payload: AnalyzerLoginPayload) => Promise<AnalyzerUser>;
@@ -29,18 +36,14 @@ export interface UseAuthSessionReturn {
 }
 
 /**
- * Coordina la sesión principal de BetterAuth con la sesión secundaria del
- * backend analizador (`:8090`) y escucha respuestas `401` globales.
+ * Lee las identidades activas de BetterAuth y del backend analizador (`:8090`)
+ * sin suscribirse al estado puente `analyzerSessionRequired`.
  */
-export function useAuthSession(
+export function useAuthIdentity(
   options: UseAuthSessionOptions = {},
-): UseAuthSessionReturn {
+): AuthIdentityState {
   const { user, isAuthenticated, isLoading: isBetterLoading } =
     useBetterSession();
-  const betterAuth = useBetterAuth();
-  const queryClient = useQueryClient();
-  const [analyzerSessionRequired, setAnalyzerSessionRequired] = useState(false);
-
   const checkAnalyzerSession = options.checkAnalyzerSession ?? false;
 
   const analyzerQuery = useQuery<AnalyzerUser>({
@@ -50,36 +53,51 @@ export function useAuthSession(
     retry: false,
   });
 
-  useEffect(() => {
-    return onUnauthorized(() => {
-      setAnalyzerSessionRequired(true);
-    });
-  }, []);
+  return {
+    betterUser: (user as BetterAuthExtendedUser | null) ?? null,
+    analyzerUser: analyzerQuery.data ?? null,
+    isAuthenticated,
+    isLoading: isBetterLoading || analyzerQuery.isLoading,
+  };
+}
+
+/**
+ * Coordina la sesión principal de BetterAuth con la sesión secundaria del
+ * backend analizador (`:8090`) y comparte el estado reactivo `401` entre consumidores.
+ */
+export function useAuthSession(
+  options: UseAuthSessionOptions = {},
+): UseAuthSessionReturn {
+  const { betterUser, analyzerUser, isAuthenticated, isLoading } =
+    useAuthIdentity(options);
+  const { signOut: betterSignOut } = useBetterAuth();
+  const queryClient = useQueryClient();
+  const analyzerSessionRequired = useAnalyzerSessionRequired();
 
   const clearAnalyzerSessionRequired = useCallback(() => {
-    setAnalyzerSessionRequired(false);
+    clearSharedAnalyzerSessionRequired();
   }, []);
 
   const loginMutation = useMutation({
     mutationFn: (payload: AnalyzerLoginPayload) => authService.login(payload),
-    onSuccess: (analyzerUser) => {
-      queryClient.setQueryData(ANALYZER_AUTH_QUERY_KEY, analyzerUser);
-      setAnalyzerSessionRequired(false);
+    onSuccess: (user) => {
+      queryClient.setQueryData(ANALYZER_AUTH_QUERY_KEY, user);
+      clearSharedAnalyzerSessionRequired();
     },
   });
 
   const signOut = useCallback(async () => {
     await authService.logout().catch(() => {});
     queryClient.removeQueries({ queryKey: ANALYZER_AUTH_QUERY_KEY });
-    setAnalyzerSessionRequired(false);
-    await betterAuth.signOut();
-  }, [betterAuth, queryClient]);
+    clearSharedAnalyzerSessionRequired();
+    await betterSignOut();
+  }, [betterSignOut, queryClient]);
 
   return {
-    betterUser: (user as BetterAuthExtendedUser | null) ?? null,
-    analyzerUser: analyzerQuery.data ?? null,
+    betterUser,
+    analyzerUser,
     isAuthenticated,
-    isLoading: isBetterLoading || analyzerQuery.isLoading,
+    isLoading,
     analyzerSessionRequired,
     clearAnalyzerSessionRequired,
     loginAnalyzer: loginMutation.mutateAsync,
