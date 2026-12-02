@@ -35,3 +35,21 @@ export {
   type ImportZonesJsonVariables,
   type UpdateZoneVariables,
 } from "./hooks/useZones";
+
+export {
+  ZoneMap3D,
+  type DraftPoint,
+  type ZoneMap3DProps,
+} from "./components/ZoneMap3D";
+
+export {
+  ZoneImportModal,
+  type ZoneImportModalProps,
+} from "./components/ZoneImportModal";
+
+export {
+  ZoneEditorCard,
+  type ZoneEditorCardProps,
+} from "./components/ZoneEditorCard";
+
+export { ZonesPage } from "./pages/ZonesPage";
