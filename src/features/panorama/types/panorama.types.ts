@@ -182,9 +182,16 @@ export interface PanoramaResponse {
   alerts?: PanoramaAlertsSummary;
   model?: PanoramaModelSummary;
   video?: {
-    clips?: number;
-    verified?: number;
+    total?: number;
+    ok?: number;
+    pending?: number;
+    errors?: number;
+    tracks_verified?: number;
+    checkable?: number;
+    confirmed?: number;
+    confirmation_rate?: number | null;
     frames?: number;
+    ms_per_frame?: number | null;
   };
   cloud?: PanoramaCloudTag[];
   drift?: PanoramaDriftInfo;

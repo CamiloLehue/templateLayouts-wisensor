@@ -1,6 +1,7 @@
 import { analyzerHttp } from "@/services/analyzerHttp";
 import type {
-  BatchPdfParams,
+  GeneratedReportRecord,
+  GenerateSiteReportInput,
   Site360Comparison,
   Site360Response,
   Site360SiteItem,
@@ -19,7 +20,7 @@ export interface FetchSite360Options {
   signal?: AbortSignal;
 }
 
-/** HTTP client for Centro 360 (`/site360*`). */
+/** HTTP client for Centro 360 (`/site360*`) and real PDF generation (`/reports*`). */
 export const siteIntelService = {
   listSites(signal?: AbortSignal): Promise<Site360SiteItem[]> {
     return analyzerHttp.get<Site360SiteItem[]>("/site360", { signal });
@@ -52,31 +53,62 @@ export const siteIntelService = {
   compareSensors(
     siteIds: number[],
     period: string,
+    since?: number,
+    until?: number,
     signal?: AbortSignal,
   ): Promise<Site360Comparison> {
+    const params: Record<string, string | number> = {
+      ids: siteIds.join(","),
+      period,
+    };
+    if (period === "custom" && since !== undefined && until !== undefined) {
+      params.since = since;
+      params.until = until;
+    }
     return analyzerHttp.get<Site360Comparison>("/site360/compare/sensors", {
-      params: { sites: siteIds.join(","), period },
+      params,
       signal,
     });
   },
 
-  buildBatchPdfUrl({
+  generateSiteReport({
+    siteId,
     period,
-    siteIds,
-    maxSites = 20,
     since,
     until,
-  }: BatchPdfParams): string {
-    const qs = new URLSearchParams();
-    qs.set("period", period);
-    qs.set("max_sites", String(maxSites));
-    if (siteIds && siteIds.length > 0) {
-      qs.set("sites", siteIds.join(","));
-    }
+    kind = "ejecutivo",
+  }: GenerateSiteReportInput): Promise<GeneratedReportRecord> {
+    const endpoint = kind === "operativo" ? "/reports/operational" : "/reports/site";
+    const payload: Record<string, unknown> = {
+      site_id: siteId,
+      period,
+    };
     if (period === "custom" && since !== undefined && until !== undefined) {
-      qs.set("since", String(since));
-      qs.set("until", String(until));
+      payload.since = since;
+      payload.until = until;
     }
-    return `/api/site360/report/pdf?${qs.toString()}`;
+    if (kind === "operativo") {
+      payload.formats = ["pdf"];
+    }
+    return analyzerHttp.post<GeneratedReportRecord>(endpoint, payload);
+  },
+
+  async downloadReport(
+    reportId: string,
+    fmt: "pdf" | "xlsx" | "csv" = "pdf",
+  ): Promise<void> {
+    const { blob, filename } = await analyzerHttp.downloadBlob(
+      `/reports/${encodeURIComponent(reportId)}/download/${fmt}`,
+    );
+    if (typeof window !== "undefined" && typeof URL.createObjectURL === "function") {
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = filename ?? `informe-${reportId}.${fmt}`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      URL.revokeObjectURL(url);
+    }
   },
 };

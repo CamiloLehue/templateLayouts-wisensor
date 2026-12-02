@@ -19,7 +19,8 @@ export function useSite360Sites() {
 
 /**
  * Queries `/site360/{siteId}` with progressive `lite=1 -> full` enrichment on
- * multi-day periods so summary KPIs appear immediately while heavy map/kinematics finish.
+ * multi-day periods so summary KPIs appear immediately while skipping redundant full
+ * fetches when warm cache already returned `partial: false`.
  */
 export function useSite360Overview({
   siteId,
@@ -48,10 +49,11 @@ export function useSite360Overview({
     retry: false,
   });
 
+  const liteNeedsFull = liteQuery.isError || Boolean(liteQuery.data?.partial);
   const fullEnabled =
     Boolean(siteId) &&
     validRange &&
-    (!needsProgressive || liteQuery.isSuccess || liteQuery.isError);
+    (!needsProgressive || (liteQuery.isFetched && liteNeedsFull));
 
   const fullQuery = useQuery({
     queryKey: [...SITE360_DETAIL_QUERY_KEY, siteId, period, since ?? null, until ?? null, "full"],
@@ -84,7 +86,16 @@ export function useSite360Overview({
 /** On-demand sensor comparison mutation for arbitrary co-located site IDs. */
 export function useSensorComparison() {
   return useMutation({
-    mutationFn: ({ siteIds, period }: { siteIds: number[]; period: string }) =>
-      siteIntelService.compareSensors(siteIds, period),
+    mutationFn: ({
+      siteIds,
+      period,
+      since,
+      until,
+    }: {
+      siteIds: number[];
+      period: string;
+      since?: number;
+      until?: number;
+    }) => siteIntelService.compareSensors(siteIds, period, since, until),
   });
 }

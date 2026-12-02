@@ -173,6 +173,7 @@ describe("HomePage integration", () => {
     mockNavigate.mockReset();
     mockToast.success.mockReset();
     mockToast.error.mockReset();
+    mockPerms.isAdmin = true;
   });
 
   it("renders operational greeting, 6 KPI tiles, Recharts hourly chart, history, alerts, and coverage", async () => {
@@ -207,12 +208,13 @@ describe("HomePage integration", () => {
     expect(mockNavigate).toHaveBeenCalledWith("/live?tab=alertas");
   });
 
-  it("triggers coverage audit safely with admin permissions", async () => {
+  it("triggers coverage audit safely with admin permissions and hides audit CTA for non-admins", async () => {
+    mockPerms.isAdmin = true;
     const auditSpy = vi
       .spyOn(homeService, "triggerCoverageAudit")
       .mockResolvedValue({ ok: true });
 
-    renderHome();
+    const { unmount } = renderHome();
 
     const auditBtn = await screen.findByRole("button", {
       name: /Verificar con la fuente/i,
@@ -222,5 +224,13 @@ describe("HomePage integration", () => {
     await waitFor(() => {
       expect(auditSpy).toHaveBeenCalledTimes(1);
     });
+    unmount();
+
+    mockPerms.isAdmin = false;
+    renderHome();
+    await screen.findByText(/¿Están todos los datos de la fuente\?/i);
+    expect(
+      screen.queryByRole("button", { name: /Verificar con la fuente/i }),
+    ).not.toBeInTheDocument();
   });
 });

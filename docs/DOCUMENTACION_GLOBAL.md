@@ -140,7 +140,7 @@ Construida íntegramente sobre `react-map-gl` (`7.1.7`) + `mapbox-gl`:
 - `LivePage`, `LiveSitePanel`, `LiveActivityChart`, `AlertsTab`, `AlertCard`, `AlertRuleModal`: monitoreo nacional/por sitio con `HeatmapLayer`, `GeoJsonExtrusionLayer`, Recharts `ComposedChart`, notificaciones toast + tono Web Audio (`beepAlert`) y saltos hacia `/revision?track=...` y `/360?site=...`.
 
 ### 4.13 Inicio Operativo y Cobertura (`src/features/home/`, Fase 5)
-- `homeService` / `useHome.ts`: consume `/home` (`poll` 45 s con caché `wa.home.cache` TTL `6 h`) y `/repo/coverage*` (`audit`, `complete`, `cancel` protegidos por `isAdmin` e invalidación esperada).
+- `homeService` / `useHome.ts`: consume `/home` (`poll` 15 s con caché `wa.home.cache` TTL `6 h`) y `/repo/coverage*` (`audit`, `complete`, `cancel` protegidos exclusivamente por `isAdmin` e invalidación esperada).
 - `HomePage`, `HomeActivityChart`, `DataCoverageCard`: reemplaza `dashboard/` en `/` con 6 KPIs interactivos, histograma horario apilado Recharts, sitios principales (`/360?site=`), alertas de hoy (`/live?tab=alertas`) y `<AnalyzerSessionBridge />`.
 
 ### 4.14 Panorama Consolidado, Alcance y Comportamiento (`src/features/panorama/`, Fase 5)
@@ -148,7 +148,7 @@ Construida íntegramente sobre `react-map-gl` (`7.1.7`) + `mapbox-gl`:
 - Exporta bloques transversales reutilizados por Centro 360: `ScopeSummary`, `AvailabilityStrip`, `BehaviorSummaryPanel`, `ActivityHeatGrid` (`7×24` local) y `DeltaChip`, junto con `TrendCharts` (Recharts `AreaChart`), `DataTableWidget` de centros/anomalías y `TagCloudCard`.
 
 ### 4.15 Centro 360 (`src/features/site-intel/`, Fase 5)
-- `siteIntelService` / `useSite360.ts`: consume `/site360`, `/site360/{id}` (con carga progresiva `lite=1 -> full`), `/site360/compare/sensors` y `/site360/report/pdf`.
+- `siteIntelService` / `useSite360.ts`: consume `/site360`, `/site360/{id}` (con carga progresiva `lite=1 -> full`), `/site360/compare/sensors` (`ids`, `period`, `since?`, `until?`), `/reports/site`, `/reports/operational` y `/reports/{id}/download/pdf`.
 - `SiteIntelPage`, `SiteGrid`, `SitePulseTiles`, `Site360Map3D` (alterna Mapbox 3D + hotspots DBSCAN contra `<LiveSitePanel compact />` en modo `vivo`), `SiteAdvancedPanel` (`RadarChart` 16 sectores + cinemática), `SiteScatterPanel` (clics en dispersión hacia `/revision?track=...`), `SensorComparisonPanel` y `PdfBatchModal`.
 
 ---

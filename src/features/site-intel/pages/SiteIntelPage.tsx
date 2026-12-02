@@ -15,6 +15,7 @@ import {
   SiteProvenanceModal,
   useRenameSite,
 } from "@/features/sites";
+import { useToast } from "@/libs/sonner";
 import { getErrorMessage } from "@/services/analyzerHttp";
 import { fmtDur, fmtEpoch, fmtNum } from "@/utils/format";
 import { PdfBatchModal } from "../components/PdfBatchModal";
@@ -40,7 +41,17 @@ const PERIODS = [
   { id: "30d", label: "30 días" },
   { id: "90d", label: "90 días" },
   { id: "vida", label: "Toda la vida" },
+  { id: "custom", label: "Rango" },
 ] as const;
+
+function toLocalDatetimeInput(epochSeconds?: number): string {
+  if (!epochSeconds || !Number.isFinite(epochSeconds)) return "";
+  const d = new Date(epochSeconds * 1000);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(
+    d.getHours(),
+  )}:${pad(d.getMinutes())}`;
+}
 
 /**
  * Centro 360 full-site intelligence workspace (`/360`, fed by `/site360*`).
@@ -48,62 +59,91 @@ const PERIODS = [
 export default function SiteIntelPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const toast = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
   const { canMutate } = usePermissions();
   const renameSite = useRenameSite();
-
-  const initialSiteParam = searchParams.get("site");
-  const initialPeriodParam = searchParams.get("period") || "7d";
-  const initialModeParam = searchParams.get("mode") === "vivo" ? "vivo" : "historico";
-
-  const [siteId, setSiteId] = useState<number | null>(() => {
-    const parsed = initialSiteParam ? Number(initialSiteParam) : NaN;
-    return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
-  });
-  const [period, setPeriod] = useState<string>(initialPeriodParam);
-  const [mode, setMode] = useState<"historico" | "vivo">(initialModeParam);
   const [pdfOpen, setPdfOpen] = useState(false);
 
+  const rawSite = searchParams.get("site");
+  const parsedSite = rawSite ? Number(rawSite) : NaN;
+  const siteId = Number.isFinite(parsedSite) && parsedSite > 0 ? parsedSite : null;
+  const period = searchParams.get("period") || "7d";
+  const mode: "historico" | "vivo" =
+    searchParams.get("mode") === "vivo" ? "vivo" : "historico";
+
+  const rawSince = searchParams.get("since");
+  const rawUntil = searchParams.get("until");
+  const since = rawSince && Number.isFinite(Number(rawSince)) ? Number(rawSince) : undefined;
+  const until = rawUntil && Number.isFinite(Number(rawUntil)) ? Number(rawUntil) : undefined;
+
+  const [customFromInput, setCustomFromInput] = useState<string>(() =>
+    toLocalDatetimeInput(since),
+  );
+  const [customToInput, setCustomToInput] = useState<string>(() =>
+    toLocalDatetimeInput(until),
+  );
+
   const sitesQuery = useSite360Sites();
-  const overview = useSite360Overview({ siteId, period });
+  const overview = useSite360Overview({ siteId, period, since, until });
 
   const d = overview.data;
 
-  const updateSite = (nextId: number | null) => {
-    setSiteId(nextId);
+  const updateParams = (mutate: (next: URLSearchParams) => void) => {
     const next = new URLSearchParams(searchParams);
-    if (nextId) {
-      next.set("site", String(nextId));
-    } else {
-      next.delete("site");
-    }
+    mutate(next);
     setSearchParams(next, { replace: true });
+  };
+
+  const updateSite = (nextId: number | null) => {
+    updateParams((next) => {
+      if (nextId) next.set("site", String(nextId));
+      else next.delete("site");
+    });
   };
 
   const updatePeriod = (nextPeriod: string) => {
-    setPeriod(nextPeriod);
-    const next = new URLSearchParams(searchParams);
-    next.set("period", nextPeriod);
-    setSearchParams(next, { replace: true });
+    updateParams((next) => {
+      next.set("period", nextPeriod);
+      if (nextPeriod !== "custom") {
+        next.delete("since");
+        next.delete("until");
+      }
+    });
+  };
+
+  const applyCustomRange = () => {
+    const lo = customFromInput ? Math.floor(new Date(customFromInput).getTime() / 1000) : NaN;
+    const hi = customToInput ? Math.floor(new Date(customToInput).getTime() / 1000) : NaN;
+    if (!Number.isFinite(lo) || !Number.isFinite(hi) || hi <= lo) {
+      toast.error("Indica un rango válido (hasta posterior a desde).");
+      return;
+    }
+    updateParams((next) => {
+      next.set("period", "custom");
+      next.set("since", String(lo));
+      next.set("until", String(hi));
+    });
   };
 
   const updateMode = (nextMode: "historico" | "vivo") => {
-    setMode(nextMode);
-    const next = new URLSearchParams(searchParams);
-    if (nextMode === "vivo") {
-      next.set("mode", "vivo");
-    } else {
-      next.delete("mode");
-    }
-    setSearchParams(next, { replace: true });
+    updateParams((next) => {
+      if (nextMode === "vivo") next.set("mode", "vivo");
+      else next.delete("mode");
+    });
   };
 
   const handleRenameSite = async (id: number, name: string) => {
-    await renameSite.mutateAsync({ siteId: id, name });
-    await Promise.all([
-      queryClient.invalidateQueries({ queryKey: SITE360_SITES_QUERY_KEY }),
-      queryClient.invalidateQueries({ queryKey: SITE360_DETAIL_QUERY_KEY }),
-    ]);
+    try {
+      await renameSite.mutateAsync({ siteId: id, name });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: SITE360_SITES_QUERY_KEY }),
+        queryClient.invalidateQueries({ queryKey: SITE360_DETAIL_QUERY_KEY }),
+      ]);
+      toast.success("Nombre del centro actualizado");
+    } catch (error) {
+      toast.error(getErrorMessage(error, "No se pudo actualizar el nombre del centro."));
+    }
   };
 
   const topTrackColumns = useMemo<TableColumn<Site360TopTrack>[]>(
@@ -113,7 +153,7 @@ export default function SiteIntelPage() {
         header: "Track",
         sortable: true,
         render: (val) => (
-          <span className="font-mono font-semibold text-accent">{String(val)}</span>
+          <span className="font-mono font-semibold text-sky-400">{String(val)}</span>
         ),
       },
       {
@@ -163,6 +203,9 @@ export default function SiteIntelPage() {
     [],
   );
 
+  const missingCustomRange =
+    period === "custom" && (since === undefined || until === undefined || until <= since);
+
   return (
     <div className="flex flex-col gap-4 p-4 lg:p-6">
       <AnalyzerSessionBridge />
@@ -187,74 +230,105 @@ export default function SiteIntelPage() {
         <>
           <section
             aria-label="Cabecera del centro 360"
-            className="flex flex-col justify-between gap-3 rounded-xl border border-border bg-foreground p-4 shadow-xs lg:flex-row lg:items-center"
+            className="flex flex-col justify-between gap-3 rounded-xl border border-border bg-foreground p-4 shadow-xs"
           >
-            <div className="flex flex-wrap items-center gap-3">
-              <button
-                type="button"
-                onClick={() => updateSite(null)}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs text-secondary transition hover:text-primary"
-              >
-                <IconArrowLeft size={14} />
-                Centros
-              </button>
+            <div className="flex flex-col justify-between gap-3 lg:flex-row lg:items-center">
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => updateSite(null)}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs text-secondary transition hover:text-primary"
+                >
+                  <IconArrowLeft size={14} />
+                  Centros
+                </button>
 
-              <div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <SiteInlineName
-                    siteId={siteId}
-                    name={d?.site.name ?? `Centro ${siteId}`}
-                    disabled={!canMutate}
-                    isSaving={renameSite.isPending}
-                    onRename={handleRenameSite}
-                  />
-                  <SiteProvenanceModal
-                    siteId={siteId}
-                    siteName={d?.site.name}
-                  />
-                  {overview.isEnriching && (
-                    <span className="rounded-full border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 text-[11px] text-sky-300">
-                      Completando mapa y cinemática…
-                    </span>
-                  )}
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <SiteInlineName
+                      siteId={siteId}
+                      name={d?.site.name ?? `Centro ${siteId}`}
+                      disabled={!canMutate}
+                      isSaving={renameSite.isPending}
+                      onRename={handleRenameSite}
+                    />
+                    <SiteProvenanceModal siteId={siteId} siteName={d?.site.name} />
+                    {overview.isEnriching && (
+                      <span className="rounded-full border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 text-[11px] text-sky-300">
+                        Completando mapa y cinemática…
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs text-secondary">
+                    {d?.site.empresa ? `${d.site.empresa} · ` : ""}
+                    {d?.sensors.map((s) => `${s.model} (${s.serial})`).join(" · ") ||
+                      "Cargando sensores…"}
+                  </p>
                 </div>
-                <p className="text-xs text-secondary">
-                  {d?.site.empresa ? `${d.site.empresa} · ` : ""}
-                  {d?.sensors.map((s) => `${s.model} (${s.serial})`).join(" · ") ||
-                    "Cargando sensores…"}
-                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="inline-flex flex-wrap rounded-lg border border-border bg-background p-0.5">
+                  {PERIODS.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => updatePeriod(item.id)}
+                      className={`rounded-md px-2.5 py-1 text-xs font-medium transition ${
+                        period === item.id
+                          ? "bg-contrast text-contrast-100"
+                          : "text-secondary hover:text-primary"
+                      }`}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setPdfOpen(true)}
+                  leftIcon={<IconFileTypePdf size={15} />}
+                >
+                  Informe PDF
+                </Button>
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="inline-flex flex-wrap rounded-lg border border-border bg-background p-0.5">
-                {PERIODS.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => updatePeriod(item.id)}
-                    className={`rounded-md px-2.5 py-1 text-xs font-medium transition ${
-                      period === item.id
-                        ? "bg-accent text-white"
-                        : "text-secondary hover:text-primary"
-                    }`}
-                  >
-                    {item.label}
-                  </button>
-                ))}
+            {period === "custom" && (
+              <div className="flex flex-wrap items-center gap-2 border-t border-border/60 pt-2.5 text-xs">
+                <label className="flex items-center gap-1.5 text-secondary">
+                  Desde
+                  <input
+                    type="datetime-local"
+                    value={customFromInput}
+                    onChange={(e) => setCustomFromInput(e.target.value)}
+                    className="h-8 rounded border border-border bg-background px-2 text-xs text-primary"
+                  />
+                </label>
+                <label className="flex items-center gap-1.5 text-secondary">
+                  Hasta
+                  <input
+                    type="datetime-local"
+                    value={customToInput}
+                    onChange={(e) => setCustomToInput(e.target.value)}
+                    className="h-8 rounded border border-border bg-background px-2 text-xs text-primary"
+                  />
+                </label>
+                <Button type="button" size="sm" variant="solid" onClick={applyCustomRange}>
+                  Aplicar rango
+                </Button>
               </div>
-
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={() => setPdfOpen(true)}
-              >
-                <IconFileTypePdf size={15} className="mr-1.5" />
-                Informe PDF
-              </Button>
-            </div>
+            )}
           </section>
+
+          {missingCustomRange && (
+            <Alert variant="info">
+              Selecciona fecha y hora de inicio y término para consultar el rango personalizado.
+            </Alert>
+          )}
 
           {overview.isError && (
             <Alert variant="error">
@@ -308,48 +382,62 @@ export default function SiteIntelPage() {
 
               <BehaviorSummaryPanel behavior={d.behavior} hideSites />
 
-              <section
-                aria-label="Patrón semanal del centro"
-                className="rounded-xl border border-border bg-foreground p-4 shadow-xs"
-              >
-                <h2 className="mb-3 text-sm font-semibold text-primary">
-                  Mapa horario semanal (hora local America/Santiago)
-                </h2>
-                <ActivityHeatGrid matrix={d.heat} />
-              </section>
+              {d.kpis.tracks === 0 ? (
+                <Alert variant="info">
+                  Sin tracks registrados para este centro dentro de la ventana seleccionada.
+                </Alert>
+              ) : (
+                <>
+                  <section
+                    aria-label="Patrón semanal del centro"
+                    className="rounded-xl border border-border bg-foreground p-4 shadow-xs"
+                  >
+                    <h2 className="mb-3 text-sm font-semibold text-primary">
+                      Mapa horario semanal (hora local America/Santiago)
+                    </h2>
+                    <ActivityHeatGrid matrix={d.heat} />
+                  </section>
 
-              <SiteAdvancedPanel advanced={d.advanced} />
+                  <SiteAdvancedPanel advanced={d.advanced} />
 
-              <SiteScatterPanel data={d} />
+                  <SiteScatterPanel data={d} />
 
-              <SensorComparisonPanel
-                siteId={siteId}
-                period={period}
-                peers={d.peers}
-                initialComparison={d.comparison}
-              />
+                  <SensorComparisonPanel
+                    key={`${siteId}-${period}-${since ?? ""}-${until ?? ""}`}
+                    siteId={siteId}
+                    period={period}
+                    since={since}
+                    until={until}
+                    peers={d.peers}
+                    initialComparison={d.comparison}
+                  />
 
-              <section aria-label="Tracks más extensos del período">
-                <DataTableWidget
-                  title="Tracks destacados por duración"
-                  subtitle="Haz clic en una fila para inspeccionar el track en Revisión"
-                  data={d.top_tracks ?? []}
-                  columns={topTrackColumns}
-                  pageSize={10}
-                  rowKey={(row) => row.track_key}
-                  onRowClick={(row) =>
-                    navigate(`/revision?track=${encodeURIComponent(row.track_key)}`)
-                  }
-                />
-              </section>
+                  <section aria-label="Tracks más extensos del período">
+                    <DataTableWidget
+                      title="Tracks destacados por duración"
+                      subtitle="Haz clic en una fila para inspeccionar el track en Revisión"
+                      data={d.top_tracks ?? []}
+                      columns={topTrackColumns}
+                      pageSize={10}
+                      rowKey={(row) => row.track_key}
+                      onRowClick={(row) =>
+                        navigate(`/revision?track=${encodeURIComponent(row.track_key)}`)
+                      }
+                    />
+                  </section>
+                </>
+              )}
             </>
           )}
 
           <PdfBatchModal
+            key={`${siteId}-${pdfOpen ? "open" : "closed"}`}
             open={pdfOpen}
             onClose={() => setPdfOpen(false)}
             currentSiteId={siteId}
             period={period}
+            since={since}
+            until={until}
             sites={sitesQuery.data ?? []}
           />
         </>

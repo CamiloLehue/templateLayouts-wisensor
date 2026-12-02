@@ -21,6 +21,7 @@ const PERIODS = [
   { label: "7 días", days: 7 },
   { label: "14 días", days: 14 },
   { label: "30 días", days: 30 },
+  { label: "90 días", days: 90 },
 ] as const;
 
 /**
@@ -177,7 +178,7 @@ export default function PanoramaPage() {
                 onClick={() => setDays(period.days)}
                 className={`rounded-md px-3 py-1 text-xs font-medium transition ${
                   days === period.days
-                    ? "bg-accent text-white"
+                    ? "bg-contrast text-contrast-100"
                     : "text-secondary hover:text-primary"
                 }`}
               >
@@ -362,12 +363,12 @@ export default function PanoramaPage() {
             </div>
 
             <div className="rounded-xl border border-border bg-foreground p-3.5 shadow-xs">
-              <span className="text-xs text-secondary">Video respaldado</span>
+              <span className="text-xs text-secondary">Video analizado</span>
               <div className="mt-1 text-2xl font-bold text-primary">
-                {fmtNum(d.video?.clips)} clips
+                {fmtNum(d.video?.ok)} analiz.
               </div>
               <div className="mt-1 text-[11px] text-secondary">
-                {fmtNum(d.video?.verified)} verificados · {fmtNum(d.video?.frames)} frames
+                {fmtNum(d.video?.confirmed)} confirmados · {fmtNum(d.video?.frames)} frames
               </div>
             </div>
 

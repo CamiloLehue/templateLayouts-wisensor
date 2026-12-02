@@ -8,6 +8,8 @@ import type { Site360Comparison, Site360Peer } from "../types/siteIntel.types";
 interface SensorComparisonPanelProps {
   siteId: number;
   period: string;
+  since?: number;
+  until?: number;
   peers?: Site360Peer[];
   initialComparison?: Site360Comparison;
 }
@@ -16,6 +18,8 @@ interface SensorComparisonPanelProps {
 export function SensorComparisonPanel({
   siteId,
   period,
+  since,
+  until,
   peers = [],
   initialComparison,
 }: SensorComparisonPanelProps) {
@@ -57,7 +61,7 @@ export function SensorComparisonPanel({
                   onClick={() => togglePeer(peer.id)}
                   className={`rounded-full border px-2.5 py-0.5 text-xs transition ${
                     checked
-                      ? "border-accent bg-accent/15 text-primary"
+                      ? "border-sky-500 bg-sky-500/15 text-primary"
                       : "border-border bg-background text-secondary"
                   }`}
                 >
@@ -75,6 +79,8 @@ export function SensorComparisonPanel({
                 compareMutation.mutate({
                   siteIds: [siteId, ...selectedIds],
                   period,
+                  since,
+                  until,
                 })
               }
             >

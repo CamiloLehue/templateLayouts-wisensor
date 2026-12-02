@@ -153,8 +153,14 @@ describe("siteIntelService & useSite360 hooks", () => {
     vi.restoreAllMocks();
   });
 
-  it("calls /site360 endpoints with expected params and PDF batch URL builder", async () => {
+  it("calls /site360 endpoints with expected params and real /reports/* PDF helpers", async () => {
     const getSpy = vi.spyOn(analyzerHttp, "get").mockResolvedValue(sampleSites);
+    const postSpy = vi
+      .spyOn(analyzerHttp, "post")
+      .mockResolvedValue({ id: "rep-123", title: "Informe 360", files: { pdf: { name: "inf.pdf" } } });
+    const dlSpy = vi
+      .spyOn(analyzerHttp, "downloadBlob")
+      .mockResolvedValue({ blob: new Blob(["pdf"]), filename: "inf.pdf" });
 
     await siteIntelService.listSites();
     expect(getSpy).toHaveBeenCalledWith("/site360", { signal: undefined });
@@ -167,22 +173,28 @@ describe("siteIntelService & useSite360 hooks", () => {
     });
 
     getSpy.mockResolvedValueOnce({ matches: [] });
-    await siteIntelService.compareSensors([10, 11], "7d");
+    await siteIntelService.compareSensors([10, 11], "custom", 1000, 2000);
     expect(getSpy).toHaveBeenLastCalledWith("/site360/compare/sensors", {
-      params: { sites: "10,11", period: "7d" },
+      params: { ids: "10,11", period: "custom", since: 1000, until: 2000 },
       signal: undefined,
     });
 
-    expect(
-      siteIntelService.buildBatchPdfUrl({
-        period: "7d",
-        siteIds: [10, 11],
-        maxSites: 20,
-      }),
-    ).toBe("/api/site360/report/pdf?period=7d&max_sites=20&sites=10%2C11");
+    const rep = await siteIntelService.generateSiteReport({
+      siteId: 10,
+      period: "7d",
+      kind: "ejecutivo",
+    });
+    expect(postSpy).toHaveBeenCalledWith("/reports/site", {
+      site_id: 10,
+      period: "7d",
+    });
+    expect(rep.id).toBe("rep-123");
+
+    await siteIntelService.downloadReport("rep-123", "pdf");
+    expect(dlSpy).toHaveBeenCalledWith("/reports/rep-123/download/pdf");
   });
 
-  it("loads site list and progresses lite -> full for 7d period", async () => {
+  it("loads site list and progresses lite -> full for 7d period, skipping full when cache already returned partial=false", async () => {
     const getSpy = vi
       .spyOn(analyzerHttp, "get")
       .mockImplementation(async (url, opts) => {
@@ -209,5 +221,14 @@ describe("siteIntelService & useSite360 hooks", () => {
       params: { period: "7d", map: 1 },
       signal: expect.any(AbortSignal),
     });
+
+    getSpy.mockClear();
+    getSpy.mockResolvedValue(makeOverview(false));
+    const { result: warmResult } = renderHook(
+      () => useSite360Overview({ siteId: 22, period: "30d" }),
+      { wrapper: makeWrapper() },
+    );
+    await waitFor(() => expect(warmResult.current.data?.partial).toBe(false));
+    expect(getSpy).toHaveBeenCalledTimes(1);
   });
 });

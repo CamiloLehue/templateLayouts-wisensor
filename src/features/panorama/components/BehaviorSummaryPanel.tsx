@@ -40,7 +40,7 @@ export function BehaviorSummaryPanel({
         </div>
         <button
           type="button"
-          className="text-xs font-medium text-accent hover:underline"
+          className="text-xs font-medium text-sky-400 hover:underline"
           onClick={() => navigate("/live?tab=alertas")}
         >
           Gestionar reglas →
@@ -52,7 +52,7 @@ export function BehaviorSummaryPanel({
           Ninguna alerta por comportamiento disparada en este período. Configura o activa reglas en{" "}
           <button
             type="button"
-            className="font-medium text-accent hover:underline"
+            className="font-medium text-sky-400 hover:underline"
             onClick={() => navigate("/live?tab=alertas")}
           >
             En vivo → Alertas

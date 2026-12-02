@@ -8,8 +8,8 @@
 
 El feature `home` implementa la vista principal (`/`) del analizador y retira definitivamente el placeholder demo `src/features/dashboard/`:
 - Saluda al usuario autenticado (`useAuthSession()`) con la fecha operativa y el estado de la réplica en tiempo real (`lag_s`, ventana de 300 s).
-- Muestra 6 tarjetas KPI interactivas de la jornada (tracks vs ayer, alertas activas, centros activos/silenciosos, embarcaciones/personas, tasa de ruido/baja calidad y actividad en la última hora) más gráfica horaria Recharts apilada por clase.
-- Resume cobertura histórica (`DataCoverageCard` sobre `/repo/coverage*`) con auditoría, completado desde MongoDB y cancelación de importaciones protegidas por `usePermissions().isAdmin`.
+- Muestra 6 tarjetas KPI interactivas de la jornada (tracks detectados hoy, tracks última hora, actividad nocturna, centros activos, alertas y alertas últimas 24 h) más gráfica horaria Recharts apilada por clase.
+- Resume cobertura histórica (`DataCoverageCard` sobre `/repo/coverage*`) con auditoría, completado desde MongoDB y cancelación de importaciones protegidas exclusivamente por `usePermissions().isAdmin`.
 
 ---
 
@@ -17,9 +17,9 @@ El feature `home` implementa la vista principal (`/`) del analizador y retira de
 
 | Origen (`analyzer/frontend`) | Destino (`analyzer-front/src/features/home/`) | Rol / Adaptación |
 |---|---|---|
-| `src/pages/Home.jsx` | `pages/HomePage.tsx` | Sustituye barras CSS manuales por `HomeActivityChart` (Recharts stacked `BarChart`), integra `<AnalyzerSessionBridge />` ante `401` y enlaza con `/live`, `/panorama`, `/360`, `/revision`, `/verificacion-categorias`, `/sitios` y `/zonas`. |
+| `src/pages/Home.jsx` | `pages/HomePage.tsx` | Sustituye barras CSS manuales por `HomeActivityChart` (Recharts stacked `BarChart`), integra `<AnalyzerSessionBridge />` ante `401` y enlaza con `/live`, `/panorama`, `/360`, `/revision`, `/verificacion-categorias` y `/sitios`. |
 | `src/components/Coverage.jsx` | `components/DataCoverageCard.tsx` | Mismo estado diario de cobertura y controles admin (`audit`, `complete`, `cancel`), tipados y protegidos con `usePermissions().isAdmin`. |
-| `api.poll` + `localStorage` | `services/home.service.ts` + `hooks/useHome.ts` | Caché local TTL `6 h` (`wa.home.cache`), polling cada `45 s` sobre `/home` y cobertura cada `8 s` mientras haya importación/auditoría en curso. |
+| `api.poll` + `localStorage` | `services/home.service.ts` + `hooks/useHome.ts` | Caché local TTL `6 h` (`wa.home.cache`), polling cada `15 s` sobre `/home` y cobertura cada `8 s` mientras haya importación/auditoría en curso. |
 
 ---
 
@@ -61,9 +61,9 @@ src/features/home/
 
 ## 5. Flujos de Usuario y Uso de Widgets
 
-1. **Apertura instantánea en `/`:** Lee caché fresca `< 6 h` de `localStorage` mientras actualiza `/home` cada `45 s`.
-2. **Navegación operativa:** Tarjetas de sitios recientes saltan a `/360?site={site_id}`, alertas de hoy a `/live?tab=alertas`, historia acumulada a `/360?period=vida` y accesos rápidos a `/live`, `/panorama`, `/revision`, `/verificacion-categorias`, `/sitios` y `/zonas`.
-3. **Auditoría/Completado Admin:** `DataCoverageCard` solo expone botones de mutación cuando `isAdmin` es verdadero.
+1. **Apertura instantánea en `/`:** Lee caché fresca `< 6 h` de `localStorage` mientras actualiza `/home` cada `15 s`.
+2. **Navegación operativa:** Tarjetas de sitios recientes saltan a `/360?site={site_id}`, alertas de hoy a `/live?tab=alertas`, historia acumulada a `/360?period=vida`, proveniencia a `/sitios` y accesos rápidos a `/live`, `/panorama`, `/revision`, `/verificacion-categorias` y `/360`.
+3. **Auditoría/Completado Admin:** `DataCoverageCard` solo expone los botones `Verificar con la fuente`, `Completar historia` y `Cancelar` cuando `isAdmin` es verdadero.
 
 ---
 

@@ -1,5 +1,4 @@
-import { IconCheck, IconDatabaseSearch, IconRefresh } from "@tabler/icons-react";
-import { useNavigate } from "react-router";
+import { IconCheck, IconRefresh } from "@tabler/icons-react";
 import { Alert, Button } from "@/components/ui";
 import { getErrorMessage } from "@/services/analyzerHttp";
 import { fmtDate, fmtNum } from "@/utils/format";
@@ -82,7 +81,6 @@ export function DataCoverageCard({
   admin = false,
   compact = true,
 }: DataCoverageCardProps) {
-  const navigate = useNavigate();
   const coverageQuery = useRepoCoverage();
   const { audit, complete, cancel } = useCoverageActions();
 
@@ -171,17 +169,19 @@ export function DataCoverageCard({
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={busy || Boolean(cov.audit?.running)}
-            onClick={() => void handleAudit()}
-            leftIcon={<IconRefresh size={13} />}
-          >
-            {cov.audit?.running
-              ? `Verificando ${cov.audit.progress?.day ?? ""}…`
-              : "Verificar con la fuente"}
-          </Button>
+          {admin && (
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={busy || Boolean(cov.audit?.running)}
+              onClick={() => void handleAudit()}
+              leftIcon={<IconRefresh size={13} />}
+            >
+              {cov.audit?.running
+                ? `Verificando ${cov.audit.progress?.day ?? ""}…`
+                : "Verificar con la fuente"}
+            </Button>
+          )}
           {admin && !verdict.ok && !imp?.running && hasMissing && (
             <Button
               size="sm"
@@ -194,6 +194,12 @@ export function DataCoverageCard({
           )}
         </div>
       </div>
+
+      {(cov.source_error || imp?.error) && (
+        <Alert variant="warning">
+          {cov.source_error || imp?.error}
+        </Alert>
+      )}
 
       {imp?.running && (
         <div className="rounded-lg border border-border bg-background/60 p-2.5 text-xs">
@@ -228,16 +234,9 @@ export function DataCoverageCard({
           >
             <div className="flex items-center gap-2 min-w-0">
               <strong className="font-medium text-primary">{col.label}</strong>
-              <button
-                type="button"
-                onClick={() =>
-                  navigate(`/workspace?dataset=${encodeURIComponent(col.table)}`)
-                }
-                className="inline-flex items-center gap-1 text-[11px] text-brand-200 hover:underline"
-              >
-                <IconDatabaseSearch size={12} />
-                ver datos
-              </button>
+              <span className="rounded border border-border/60 bg-foreground px-1.5 py-0.5 font-mono text-[10px] text-secondary">
+                {col.table}
+              </span>
             </div>
 
             <div className="flex items-center gap-3">
@@ -283,7 +282,7 @@ export function DataCoverageCard({
           </div>
           {!compact && (
             <div className="flex justify-between text-[10px] text-secondary">
-              <span>{fmtDayShort(Date.parse(cov.days[0].day) / 1000)}</span>
+              <span>{fmtDayShort(Date.parse(`${cov.days[0].day}T12:00:00Z`) / 1000)}</span>
               <span>hoy</span>
             </div>
           )}

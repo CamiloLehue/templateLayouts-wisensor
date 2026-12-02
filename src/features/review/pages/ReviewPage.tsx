@@ -73,6 +73,7 @@ function isEditableEventTarget(target: EventTarget | null): boolean {
 export function ReviewPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const trackParam = searchParams.get("track")?.trim() || null;
+  const initialQueryParam = searchParams.get("q")?.trim() || "";
 
   const { canMutate, isReadOnly } = usePermissions();
   const sitesQuery = useSitesList();
@@ -85,11 +86,11 @@ export function ReviewPage() {
     sort: "recientes",
     unlabeled: true,
     min_points: 10,
-    search: "",
+    search: initialQueryParam,
     limit: 300,
   });
   const [minPointsInput, setMinPointsInput] = useState("10");
-  const [searchInput, setSearchInput] = useState("");
+  const [searchInput, setSearchInput] = useState(initialQueryParam);
 
   const [selectedState, setSelectedState] = useState<{
     key: string | null;

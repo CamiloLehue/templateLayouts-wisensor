@@ -115,6 +115,7 @@ export interface CoverageDayEntry {
 
 export interface CoverageResponse {
   retention_days?: number;
+  source_error?: string | null;
   collections: CoverageCollectionRow[];
   days?: CoverageDayEntry[];
   import?: {

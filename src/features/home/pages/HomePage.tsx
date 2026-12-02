@@ -63,9 +63,9 @@ const QUICK_ACTIONS: readonly QuickAction[] = [
     icon: <IconScale size={18} />,
   },
   {
-    title: "Generar un informe",
-    text: "PDF, Excel o CSV listos para enviar, con datos reales del período.",
-    to: "/informes",
+    title: "Centro 360 e informes",
+    text: "Diagnóstico completo por centro y dossier PDF del período.",
+    to: "/360",
     icon: <IconFileAnalytics size={18} />,
   },
 ];
@@ -505,9 +505,9 @@ export function HomePage() {
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={() => navigate("/repositorio")}
+                  onClick={() => navigate("/sitios")}
                 >
-                  Estado de la copia
+                  Ver centros y proveniencia
                 </Button>
               </div>
             </div>

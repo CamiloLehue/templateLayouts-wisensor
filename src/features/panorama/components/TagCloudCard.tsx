@@ -23,10 +23,6 @@ export function TagCloudCard({ items }: TagCloudCardProps) {
       navigate(`/360?site=${encodeURIComponent(String(item.ref))}`);
       return;
     }
-    if (item.type === "caso") {
-      navigate(`/revision?case=${encodeURIComponent(String(item.ref))}`);
-      return;
-    }
     navigate(`/revision?q=${encodeURIComponent(item.text)}`);
   };
 

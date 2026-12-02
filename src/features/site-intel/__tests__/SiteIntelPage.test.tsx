@@ -7,6 +7,15 @@ import SiteIntelPage from "../pages/SiteIntelPage";
 import type { Site360Response, Site360SiteItem } from "../types/siteIntel.types";
 
 const mockNavigate = vi.fn();
+const mockToast = vi.hoisted(() => ({
+  success: vi.fn(),
+  error: vi.fn(),
+  info: vi.fn(),
+}));
+
+vi.mock("@/libs/sonner", () => ({
+  useToast: () => mockToast,
+}));
 
 vi.mock("react-router", async () => {
   const actual = await vi.importActual<typeof import("react-router")>("react-router");
@@ -465,17 +474,40 @@ describe("SiteIntelPage (/360) integration", () => {
     expect(mockNavigate).toHaveBeenCalledWith("/revision?track=10-555");
   });
 
-  it("opens PDF batch report modal and displays period download link", async () => {
+  it("generates real /reports/site report in PdfBatchModal and triggers authenticated download", async () => {
+    const genSpy = vi
+      .spyOn(siteIntelService, "generateSiteReport")
+      .mockResolvedValue({
+        id: "rep-77",
+        title: "Informe ejecutivo · Centro Quellón",
+        files: { pdf: { name: "ejecutivo.pdf" } },
+      });
+    const dlSpy = vi
+      .spyOn(siteIntelService, "downloadReport")
+      .mockResolvedValue(undefined);
+
     renderSiteIntel("/360?site=10");
 
     await screen.findByText(/Pulso del mes/i);
     fireEvent.click(screen.getByRole("button", { name: /Informe PDF/i }));
 
     expect(await screen.findByText(/Exportar informe PDF/i)).toBeInTheDocument();
-    const link = screen.getByRole("link", { name: /Descargar PDF/i });
-    expect(link).toHaveAttribute(
-      "href",
-      expect.stringContaining("/api/site360/report/pdf?period=7d"),
-    );
+    fireEvent.click(screen.getByRole("button", { name: /Generar PDF/i }));
+
+    await waitFor(() => {
+      expect(genSpy).toHaveBeenCalledWith({
+        siteId: 10,
+        period: "7d",
+        kind: "ejecutivo",
+        since: undefined,
+        until: undefined,
+      });
+    });
+
+    const downloadBtn = await screen.findByRole("button", { name: /Descargar PDF/i });
+    fireEvent.click(downloadBtn);
+    await waitFor(() => {
+      expect(dlSpy).toHaveBeenCalledWith("rep-77", "pdf");
+    });
   });
 });

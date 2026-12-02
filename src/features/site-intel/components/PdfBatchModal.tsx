@@ -1,7 +1,10 @@
-import { useMemo, useState } from "react";
-import { Modal } from "@/components/ui";
+import { useState } from "react";
+import { IconDownload } from "@tabler/icons-react";
+import { Button, Modal } from "@/components/ui";
+import { useToast } from "@/libs/sonner";
+import { getErrorMessage } from "@/services/analyzerHttp";
 import { siteIntelService } from "../services/siteIntel.service";
-import type { Site360SiteItem } from "../types/siteIntel.types";
+import type { GeneratedReportRecord, Site360SiteItem } from "../types/siteIntel.types";
 
 interface PdfBatchModalProps {
   open: boolean;
@@ -13,7 +16,13 @@ interface PdfBatchModalProps {
   sites: Site360SiteItem[];
 }
 
-/** Light modal configuring PDF export for the current center or selected multi-site batch. */
+interface ReadyReport {
+  siteId: number;
+  siteName: string;
+  report: GeneratedReportRecord;
+}
+
+/** Light modal configuring PDF generation via `/reports/site` or `/reports/operational`. */
 export function PdfBatchModal({
   open,
   onClose,
@@ -23,7 +32,12 @@ export function PdfBatchModal({
   until,
   sites,
 }: PdfBatchModalProps) {
+  const toast = useToast();
   const [selectedIds, setSelectedIds] = useState<number[]>([currentSiteId]);
+  const [kind, setKind] = useState<"ejecutivo" | "operativo">("ejecutivo");
+  const [generating, setGenerating] = useState(false);
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
+  const [readyReports, setReadyReports] = useState<ReadyReport[]>([]);
 
   const toggleSite = (id: number) => {
     setSelectedIds((prev) =>
@@ -31,16 +45,49 @@ export function PdfBatchModal({
     );
   };
 
-  const downloadHref = useMemo(
-    () =>
-      siteIntelService.buildBatchPdfUrl({
-        period,
-        siteIds: selectedIds.length ? selectedIds : [currentSiteId],
-        since,
-        until,
-      }),
-    [currentSiteId, period, selectedIds, since, until],
-  );
+  const handleGenerate = async () => {
+    const targets = selectedIds.length ? selectedIds : [currentSiteId];
+    setGenerating(true);
+    try {
+      const results: ReadyReport[] = [];
+      for (const sid of targets) {
+        const report = await siteIntelService.generateSiteReport({
+          siteId: sid,
+          period,
+          kind,
+          since,
+          until,
+        });
+        const matched = sites.find((s) => s.id === sid);
+        results.push({
+          siteId: sid,
+          siteName: matched?.name ?? `Centro ${sid}`,
+          report,
+        });
+      }
+      setReadyReports(results);
+      toast.success(
+        results.length === 1
+          ? "Informe PDF listo para descargar"
+          : `${results.length} informes PDF generados`,
+      );
+    } catch (error) {
+      toast.error(getErrorMessage(error, "No se pudo generar el informe PDF."));
+    } finally {
+      setGenerating(false);
+    }
+  };
+
+  const handleDownload = async (reportId: string) => {
+    setDownloadingId(reportId);
+    try {
+      await siteIntelService.downloadReport(reportId, "pdf");
+    } catch (error) {
+      toast.error(getErrorMessage(error, "No se pudo descargar el PDF."));
+    } finally {
+      setDownloadingId(null);
+    }
+  };
 
   return (
     <Modal
@@ -48,21 +95,44 @@ export function PdfBatchModal({
       onClose={onClose}
       size="md"
       title="Exportar informe PDF"
-      subtitle="Genera un dossier PDF con KPIs, mapas, cobertura y comparativas del período activo."
+      subtitle="Genera informes ejecutivos o operativos en PDF usando el servicio oficial de reportes."
     >
       <div className="flex flex-col gap-3">
+        <div className="flex items-center gap-2 text-xs">
+          <span className="text-secondary">Tipo:</span>
+          {(
+            [
+              { id: "ejecutivo", label: "Ejecutivo 360" },
+              { id: "operativo", label: "Operativo detalle" },
+            ] as const
+          ).map((opt) => (
+            <button
+              key={opt.id}
+              type="button"
+              onClick={() => setKind(opt.id)}
+              className={`rounded-md px-2.5 py-1 text-xs font-medium transition ${
+                kind === opt.id
+                  ? "bg-contrast text-contrast-100"
+                  : "border border-border bg-background text-secondary hover:text-primary"
+              }`}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+
         <div className="flex items-center justify-between text-xs text-secondary">
           <span>Centros incluidos ({selectedIds.length})</span>
           <button
             type="button"
-            className="text-accent hover:underline"
+            className="text-sky-400 hover:underline"
             onClick={() => setSelectedIds(sites.map((s) => s.id))}
           >
             Seleccionar todos
           </button>
         </div>
 
-        <div className="max-h-56 space-y-1.5 overflow-y-auto rounded-lg border border-border bg-background/60 p-2">
+        <div className="max-h-52 space-y-1.5 overflow-y-auto rounded-lg border border-border bg-background/60 p-2">
           {sites.map((site) => {
             const checked = selectedIds.includes(site.id);
             return (
@@ -84,23 +154,44 @@ export function PdfBatchModal({
           })}
         </div>
 
+        {readyReports.length > 0 && (
+          <div className="space-y-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-2.5">
+            {readyReports.map(({ siteId: sid, siteName, report }) => (
+              <div
+                key={report.id}
+                className="flex items-center justify-between gap-2 text-xs"
+              >
+                <span className="truncate font-medium text-primary">
+                  {report.title || siteName} ({sid})
+                </span>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="solid"
+                  isLoading={downloadingId === report.id}
+                  onClick={() => void handleDownload(report.id)}
+                  leftIcon={<IconDownload size={13} />}
+                >
+                  Descargar PDF
+                </Button>
+              </div>
+            ))}
+          </div>
+        )}
+
         <div className="flex items-center justify-end gap-2 pt-2">
-          <button
+          <Button type="button" size="sm" variant="outline" onClick={onClose}>
+            Cerrar
+          </Button>
+          <Button
             type="button"
-            onClick={onClose}
-            className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-secondary hover:text-primary"
+            size="sm"
+            variant="solid"
+            isLoading={generating}
+            onClick={() => void handleGenerate()}
           >
-            Cancelar
-          </button>
-          <a
-            href={downloadHref}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={onClose}
-            className="rounded-lg bg-accent px-4 py-1.5 text-xs font-semibold text-white transition hover:opacity-90"
-          >
-            Descargar PDF
-          </a>
+            Generar PDF
+          </Button>
         </div>
       </div>
     </Modal>

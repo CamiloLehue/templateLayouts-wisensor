@@ -63,8 +63,9 @@ src/features/site-intel/
 |---|---|---|---|---|
 | `GET` | `/site360` | `siteIntelService.listSites` / `useSite360Sites` | — | `Site360SiteItem[]` |
 | `GET` | `/site360/{site_id}` | `siteIntelService.getOverview` / `useSite360Overview` | `period`, `lite?`, `map?`, `since?`, `until?` | `Site360Response` |
-| `GET` | `/site360/compare/sensors` | `siteIntelService.compareSensors` / `useSensorComparison` | `sites`, `period` | `Site360Comparison` |
-| `GET` | `/site360/report/pdf` | `siteIntelService.buildBatchPdfUrl` | `period`, `max_sites`, `sites`, `since?`, `until?` | PDF stream |
+| `GET` | `/site360/compare/sensors` | `siteIntelService.compareSensors` / `useSensorComparison` | `ids`, `period`, `since?`, `until?` | `Site360Comparison` |
+| `POST` | `/reports/site` · `/reports/operational` | `siteIntelService.generateSiteReport` | `{ site_id, period, since?, until?, formats? }` | `GeneratedReportRecord` |
+| `GET` | `/reports/{id}/download/{fmt}` | `siteIntelService.downloadReport` | `fmt` (`pdf\|xlsx\|csv`) | PDF blob (`downloadBlob`) |
 
 ---
 

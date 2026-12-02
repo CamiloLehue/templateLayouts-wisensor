@@ -6,6 +6,7 @@ import {
   GeoJsonExtrusionLayer,
   HeatmapLayer,
   TrackPath3DLayer,
+  resolveMapInstance,
   type GeoJsonZoneInput,
   type HeatmapPointInput,
   type TrackPathItem,
@@ -104,10 +105,17 @@ export function Site360Map3D({
     return { latitude: -42.5, longitude: -73.7 };
   }, [mapData]);
 
+  const handleSwitchMode = (nextMode: "historico" | "vivo") => {
+    if (nextMode === "vivo") {
+      setMapRef(null);
+    }
+    onModeChange(nextMode);
+  };
+
   useEffect(() => {
     if (mode !== "historico" || !mapRef || !mapData) return;
-    const raw = mapRef.getMap();
-    if (!raw?.isStyleLoaded()) return;
+    const raw = resolveMapInstance(mapRef);
+    if (!raw) return;
 
     const coords: Array<[number, number]> = [];
     for (const tr of mapData.tracks) {
@@ -129,15 +137,27 @@ export function Site360Map3D({
       if (lat > maxLat) maxLat = lat;
     }
 
-    if (maxLon - minLon > 0.0005 || maxLat - minLat > 0.0005) {
-      mapRef.fitBounds(
-        [
-          [minLon, minLat],
-          [maxLon, maxLat],
-        ],
-        { padding: 48, duration: 500, maxZoom: 16 },
-      );
+    const applyBounds = () => {
+      if (maxLon - minLon > 0.0005 || maxLat - minLat > 0.0005) {
+        mapRef.fitBounds(
+          [
+            [minLon, minLat],
+            [maxLon, maxLat],
+          ],
+          { padding: 48, duration: 500, maxZoom: 16 },
+        );
+      }
+    };
+
+    if (raw.isStyleLoaded()) {
+      applyBounds();
+      return;
     }
+
+    raw.once("style.load", applyBounds);
+    return () => {
+      raw.off("style.load", applyBounds);
+    };
   }, [mapRef, mapData, mode]);
 
   return (
@@ -161,10 +181,10 @@ export function Site360Map3D({
           <div className="inline-flex rounded-lg border border-border bg-background p-0.5">
             <button
               type="button"
-              onClick={() => onModeChange("historico")}
+              onClick={() => handleSwitchMode("historico")}
               className={`rounded-md px-3 py-1 text-xs font-medium transition ${
                 mode === "historico"
-                  ? "bg-accent text-white"
+                  ? "bg-contrast text-contrast-100"
                   : "text-secondary hover:text-primary"
               }`}
             >
@@ -172,10 +192,10 @@ export function Site360Map3D({
             </button>
             <button
               type="button"
-              onClick={() => onModeChange("vivo")}
+              onClick={() => handleSwitchMode("vivo")}
               className={`rounded-md px-3 py-1 text-xs font-medium transition ${
                 mode === "vivo"
-                  ? "bg-accent text-white"
+                  ? "bg-contrast text-contrast-100"
                   : "text-secondary hover:text-primary"
               }`}
             >
@@ -203,7 +223,7 @@ export function Site360Map3D({
                 onClick={item.toggle}
                 className={`rounded-full border px-2.5 py-0.5 font-medium transition ${
                   item.active
-                    ? "border-accent/60 bg-accent/15 text-primary"
+                    ? "border-sky-500/60 bg-sky-500/15 text-primary"
                     : "border-border bg-background text-secondary"
                 }`}
               >

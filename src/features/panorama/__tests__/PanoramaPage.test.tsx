@@ -129,7 +129,15 @@ const fullPanorama: PanoramaResponse = {
     reliable: 1020,
     fp_filtered: 95,
   },
-  video: { clips: 34, verified: 21, frames: 480 },
+  video: {
+    total: 34,
+    ok: 29,
+    pending: 2,
+    errors: 1,
+    tracks_verified: 21,
+    confirmed: 15,
+    frames: 480,
+  },
   cloud: [
     { text: "Centro Quellón", weight: 600, type: "centro", ref: 10 },
     { text: "Radar Muelle", weight: 210, type: "radar", ref: "Radar Muelle" },
@@ -232,6 +240,8 @@ describe("PanoramaPage integration", () => {
     expect(screen.getByText(/Cuándo ocurren — día vs hora/i)).toBeInTheDocument();
     expect(screen.getByText(/Alertas por comportamiento/i)).toBeInTheDocument();
     expect(screen.getAllByText(/Persona nocturna/i).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText(/29 analiz\./i)).toBeInTheDocument();
+    expect(screen.getByText(/15 confirmados · 480 frames/i)).toBeInTheDocument();
     expect(screen.getByText("Radar Muelle")).toBeInTheDocument();
   });
 

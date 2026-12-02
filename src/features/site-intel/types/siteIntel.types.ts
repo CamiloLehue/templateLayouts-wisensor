@@ -348,10 +348,18 @@ export interface Site360QueryArgs {
   until?: number;
 }
 
-export interface BatchPdfParams {
+export interface GeneratedReportRecord {
+  id: string;
+  title?: string;
+  kind?: "ejecutivo" | "operativo" | string;
+  status?: string;
+  files?: Record<string, { name?: string; size?: number }>;
+}
+
+export interface GenerateSiteReportInput {
+  siteId: number;
   period: string;
-  siteIds?: number[];
-  maxSites?: number;
   since?: number;
   until?: number;
+  kind?: "ejecutivo" | "operativo";
 }
