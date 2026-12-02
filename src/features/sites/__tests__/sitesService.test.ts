@@ -317,7 +317,7 @@ describe("useSites hooks", () => {
     expect(queryClient.getQueryData(NVRS_QUERY_KEY)).toEqual([]);
   });
 
-  it("mutations invalidate SITES_QUERY_KEY and siteDetailKey(siteId) and await invalidation", async () => {
+  it("mutations invalidate SITES_QUERY_KEY, siteDetailKey(siteId), and siteProvenanceKey(siteId) and await invalidation", async () => {
     let resolveSecond!: () => void;
     const pendingInvalidate = new Promise<void>((resolve) => {
       resolveSecond = resolve;
@@ -328,7 +328,10 @@ describe("useSites hooks", () => {
       .mockResolvedValueOnce(undefined)
       .mockResolvedValueOnce(undefined)
       .mockResolvedValueOnce(undefined)
+      .mockResolvedValueOnce(undefined)
+      .mockResolvedValueOnce(undefined)
       .mockReturnValueOnce(pendingInvalidate)
+      .mockResolvedValueOnce(undefined)
       .mockResolvedValueOnce(undefined);
 
     vi.spyOn(sitesService, "update").mockResolvedValueOnce(sampleDetail);
@@ -357,6 +360,9 @@ describe("useSites hooks", () => {
     expect(invalidateSpy).toHaveBeenCalledWith({
       queryKey: siteDetailKey(20),
     });
+    expect(invalidateSpy).toHaveBeenCalledWith({
+      queryKey: siteProvenanceKey(20),
+    });
 
     let settled = false;
     let estimatePromise!: Promise<SitePin[]>;
@@ -368,7 +374,7 @@ describe("useSites hooks", () => {
     });
 
     await waitFor(() => {
-      expect(invalidateSpy).toHaveBeenCalledTimes(6);
+      expect(invalidateSpy).toHaveBeenCalledTimes(9);
     });
     expect(settled).toBe(false);
 

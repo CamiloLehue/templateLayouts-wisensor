@@ -652,4 +652,54 @@ describe("ZonesPage & ZoneMap3D integration", () => {
       expect(removeSpy).toHaveBeenCalledWith("z-1");
     });
   });
+
+  it("clamps negative radius_m and buffer_m to 0 when submitting ZoneEditorCard", async () => {
+    vi.spyOn(zonesService, "list").mockResolvedValue([
+      zoneCircle,
+      zoneCorridor,
+    ]);
+    const updateSpy = vi
+      .spyOn(zonesService, "update")
+      .mockResolvedValueOnce({
+        ...zoneCircle,
+        properties: { ...zoneCircle.properties, radius_m: 0 },
+      })
+      .mockResolvedValueOnce({
+        ...zoneCorridor,
+        properties: { ...zoneCorridor.properties, buffer_m: 0 },
+      });
+
+    renderZonesPage(queryClient);
+    await screen.findByText("Fondeo Sur");
+
+    // Select circle zone and submit negative radius_m
+    fireEvent.click(screen.getByRole("button", { name: /^Fondeo Sur/i }));
+    const radiusInput = await screen.findByLabelText(/radio \(m\)/i);
+    fireEvent.change(radiusInput, { target: { value: "-150" } });
+    fireEvent.click(screen.getByRole("button", { name: /guardar cambios/i }));
+
+    await waitFor(() => {
+      expect(updateSpy).toHaveBeenNthCalledWith(1, "z-2", {
+        name: "Fondeo Sur",
+        color: "#10b981",
+        geometry: zoneCircle.geometry,
+        properties: { radius_m: 0, categoria: "FONDEO" },
+      });
+    });
+
+    // Select corridor zone and submit negative buffer_m
+    fireEvent.click(screen.getByRole("button", { name: /^Canal Principal/i }));
+    const bufferInput = await screen.findByLabelText(/ancho \(m\)/i);
+    fireEvent.change(bufferInput, { target: { value: "-45" } });
+    fireEvent.click(screen.getByRole("button", { name: /guardar cambios/i }));
+
+    await waitFor(() => {
+      expect(updateSpy).toHaveBeenNthCalledWith(2, "z-3", {
+        name: "Canal Principal",
+        color: "#f59e0b",
+        geometry: zoneCorridor.geometry,
+        properties: { buffer_m: 0 },
+      });
+    });
+  });
 });

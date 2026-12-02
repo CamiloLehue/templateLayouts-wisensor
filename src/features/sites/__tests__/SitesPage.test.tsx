@@ -666,4 +666,39 @@ describe("SitesPage integration", () => {
     expect(channelInputAfter.value).toBe("12");
     expect(document.activeElement).toBe(channelInput);
   });
+
+  it("keeps SiteInlineName open with preserved draft and shows error toast when rename rejects", async () => {
+    vi.spyOn(sitesService, "list").mockResolvedValue([siteAlpha]);
+    vi.spyOn(sitesService, "listNvrs").mockResolvedValue(sampleNvrs);
+    const renameSpy = vi
+      .spyOn(sitesService, "rename")
+      .mockRejectedValueOnce(new Error("Fallo de red al renombrar"));
+
+    renderSitesPage(queryClient);
+
+    expect(await screen.findByText("Centro Alpha")).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /Renombrar Centro Alpha/i }),
+    );
+
+    const inlineInput = screen.getByDisplayValue("Centro Alpha");
+    fireEvent.change(inlineInput, {
+      target: { value: "Centro Alpha Borrador" },
+    });
+    fireEvent.keyDown(inlineInput, { key: "Enter" });
+
+    await waitFor(() => {
+      expect(renameSpy).toHaveBeenCalledWith(101, "Centro Alpha Borrador");
+    });
+    await waitFor(() => {
+      expect(mockToast.error).toHaveBeenCalledWith("Fallo de red al renombrar");
+    });
+
+    const inputAfterError = screen.getByLabelText(
+      "Nuevo nombre para Centro Alpha",
+    ) as HTMLInputElement;
+    expect(inputAfterError).toBeInTheDocument();
+    expect(inputAfterError.value).toBe("Centro Alpha Borrador");
+  });
 });

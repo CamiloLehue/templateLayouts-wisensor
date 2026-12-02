@@ -56,6 +56,7 @@ export function SitesPage() {
       toast.error(
         extractErrorMessage(err, "No se pudo renombrar el centro."),
       );
+      throw err;
     }
   };
 

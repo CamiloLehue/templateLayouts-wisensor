@@ -34,6 +34,7 @@ function invalidateSiteQueries(
   return Promise.all([
     queryClient.invalidateQueries({ queryKey: SITES_QUERY_KEY }),
     queryClient.invalidateQueries({ queryKey: siteDetailKey(siteId) }),
+    queryClient.invalidateQueries({ queryKey: siteProvenanceKey(siteId) }),
   ]);
 }
 

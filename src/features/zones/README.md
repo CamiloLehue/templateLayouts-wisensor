@@ -96,11 +96,14 @@ Ejecución aislada: `bunx vitest run src/features/zones`
 - `zoneGeometry.test.ts` (18 tests):
   - Coincidencia multi-término case-insensitive (`zoneMatches`) incluyendo propiedades indefinidas.
   - Ajuste de luminancia (`visibleZoneColor`), aproximación geodésica (`circleToPolygon`), buffer de corredores (`corridorToPolygon`), extrusión (`zoneToExtrusionInput`) y cálculo de límites (`computeZonesBounds`).
-- `zonesService.test.ts` (12 tests):
-  - Codificación de IDs en URL (`encodeURIComponent`), subida `FormData`, descarga `zonas.geojson` con `URL.createObjectURL`/`revokeObjectURL` y revalidación de `ZONES_QUERY_KEY`.
-- `ZonesPage.test.tsx` (6 tests):
+- `zonesService.test.ts` (13 tests):
+  - Codificación de IDs en URL (`encodeURIComponent`), subida `FormData`, descarga `zonas.geojson` con `URL.createObjectURL`/`revokeObjectURL` y espera explícita de `invalidateQueries` sobre `ZONES_QUERY_KEY` antes de resolver `mutateAsync`.
+- `ZonesPage.test.tsx` (9 tests):
   - Listado, filtrado multi-término y eliminación masiva de zonas filtradas tras confirmación (`window.confirm`), verificando también que `"Desde dataset / tabla"` permanezca deshabilitado con su `title` de Fase 7.
   - Creación de zona tipo `circle` (1 punto) y tipo `polygon` (habilitado desde 3 puntos con cierre automático de anillo) invocando `zonesService.create`.
   - Bloqueo completo de controles mutantes cuando `usePermissions()` retorna `{ isReadOnly: true, canMutate: false }`.
   - Validación de JSON inválido en `ZoneImportModal` (muestra `Alert` sin cerrar modal ni llamar `importJson`) y flujo exitoso con JSON válido.
   - Toggle 3D/2D en `ZoneMap3D`, selección por clic mediante `queryRenderedFeatures`, ejecución de `fitBounds` y actualización de atributos desde `ZoneEditorCard`.
+  - `fitBounds` automático único cuando el listado inicial vacío recibe zonas, sin reencuadrar ante ediciones posteriores de propiedades.
+  - Botones hermanos de selección y eliminación en la lista de zonas sin elementos interactivos anidados.
+  - Acotación a `>= 0` (`0`) de valores negativos de `radius_m` y `buffer_m` al enviar `ZoneEditorCard`.

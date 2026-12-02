@@ -49,8 +49,12 @@ export function SiteInlineName({
       setEditing(false);
       return;
     }
-    await onRename(siteId, trimmed);
-    setEditing(false);
+    try {
+      await onRename(siteId, trimmed);
+      setEditing(false);
+    } catch {
+      /* toast already handled by parent; preserve draft and keep editing mode open */
+    }
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {

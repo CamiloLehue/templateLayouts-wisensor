@@ -2,6 +2,11 @@ import { useId, useMemo, useState, type FormEvent } from "react";
 import { Button, Input, Label } from "@/components/ui";
 import type { Zone, ZoneUpdateInput } from "../types/zone.types";
 
+function parseNonNegativeMeters(raw: string): number {
+  const parsed = Number(raw);
+  return Number.isFinite(parsed) ? Math.max(0, parsed) : 0;
+}
+
 /** Props for `ZoneEditorCard`. */
 export interface ZoneEditorCardProps {
   zone: Zone;
@@ -78,10 +83,10 @@ export function ZoneEditorCard({
     const nextProperties = {
       ...(zone.properties ?? {}),
       ...(zone.kind === "circle"
-        ? { radius_m: Number.isFinite(Number(radiusM)) ? Number(radiusM) : 0 }
+        ? { radius_m: parseNonNegativeMeters(radiusM) }
         : {}),
       ...(zone.kind === "corridor"
-        ? { buffer_m: Number.isFinite(Number(bufferM)) ? Number(bufferM) : 0 }
+        ? { buffer_m: parseNonNegativeMeters(bufferM) }
         : {}),
     };
 

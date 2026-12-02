@@ -24,7 +24,7 @@ Sus responsabilidades concretas son:
 | `src/pages/Sites.jsx` (`Sites`) | `pages/SitesPage.tsx` | Migra el split maestro-detalle, filtrado, ordenamiento `tracks_24h`, navegación `useNavigate` a `/360?site=` y manejo de permisos. |
 | `src/pages/Sites.jsx` (`SiteEditor`) | `components/SiteEditor.tsx` + `components/SiteMap3D.tsx` | Separa el formulario tipado del mapa Mapbox 2D/3D con extrusión diferenciada activa/inactiva, capa `circle` de pines y `fitBounds`. |
 | `src/components/SiteMeta.jsx` (`SiteName`, `ProvenanceButton`, `Provenance`) | `components/SiteInlineName.tsx` + `components/SiteProvenanceModal.tsx` | Reemplaza controles nativos por `Modal`, `Input`, `Button`, `Alert` y `DataTableWidget`. |
-| `api.get/put/post("/sites*", "/nvrs")` | `services/sites.service.ts` + `hooks/useSites.ts` | Encapsula `/sites*` y `/nvrs` (con fallback `[]`) sobre `analyzerHttp` + TanStack Query con invalidación combinada de `SITES_QUERY_KEY` y `siteDetailKey(siteId)`. |
+| `api.get/put/post("/sites*", "/nvrs")` | `services/sites.service.ts` + `hooks/useSites.ts` | Encapsula `/sites*` y `/nvrs` (con fallback `[]`) sobre `analyzerHttp` + TanStack Query con invalidación combinada de `SITES_QUERY_KEY`, `siteDetailKey(siteId)` y `siteProvenanceKey(siteId)`. |
 
 ---
 
@@ -94,9 +94,11 @@ Ejecución aislada: `bunx vitest run src/features/sites`
 
 - `sitesService.test.ts` (10 tests):
   - Keys canónicas (`SITES_QUERY_KEY`, `siteDetailKey`, `siteProvenanceKey`, `NVRS_QUERY_KEY`).
-  - Ordenamiento descendente por `tracks_24h ?? 0`, propagación de `AbortSignal`, endpoints CRUD, `estimateRadar`, `getProvenance`, fallback silencioso `[]` ante fallo en `/nvrs`, flags `enabled` de `useSiteDetail`/`useSiteProvenance` e invalidación esperada (`await invalidateQueries`) en mutaciones.
-- `SitesPage.test.tsx` (4 tests de integración):
+  - Ordenamiento descendente por `tracks_24h ?? 0`, propagación de `AbortSignal`, endpoints CRUD, `estimateRadar`, `getProvenance`, fallback silencioso `[]` ante fallo en `/nvrs`, flags `enabled` de `useSiteDetail`/`useSiteProvenance` e invalidación esperada (`SITES_QUERY_KEY`, `siteDetailKey(siteId)`, `siteProvenanceKey(siteId)` con `await invalidateQueries`) en mutaciones.
+- `SitesPage.test.tsx` (6 tests de integración):
   - Listado, filtrado por empresa, ausencia de botones anidados, navegación a `/360?site=202` y edición inline con `Escape`/`Enter`.
   - Carga de `SiteEditor`, `fitBounds` automático, extrusión 3D diferenciada (`#ef4444` 120 m / `#3b82f6` 120 m / `#64748b` 40 m), capa de pines (`#fbbf24`, radio `7`), toggle `Modo 3D` ↔ `Modo 2D`, clic en zona del mapa, adición de canal y guardado `PUT /sites/:id`.
   - Estimación de radar (`POST /sites/:id/estimate-radar`) con notificación toast y apertura de `SiteProvenanceModal` mostrando `FUENTE`, `RÉPLICA LOCAL`, `VISTA` y tabla de sensores.
   - Modo `isReadOnly` (`canMutate: false`): oculta botón de renombrado inline, deshabilita botones/controles de escritura e ignora clics de mutación en el mapa.
+  - Preservación de nodo DOM y foco al editar el número de un canal en `SiteEditor`.
+  - Persistencia del `<input>` inline de `SiteInlineName` con el borrador intacto y toast de error cuando `sitesService.rename` rechaza.
