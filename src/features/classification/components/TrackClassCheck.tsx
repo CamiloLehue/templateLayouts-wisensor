@@ -58,7 +58,10 @@ export function TrackClassCheck({ trackKey }: TrackClassCheckProps) {
   };
 
   return (
-    <section className="flex flex-col gap-3 rounded-xl border border-border bg-foreground p-4 shadow-xs">
+    <section
+      aria-label={`Firma de señal y verificación de clase de ${trackKey}`}
+      className="flex flex-col gap-3 rounded-xl border border-border bg-foreground p-4 shadow-xs"
+    >
       <div className="flex flex-wrap items-center gap-2">
         <h3 className="text-sm font-semibold text-primary">
           Firma de señal y verificación de clase

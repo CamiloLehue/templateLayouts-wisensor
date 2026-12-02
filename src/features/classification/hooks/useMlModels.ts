@@ -58,6 +58,7 @@ export function useTrainMlModel() {
         queryClient.invalidateQueries({ queryKey: ML_MODELS_QUERY_KEY }),
         queryClient.invalidateQueries({ queryKey: ML_RELIABILITY_QUERY_KEY }),
         queryClient.invalidateQueries({ queryKey: LABELS_SUMMARY_QUERY_KEY }),
+        queryClient.invalidateQueries({ queryKey: ["ml", "model"] }),
       ]),
   });
 }

@@ -39,6 +39,7 @@ src/features/classification/
 │   ├── useClassCheck.ts             # useClassCheckModels, useClassCheckOverview (con prefetch de otros pares), useTrackAssessment
 │   └── useMlModels.ts               # Queries y mutaciones TanStack Query con retorno de invalidateQueries en onSuccess
 ├── components/
+│   ├── ClassificationKpiCard.tsx    # Tarjeta KPI con soporte visible de subtítulo contextual
 │   ├── PairPicker.tsx               # Selector segmentado de pares (con opción "Auto" en TrackClassCheck)
 │   ├── ClassVerdict.tsx             # Veredicto, gauge de 2 o 3 clases, contribuciones LLR (7 en compact / 13 normal) y contexto de recurrencia
 │   ├── TrackSignals.tsx             # Gráficos apilados Recharts ComposedChart sincronizados (syncId="cc-signals")
@@ -95,13 +96,14 @@ Todos los endpoints se consumen mediante `analyzerHttp` bajo `/api/*` hacia el b
 
 Ejecución aislada: `bunx vitest run src/features/classification`
 
-- `classificationServices.test.ts` (8 tests):
+- `classificationServices.test.ts` (9 tests):
   - Constantes exactas de paleta (`CLASS_PALETTE`), `GROUP_COLORS`, `CLASS_LABEL`, `CLASS_PLURAL`, `CLASS_PAIRS`, `SUSPECT_TEXT` y fallback de `classesOf`.
   - Endpoints `classCheckService` (`/classcheck/models`, `/classcheck/overview`, `prefetchOverview` silencioso ante errores).
-  - Caché TTL de `110_000 ms`, expiración, invalidación automática en error/abort y desalojo LRU/FIFO al superar `200` entradas en `getTrackAssessment`.
+  - Caché TTL de `110_000 ms`, expiración, aislamiento por `AbortSignal`, invalidación segura en error y desalojo FIFO al superar `200` entradas en `getTrackAssessment`.
   - Endpoints `/labels` y `/ml/*` de `mlModelService` y retorno de invalidación (`ML_MODELS_QUERY_KEY`, `ML_RELIABILITY_QUERY_KEY`, `LABELS_SUMMARY_QUERY_KEY`) en `useTrainMlModel`, `useActivateMlModel` y `useRemoveMlModel`.
-- `ClassCheckAndModelPages.test.tsx` (4 tests):
-  - `ClassCheckPage`: lectura de query params, KPIs, matriz de consistencia, gráficos Recharts (`BarChart`, `ComposedChart`, `AreaChart`), prefetch en hover, inspector inferior con 13 contribuciones máx., navegación a `/revision?track=TRK-99`, cambio de ventana y persistencia en `localStorage`.
+- `ClassCheckAndModelPages.test.tsx` (5 tests):
+  - `ClassCheckPage`: lectura de query params, KPIs con subtítulos visibles (`ClassificationKpiCard`), matriz de consistencia, gráficos Recharts (`BarChart`, `ComposedChart`, `AreaChart`), prefetch en hover, inspector inferior con 13 contribuciones máx., navegación a `/revision?track=TRK-99`, cambio de ventana conservando inspector y persistencia en `localStorage`.
+  - `ClassCheckPage` modo `"todas"`: KPIs macro, las tres clases fuera de perfil y tabs de sospechosos.
   - `TrackClassCheck`: llamada inicial en modo `"auto"` con `AbortSignal`, modo `compact` limitado a 7 filas, contexto de recurrencia, gráficos sincronizados `syncId="cc-signals"` y persistencia de `wa.cc.trackpair`.
   - `ModelPage` (`canMutate: true`): carga automática de `ModelDetailPanel` para el modelo activo, entrenamiento, reclasificación por horas, activación, selección de fila y eliminación confirmada.
   - `ModelPage` (`canMutate: false`): insignia `"Solo lectura"` y bloqueo efectivo de botones e intentos de mutación.

@@ -1,9 +1,5 @@
 import { Alert } from "@/components/ui";
-import {
-  DataTableWidget,
-  StatCardWidget,
-  type TableColumn,
-} from "@/components/widgets";
+import { DataTableWidget, type TableColumn } from "@/components/widgets";
 import { getErrorMessage } from "@/services/analyzerHttp";
 import { fmtDate, fmtNum } from "@/utils/format";
 import { useMlModelDetail } from "../hooks/useMlModels";
@@ -12,6 +8,7 @@ import type {
   MlPerClassMetric,
   MlThresholdPoint,
 } from "../types/classification.types";
+import { ClassificationKpiCard } from "./ClassificationKpiCard";
 
 /** Item rendered inside `HorizontalBars`. */
 export interface HorizontalBarItem {
@@ -258,12 +255,15 @@ export function ModelDetailPanel({ modelId }: ModelDetailPanelProps) {
     }));
 
   return (
-    <section className="flex flex-col gap-4 rounded-xl border border-border bg-foreground p-4 shadow-xs">
+    <section
+      aria-label={`Detalle del modelo ${model.id}`}
+      className="flex flex-col gap-4 rounded-xl border border-border bg-foreground p-4 shadow-xs"
+    >
       <div className="flex flex-wrap items-center gap-2">
         <h3 className="text-base font-semibold text-primary">
           Modelo {model.id} · {fmtDate(model.created_at)}
         </h3>
-        {model.active && (
+        {Boolean(model.active) && (
           <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-semibold text-emerald-400">
             activo
           </span>
@@ -271,27 +271,27 @@ export function ModelDetailPanel({ modelId }: ModelDetailPanelProps) {
       </div>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-        <StatCardWidget
+        <ClassificationKpiCard
           label="Exactitud (validación cruzada)"
           value={fmtMlPct(metrics.accuracy)}
         />
-        <StatCardWidget
+        <ClassificationKpiCard
           label="F1 macro"
           value={fmtMlPct(metrics.macro_f1)}
         />
-        <StatCardWidget
+        <ClassificationKpiCard
           label={`Umbral confiable (${hi?.reached ? "meta alcanzada" : "meta no alcanzada"})`}
           value={hi?.threshold != null ? hi.threshold.toFixed(3) : "—"}
         />
-        <StatCardWidget
+        <ClassificationKpiCard
           label="Exactitud sobre el umbral"
           value={fmtMlPct(hi?.accuracy)}
         />
-        <StatCardWidget
+        <ClassificationKpiCard
           label="Cobertura sobre el umbral"
           value={fmtMlPct(hi?.coverage)}
         />
-        <StatCardWidget
+        <ClassificationKpiCard
           label="Exactitud de la clase del radar"
           value={fmtMlPct(metrics.source_accuracy_on_labels)}
         />

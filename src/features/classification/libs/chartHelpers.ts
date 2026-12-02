@@ -34,7 +34,10 @@ export function buildAgeSeriesPoints(
 
   const trackAges = trackSeries?.age ?? [];
   const hasTrack = trackAges.length > 0;
-  const ageCutoff = hasTrack ? Math.max(Math.max(...trackAges) + 10, 15) : Infinity;
+  const maxTrackAge = hasTrack
+    ? trackAges.reduce((max, val) => (val > max ? val : max), -Infinity)
+    : 0;
+  const ageCutoff = hasTrack ? Math.max(maxTrackAge + 10, 15) : Infinity;
 
   if (trackSeries?.age?.length && Array.isArray(trackSeries[metricKey])) {
     const values = trackSeries[metricKey];

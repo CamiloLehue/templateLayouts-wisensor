@@ -139,7 +139,9 @@ export function ScoreHistogramChart({
   consistency,
 }: ScoreHistogramChartProps) {
   const isTwoClass = classes.length === 2;
-  const hist = isTwoClass ? consistency.p_hist : consistency.own_hist;
+  const hist = isTwoClass
+    ? (consistency.p_hist ?? consistency.own_hist)
+    : consistency.own_hist;
   const loIdx = isTwoClass ? 6 : 0;
   const hiIdx = isTwoClass
     ? 13
@@ -170,7 +172,20 @@ export function ScoreHistogramChart({
           ? `Si la clasificación fuera perfecta, las ${classPlural(classes[1])} quedarían a la izquierda y las ${classPlural(classes[0])} a la derecha. La franja gris (30–70%) es zona ambigua.`
           : `Probabilidad que el perfil asigna a la clase que informó la fuente. Lo ideal es que todo quede a la derecha; la franja gris (< ${fmtNum(consistency.threshold * 100, 0)}%) no confirma la etiqueta.`}
       </p>
-      <div className="mt-3 h-[250px] w-full">
+      <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-secondary">
+        {classes.map((cls) => (
+          <span key={cls} className="inline-flex items-center gap-1.5">
+            <span
+              className="inline-block h-2.5 w-2.5 rounded-xs"
+              style={{ backgroundColor: classColor(cls) }}
+            />
+            <span>
+              Etiquetadas {classLowerLabel(cls)} ({fmtNum(counts[cls])})
+            </span>
+          </span>
+        ))}
+      </div>
+      <div className="mt-2 h-[250px] w-full">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={data} margin={{ top: 10, right: 12, left: 0, bottom: 8 }}>
             <CartesianGrid stroke={CLASS_PALETTE.grid} strokeDasharray="3 3" />
@@ -228,15 +243,13 @@ export interface FeaturePowerChartProps {
 export function FeaturePowerChart({ features }: FeaturePowerChartProps) {
   const rows = useMemo(
     () =>
-      [...features]
-        .reverse()
-        .map((feat) => ({
-          label: feat.label,
-          powerPct: Number(((feat.power ?? 0) * 100).toFixed(1)),
-          auc: feat.auc,
-          group: feat.group,
-          color: GROUP_COLORS[feat.group] ?? "#38bdf8",
-        })),
+      features.map((feat) => ({
+        label: feat.label,
+        powerPct: Number(((feat.power ?? 0) * 100).toFixed(1)),
+        auc: feat.auc,
+        group: feat.group,
+        color: GROUP_COLORS[feat.group] ?? "#38bdf8",
+      })),
     [features],
   );
 
@@ -270,6 +283,7 @@ export function FeaturePowerChart({ features }: FeaturePowerChartProps) {
               type="category"
               dataKey="label"
               width={148}
+              interval={0}
               tick={{ fill: "#cbd5e1", fontSize: 11 }}
             />
             <Tooltip
@@ -278,7 +292,14 @@ export function FeaturePowerChart({ features }: FeaturePowerChartProps) {
                 borderColor: "#334155",
                 fontSize: 11,
               }}
-              formatter={(val) => [`${fmtNum(Number(val), 0)}%`, "Poder"]}
+              formatter={(val, _name, item) => {
+                const payload = item?.payload as { auc?: number | null } | undefined;
+                const aucText =
+                  payload?.auc != null
+                    ? ` · AUC ${fmtNum(payload.auc, 3)}`
+                    : "";
+                return [`${fmtNum(Number(val), 0)}%${aucText}`, "Poder"];
+              }}
             />
             <Bar dataKey="powerPct" name="Poder discriminante" isAnimationActive={false}>
               {rows.map((entry) => (
@@ -392,7 +413,7 @@ export function AgeCurvesGrid({ classes, ageCurves }: AgeCurvesGridProps) {
                       formatter={(value, name) => {
                         if (Array.isArray(value)) {
                           return [
-                            `${fmtNum(Number(value[0]), 2)}–${fmtNum(Number(value[1]), 2)} ${unit}`,
+                            `${fmtNum(Number(value[0]), 2)}–${fmtNum(Number(value[1]), 2)}${unit ? ` ${unit}` : ""}`,
                             String(name),
                           ];
                         }

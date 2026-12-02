@@ -24,6 +24,40 @@ function buildTrackCacheKey(
   return `${trackKey}|${days}|${pair}`;
 }
 
+function createAbortError(): DOMException {
+  return new DOMException("Aborted", "AbortError");
+}
+
+function withAbortSignal<T>(
+  promise: Promise<T>,
+  signal?: AbortSignal,
+): Promise<T> {
+  if (!signal) {
+    return promise;
+  }
+  if (signal.aborted) {
+    return Promise.reject(createAbortError());
+  }
+
+  return new Promise<T>((resolve, reject) => {
+    const onAbort = () => {
+      reject(createAbortError());
+    };
+    signal.addEventListener("abort", onAbort, { once: true });
+
+    promise.then(
+      (value) => {
+        signal.removeEventListener("abort", onAbort);
+        resolve(value);
+      },
+      (err: unknown) => {
+        signal.removeEventListener("abort", onAbort);
+        reject(err);
+      },
+    );
+  });
+}
+
 /** HTTP client and TTL cache for `/classcheck/*` endpoints. */
 export const classCheckService = {
   /** Fetch available radar models and class track counts for `days`. */
@@ -64,7 +98,8 @@ export const classCheckService = {
 
   /**
    * Fetch per-track ClassCheck assessment using a 110s in-memory TTL cache
-   * (max 200 entries). Cache entries are automatically invalidated on error or abort.
+   * (max 200 entries, FIFO eviction). Caller `AbortSignal` cancels only that
+   * caller's wait without poisoning or evicting the shared cache entry.
    */
   getTrackAssessment(
     trackKey: string,
@@ -72,29 +107,34 @@ export const classCheckService = {
     pair = "persona-boya",
     signal?: AbortSignal,
   ): Promise<TrackAssessmentResponse> {
+    if (signal?.aborted) {
+      return Promise.reject(createAbortError());
+    }
+
     const cacheKey = buildTrackCacheKey(trackKey, days, pair);
     const hit = trackCache.get(cacheKey);
-    if (hit && Date.now() - hit.at < TRACK_CACHE_TTL_MS && !signal?.aborted) {
-      return hit.promise;
+    if (hit && Date.now() - hit.at < TRACK_CACHE_TTL_MS) {
+      return withAbortSignal(hit.promise, signal);
     }
     if (hit) {
       trackCache.delete(cacheKey);
     }
 
-    const promise = analyzerHttp
+    const sharedPromise: Promise<TrackAssessmentResponse> = analyzerHttp
       .poll<TrackAssessmentResponse>(
         `/classcheck/track/${encodeURIComponent(trackKey)}`,
         {
           params: { days, pair },
-          ...(signal ? { signal } : {}),
         },
       )
       .catch((err: unknown) => {
-        trackCache.delete(cacheKey);
+        if (trackCache.get(cacheKey)?.promise === sharedPromise) {
+          trackCache.delete(cacheKey);
+        }
         throw err;
       });
 
-    trackCache.set(cacheKey, { at: Date.now(), promise });
+    trackCache.set(cacheKey, { at: Date.now(), promise: sharedPromise });
 
     if (trackCache.size > TRACK_CACHE_MAX_ENTRIES) {
       const oldestKey = trackCache.keys().next().value;
@@ -103,7 +143,7 @@ export const classCheckService = {
       }
     }
 
-    return promise;
+    return withAbortSignal(sharedPromise, signal);
   },
 
   /** Clear all cached per-track assessments. */

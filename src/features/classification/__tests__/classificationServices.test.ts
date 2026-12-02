@@ -197,6 +197,65 @@ describe("classCheckService", () => {
     await classCheckService.getTrackAssessment("TRK-0", 3, "persona-boya");
     expect(pollSpy).toHaveBeenCalledTimes(202);
   });
+
+  it("getTrackAssessment() isolates caller AbortSignal without poisoning or deleting healthy cache entries", async () => {
+    let resolveFetch!: (val: TrackAssessmentResponse) => void;
+    const pollSpy = vi.spyOn(analyzerHttp, "poll").mockImplementationOnce(
+      () =>
+        new Promise<TrackAssessmentResponse>((resolve) => {
+          resolveFetch = resolve;
+        }),
+    );
+
+    const controllerA = new AbortController();
+    const controllerB = new AbortController();
+    const promiseA = classCheckService.getTrackAssessment(
+      "T-SHARED",
+      3,
+      "persona-boya",
+      controllerA.signal,
+    );
+    const promiseB = classCheckService.getTrackAssessment(
+      "T-SHARED",
+      3,
+      "persona-boya",
+      controllerB.signal,
+    );
+    expect(pollSpy).toHaveBeenCalledTimes(1);
+
+    controllerA.abort();
+    await expect(promiseA).rejects.toMatchObject({ name: "AbortError" });
+
+    const payload: TrackAssessmentResponse = {
+      track_key: "T-SHARED",
+      pair: "persona-boya",
+      days: 3,
+      model: "Navtech W300",
+      points: 18,
+      ms: 9,
+      verdict: null,
+    };
+    resolveFetch(payload);
+    await expect(promiseB).resolves.toEqual(payload);
+
+    // Already-aborted signal must reject immediately without deleting the cached entry
+    const preAborted = new AbortController();
+    preAborted.abort();
+    await expect(
+      classCheckService.getTrackAssessment(
+        "T-SHARED",
+        3,
+        "persona-boya",
+        preAborted.signal,
+      ),
+    ).rejects.toMatchObject({ name: "AbortError" });
+
+    // Subsequent normal call still hits cache (poll called only once total)
+    await expect(
+      classCheckService.getTrackAssessment("T-SHARED", 3, "persona-boya"),
+    ).resolves.toEqual(payload);
+    expect(pollSpy).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("mlModelService & useMlModels", () => {

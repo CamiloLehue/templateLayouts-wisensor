@@ -39,8 +39,8 @@ export interface ClassCheckFeature {
   label: string;
   unit: string;
   group: FeatureGroup;
-  auc: number;
-  power: number;
+  auc: number | null;
+  power: number | null;
   edges: number[];
   density: Record<string, number[]>;
   stats: Record<string, FeatureStat>;
@@ -68,15 +68,15 @@ export interface AgeCurveClassData {
 /** Holdout validation summary for ClassCheck profiles. */
 export interface ClassCheckValidation {
   kind?: string;
-  auc: number;
-  accuracy: number;
+  auc: number | null;
+  accuracy: number | null;
   n_holdout: number;
 }
 
 /** Consistency matrix and score histograms from `GET /classcheck/overview`. */
 export interface ClassCheckConsistency {
-  matrix: Record<string, Record<string, number>>;
-  p_hist: Record<string, number[]>;
+  matrix: Record<string, Record<string, number | null>>;
+  p_hist?: Record<string, number[]>;
   own_hist: Record<string, number[]>;
   threshold: number;
 }
@@ -168,7 +168,7 @@ export type TrackVerdictStatus =
 export interface TrackVerdictSuccess {
   ok: true;
   status: TrackVerdictStatus;
-  claimed?: string;
+  claimed?: string | null;
   behaves_like: string;
   p?: Record<string, number>;
   p_persona?: number;
@@ -200,7 +200,8 @@ export interface TrackSeriesMetaItem {
 /** Track telemetry series keyed by metric and indexed by `age`. */
 export interface TrackSeriesData {
   age: number[];
-  [metricKey: string]: (number | null)[];
+  t0?: number;
+  [metricKey: string]: number | (number | null)[] | undefined;
 }
 
 /** Response returned by `GET /classcheck/track/{trackKey}`. */
@@ -246,7 +247,7 @@ export interface MlHighConfidence {
 export interface MlModelSummary {
   id: string;
   created_at: number;
-  active: boolean;
+  active: boolean | number;
   n_samples: number;
   classes: string[];
   accuracy: number | null;
@@ -314,7 +315,7 @@ export interface MlModelMetrics {
 export interface MlModelDetailResponse {
   id: string;
   created_at: number;
-  active: boolean;
+  active: boolean | number;
   metrics?: MlModelMetrics;
 }
 

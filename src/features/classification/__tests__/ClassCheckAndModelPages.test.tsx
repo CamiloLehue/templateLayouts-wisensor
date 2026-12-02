@@ -334,9 +334,11 @@ describe("ClassCheckPage, TrackClassCheck & ModelPage", () => {
       await screen.findByText(/Verificación de clase · persona · embarcación · boya/i),
     ).toBeInTheDocument();
 
-    // KPIs + findings + consistency matrix
+    // KPIs + visible subtitles + findings + consistency matrix + histogram legend
     expect(await screen.findByText("Separabilidad (AUC)")).toBeInTheDocument();
     expect(screen.getByText("88,5%")).toBeInTheDocument();
+    expect(screen.getByText("140 tracks de validación")).toBeInTheDocument();
+    expect(screen.getByText("Etiquetadas persona (150)")).toBeInTheDocument();
     expect(screen.getByText("Etiqueta de la fuente (filas) vs comportamiento observado (columnas)")).toBeInTheDocument();
     expect(
       screen.getByTitle("Etiqueta persona → se comporta como persona: 82%"),
@@ -371,7 +373,7 @@ describe("ClassCheckPage, TrackClassCheck & ModelPage", () => {
     fireEvent.click(screen.getByRole("button", { name: /Abrir en Revisión/i }));
     expect(mockNavigate).toHaveBeenCalledWith("/revision?track=TRK-99");
 
-    // Window change triggers new overview fetch
+    // Window change triggers new overview fetch while keeping inspector mounted
     fireEvent.click(screen.getByRole("button", { name: "7 días" }));
     await waitFor(() => {
       expect(overviewSpy).toHaveBeenCalledWith(
@@ -379,8 +381,82 @@ describe("ClassCheckPage, TrackClassCheck & ModelPage", () => {
         expect.any(AbortSignal),
       );
     });
+    expect(screen.getByText(/Inspección del track/i)).toBeInTheDocument();
     expect(localStorage.getItem("wa.cc.model")).toBe("Navtech W300");
     expect(localStorage.getItem("wa.cc.pair")).toBe("persona-boya");
+  });
+
+  it("renders ClassCheckPage in 3-class 'todas' mode with macro KPIs and suspect chip tabs", async () => {
+    mockSearchParamsState.current = new URLSearchParams(
+      "model=Navtech%20W300&pair=todas",
+    );
+
+    const threeClassOverview: ClassCheckOverviewResponse = {
+      ...sampleOverview,
+      pair: "todas",
+      classes: ["persona", "embarcacion", "boya"],
+      counts: { persona: 150, embarcacion: 110, boya: 320 },
+      validation: {
+        kind: "AUC macro (una contra el resto)",
+        auc: 0.904,
+        accuracy: 0.86,
+        n_holdout: 210,
+      },
+      consistency: {
+        matrix: {
+          persona: { persona: 0.8, embarcacion: 0.08, boya: 0.05, ambiguo: 0.07 },
+          embarcacion: { persona: 0.04, embarcacion: 0.85, boya: 0.06, ambiguo: 0.05 },
+          boya: { persona: 0.03, embarcacion: 0.05, boya: 0.87, ambiguo: 0.05 },
+        },
+        own_hist: {
+          persona: Array.from({ length: 20 }, () => 5),
+          embarcacion: Array.from({ length: 20 }, () => 5),
+          boya: Array.from({ length: 20 }, () => 5),
+        },
+        threshold: 0.6,
+      },
+      suspects: {
+        persona_como_boya: [
+          {
+            track_key: "TRK-P1",
+            site_name: "Centro Norte",
+            t: 1700001000,
+            n: 30,
+            behaves: "boya",
+            p_behaves: 0.82,
+          },
+        ],
+        embarcacion_como_persona: [
+          {
+            track_key: "TRK-E1",
+            site_name: "Centro Sur",
+            t: 1700002000,
+            n: 45,
+            behaves: "persona",
+            p_behaves: 0.79,
+          },
+        ],
+      },
+    };
+
+    vi.spyOn(classCheckService, "getModels").mockResolvedValue(sampleModels);
+    vi.spyOn(classCheckService, "getOverview").mockResolvedValue(threeClassOverview);
+    vi.spyOn(classCheckService, "prefetchOverview").mockResolvedValue(undefined);
+
+    renderWithQuery(<ClassCheckPage />, queryClient);
+
+    expect(await screen.findByText("Separabilidad (AUC macro)")).toBeInTheDocument();
+    expect(screen.getByText("210 tracks de validación")).toBeInTheDocument();
+    expect(screen.getByText("Personas fuera de su perfil")).toBeInTheDocument();
+    expect(screen.getByText("Embarcaciones fuera de su perfil")).toBeInTheDocument();
+    expect(screen.getByText("Boyas fuera de su perfil")).toBeInTheDocument();
+    expect(
+      screen.getByText("Tracks cuyo comportamiento no coincide con su etiqueta"),
+    ).toBeInTheDocument();
+
+    expect(screen.getByText("Centro Norte")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Embarcación\s*→\s*Persona/i }));
+    expect(await screen.findByText("Centro Sur")).toBeInTheDocument();
   });
 
   it("renders autonomous TrackClassCheck with compact ClassVerdict, syncId='cc-signals' TrackSignals, and persisted pair", async () => {

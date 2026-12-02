@@ -44,9 +44,13 @@ export function TrackSignals({ assessment, height }: TrackSignalsProps) {
     if (!series) {
       return [];
     }
-    return meta.filter((m) =>
-      series[m.key]?.some((val) => val !== null && val !== undefined),
-    );
+    return meta.filter((m) => {
+      const arr = series[m.key];
+      return (
+        Array.isArray(arr) &&
+        arr.some((val) => val !== null && val !== undefined)
+      );
+    });
   }, [assessment.series, assessment.series_meta]);
 
   const perChartHeight = useMemo(() => {

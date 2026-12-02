@@ -7,6 +7,7 @@ import {
   classLowerLabel,
   classPlural,
   fmtFeatureValue,
+  fmtRatioPct,
 } from "../libs/classCheckConstants";
 import type {
   FeatureStat,
@@ -365,7 +366,7 @@ export function ClassVerdict({ assessment, compact = false }: ClassVerdictProps)
         de los últimos {assessment.days} días. Validado sobre tracks no usados
         para construirlo: {verdict.validation.kind || "AUC"}{" "}
         {fmtNum(verdict.validation.auc, 3)} · acierto{" "}
-        {fmtNum(verdict.validation.accuracy * 100, 1)}%. No usa las confianzas
+        {fmtRatioPct(verdict.validation.accuracy, 1)}. No usa las confianzas
         del radar: solo movimiento y señal.
       </p>
     </div>

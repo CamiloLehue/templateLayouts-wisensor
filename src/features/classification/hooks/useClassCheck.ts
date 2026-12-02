@@ -1,5 +1,5 @@
-import { useEffect } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useEffect, useRef } from "react";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { CLASS_PAIRS } from "../libs/classCheckConstants";
 import { classCheckService } from "../services/classCheck.service";
 import type {
@@ -14,12 +14,14 @@ export function useClassCheckModels(days: number) {
   return useQuery<ClassCheckModelOption[]>({
     queryKey: ["classcheck", "models", days] as const,
     queryFn: ({ signal }) => classCheckService.getModels(days, signal),
+    placeholderData: keepPreviousData,
   });
 }
 
 /**
  * Query hook fetching ClassCheck overview for `(model, days, pair)`.
- * Silently prefetches the remaining pairs once the active overview succeeds.
+ * Silently prefetches the remaining pairs once per `(model, days)` when the
+ * active overview succeeds.
  */
 export function useClassCheckOverview(
   model: string,
@@ -31,13 +33,17 @@ export function useClassCheckOverview(
     enabled: Boolean(model),
     queryFn: ({ signal }) =>
       classCheckService.getOverview({ model, days, pair }, signal),
+    placeholderData: keepPreviousData,
   });
 
+  const prefetchedScopeRef = useRef<string>("");
   const isOk = query.data?.ok === true;
   useEffect(() => {
-    if (!model || !isOk) {
+    const scopeKey = `${model}|${days}`;
+    if (!model || !isOk || prefetchedScopeRef.current === scopeKey) {
       return;
     }
+    prefetchedScopeRef.current = scopeKey;
     for (const [otherPair] of CLASS_PAIRS) {
       if (otherPair !== pair) {
         void classCheckService.prefetchOverview({
@@ -63,5 +69,6 @@ export function useTrackAssessment(
     enabled: Boolean(trackKey),
     queryFn: ({ signal }) =>
       classCheckService.getTrackAssessment(trackKey!, days, pair, signal),
+    placeholderData: keepPreviousData,
   });
 }

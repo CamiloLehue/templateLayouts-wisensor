@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { Alert, Button } from "@/components/ui";
-import { StatCardWidget } from "@/components/widgets";
 import { getErrorMessage } from "@/services/analyzerHttp";
 import { fmtDate, fmtNum } from "@/utils/format";
 import {
@@ -12,6 +11,7 @@ import {
   ScoreHistogramChart,
 } from "../components/ClassCheckCharts";
 import { ClassVerdict } from "../components/ClassVerdict";
+import { ClassificationKpiCard } from "../components/ClassificationKpiCard";
 import { PairPicker } from "../components/PairPicker";
 import { TrackSignals } from "../components/TrackSignals";
 import {
@@ -98,6 +98,7 @@ function TrackInspector({
   return (
     <section
       ref={containerRef}
+      aria-label={`Inspección del track ${trackKey}`}
       className="flex flex-col gap-3 rounded-xl border border-border bg-foreground p-4 shadow-xs"
     >
       <div className="flex flex-wrap items-center gap-2">
@@ -151,7 +152,11 @@ function TrackInspector({
       )}
 
       {shown && (
-        <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+        <div
+          className={`grid grid-cols-1 gap-4 xl:grid-cols-2 transition-opacity ${
+            assessmentQuery.isFetching ? "opacity-60" : ""
+          }`}
+        >
           <ClassVerdict assessment={shown} />
           <TrackSignals assessment={shown} />
         </div>
@@ -280,6 +285,25 @@ export function ClassCheckPage() {
     () => searchParams.get("track") || null,
   );
   const [suspectTab, setSuspectTab] = useState<string | null>(null);
+
+  const currentSearchKey = searchParams.toString();
+  const [syncedSearchKey, setSyncedSearchKey] = useState(currentSearchKey);
+  if (currentSearchKey !== syncedSearchKey) {
+    const prevParams = new URLSearchParams(syncedSearchKey);
+    setSyncedSearchKey(currentSearchKey);
+    const nextModel = searchParams.get("model");
+    const nextPair = searchParams.get("pair");
+    const nextTrack = searchParams.get("track");
+    if (nextModel !== prevParams.get("model") && nextModel) {
+      setSelectedModel(nextModel);
+    }
+    if (nextPair !== prevParams.get("pair") && isValidPair(nextPair)) {
+      setPair(nextPair);
+    }
+    if (nextTrack !== prevParams.get("track")) {
+      setPickedTrack(nextTrack || null);
+    }
+  }
 
   const want = useMemo(() => classesOf(pair), [pair]);
   const modelsQuery = useClassCheckModels(days);
@@ -475,11 +499,22 @@ export function ClassCheckPage() {
         </Alert>
       )}
 
-      {!overview && !pageError && (
-        <div className="rounded-xl border border-border bg-foreground p-8 text-center text-xs text-secondary shadow-xs">
-          Construyendo perfiles de clase…
-        </div>
-      )}
+      {!modelsQuery.isLoading &&
+        !modelsQuery.isError &&
+        models.length === 0 &&
+        !overview && (
+          <div className="rounded-xl border border-border bg-foreground p-8 text-center text-sm text-secondary shadow-xs">
+            No hay modelos de verificación disponibles en esta ventana.
+          </div>
+        )}
+
+      {!overview &&
+        !pageError &&
+        (modelsQuery.isLoading || models.length > 0) && (
+          <div className="rounded-xl border border-border bg-foreground p-8 text-center text-xs text-secondary shadow-xs">
+            Construyendo perfiles de clase…
+          </div>
+        )}
 
       {overview && !overview.ok && (
         <div className="rounded-xl border border-border bg-foreground p-8 text-center text-sm text-secondary shadow-xs">
@@ -496,32 +531,32 @@ export function ClassCheckPage() {
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
             {kCount === 2 ? (
               <>
-                <StatCardWidget
+                <ClassificationKpiCard
                   label={`Tracks ${classLowerLabel(classes[0])} analizados`}
                   value={fmtNum(overview.counts[classes[0]])}
                   subtitle={`muestra de ${fmtNum(
                     currentModelInfo?.[classes[0]] as number | undefined,
                   )} en ${days === 1 ? "24 h" : `${days} días`}`}
                 />
-                <StatCardWidget
+                <ClassificationKpiCard
                   label={`Tracks ${classLowerLabel(classes[1])} analizados`}
                   value={fmtNum(overview.counts[classes[1]])}
                   subtitle={`muestra de ${fmtNum(
                     currentModelInfo?.[classes[1]] as number | undefined,
                   )}`}
                 />
-                <StatCardWidget
+                <ClassificationKpiCard
                   label="Separabilidad (AUC)"
                   value={fmtNum(overview.validation.auc, 3)}
                   subtitle="en tracks no usados para el perfil"
                   accentColor="#34d399"
                 />
-                <StatCardWidget
+                <ClassificationKpiCard
                   label="Acierto"
                   value={fmtRatioPct(overview.validation.accuracy)}
                   subtitle={`${fmtNum(overview.validation.n_holdout)} tracks de validación`}
                 />
-                <StatCardWidget
+                <ClassificationKpiCard
                   label={`${capitalize(classPlural(classes[0]))} que actúan como ${classLowerLabel(classes[1])}`}
                   value={fmtRatioPct(
                     overview.consistency.matrix[classes[0]]?.[classes[1]],
@@ -529,7 +564,7 @@ export function ClassCheckPage() {
                   subtitle={`puntaje ${classLowerLabel(classes[0])} < 30%`}
                   accentColor={classColor(classes[1])}
                 />
-                <StatCardWidget
+                <ClassificationKpiCard
                   label={`${capitalize(classPlural(classes[1]))} que actúan como ${classLowerLabel(classes[0])}`}
                   value={fmtRatioPct(
                     overview.consistency.matrix[classes[1]]?.[classes[0]],
@@ -540,7 +575,7 @@ export function ClassCheckPage() {
               </>
             ) : (
               <>
-                <StatCardWidget
+                <ClassificationKpiCard
                   label="Tracks analizados"
                   value={fmtNum(
                     classes.reduce(
@@ -555,19 +590,19 @@ export function ClassCheckPage() {
                     )
                     .join(" · ")}
                 />
-                <StatCardWidget
+                <ClassificationKpiCard
                   label="Separabilidad (AUC macro)"
                   value={fmtNum(overview.validation.auc, 3)}
                   subtitle="una clase contra el resto, en validación"
                   accentColor="#34d399"
                 />
-                <StatCardWidget
+                <ClassificationKpiCard
                   label="Acierto"
                   value={fmtRatioPct(overview.validation.accuracy)}
                   subtitle={`${fmtNum(overview.validation.n_holdout)} tracks de validación`}
                 />
                 {classes.map((cls) => (
-                  <StatCardWidget
+                  <ClassificationKpiCard
                     key={cls}
                     label={`${capitalize(classPlural(cls))} fuera de su perfil`}
                     value={fmtRatioPct(mismatchRatio(cls))}

@@ -103,7 +103,7 @@ export function ModelPage() {
     use_site: false,
     activate: true,
   });
-  const [hours, setHours] = useState<number>(24);
+  const [hoursInput, setHoursInput] = useState<string>("24");
 
   const modelsData = modelsQuery.data;
   const effectiveSelectedId =
@@ -147,8 +147,13 @@ export function ModelPage() {
     if (!canMutate || !modelsData?.active) {
       return;
     }
+    const parsed = Number(hoursInput);
+    const validHours =
+      hoursInput.trim() === "" || !Number.isFinite(parsed)
+        ? 1
+        : Math.max(1, parsed);
     try {
-      const result = await predictMutation.mutateAsync(hours);
+      const result = await predictMutation.mutateAsync(validHours);
       toast.success(
         `${fmtNum(result.predicted)} tracks clasificados en ${result.seconds} s`,
       );
@@ -249,6 +254,7 @@ export function ModelPage() {
           <div
             className="flex items-center gap-1.5"
             onClick={(event) => event.stopPropagation()}
+            onKeyDown={(event) => event.stopPropagation()}
           >
             {!row.active && (
               <Button
@@ -314,7 +320,10 @@ export function ModelPage() {
       )}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <section className="flex flex-col gap-3 rounded-xl border border-border bg-foreground p-4 shadow-xs">
+        <section
+          aria-label="Conjunto de entrenamiento"
+          className="flex flex-col gap-3 rounded-xl border border-border bg-foreground p-4 shadow-xs"
+        >
           <h3 className="text-sm font-semibold text-primary">
             Conjunto de entrenamiento
           </h3>
@@ -332,7 +341,10 @@ export function ModelPage() {
           </p>
         </section>
 
-        <section className="flex flex-col gap-3 rounded-xl border border-border bg-foreground p-4 shadow-xs">
+        <section
+          aria-label="Entrenar y reclasificar modelo"
+          className="flex flex-col gap-3 rounded-xl border border-border bg-foreground p-4 shadow-xs"
+        >
           <h3 className="text-sm font-semibold text-primary">Entrenar</h3>
 
           <div className="flex flex-col gap-1.5">
@@ -424,10 +436,8 @@ export function ModelPage() {
               type="number"
               min={1}
               fullWidth={false}
-              value={hours}
-              onChange={(event) =>
-                setHours(Math.max(1, Number(event.target.value) || 1))
-              }
+              value={hoursInput}
+              onChange={(event) => setHoursInput(event.target.value)}
               className="w-20 py-1 text-xs"
             />
             <span className="text-xs text-secondary">h</span>
@@ -458,7 +468,10 @@ export function ModelPage() {
       {effectiveSelectedId && <ModelDetailPanel modelId={effectiveSelectedId} />}
 
       {rel && rel.total > 0 && (
-        <section className="flex flex-col gap-4 rounded-xl border border-border bg-foreground p-4 shadow-xs">
+        <section
+          aria-label="Confiabilidad en el tiempo"
+          className="flex flex-col gap-4 rounded-xl border border-border bg-foreground p-4 shadow-xs"
+        >
           <div>
             <h3 className="text-sm font-semibold text-primary">
               Confiabilidad en el tiempo

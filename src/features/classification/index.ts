@@ -97,6 +97,10 @@ export {
 } from "./hooks/useMlModels";
 
 export {
+  ClassificationKpiCard,
+  type ClassificationKpiCardProps,
+} from "./components/ClassificationKpiCard";
+export {
   PairPicker,
   type PairPickerAutoProps,
   type PairPickerConcreteProps,
