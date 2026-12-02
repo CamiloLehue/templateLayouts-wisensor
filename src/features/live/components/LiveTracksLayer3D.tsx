@@ -137,10 +137,22 @@ export function LiveTracksLayer3D({
       );
 
       if (map) {
-        const lineSrc = map.getSource(lineSourceId) as GeoJSONSource | undefined;
-        const headSrc = map.getSource(headSourceId) as GeoJSONSource | undefined;
-        lineSrc?.setData(frame.lines);
-        headSrc?.setData(frame.heads);
+        const styleReady =
+          typeof map.isStyleLoaded !== "function" || map.isStyleLoaded();
+        if (styleReady) {
+          try {
+            const lineSrc = map.getSource(lineSourceId) as
+              | GeoJSONSource
+              | undefined;
+            const headSrc = map.getSource(headSourceId) as
+              | GeoJSONSource
+              | undefined;
+            lineSrc?.setData(frame.lines);
+            headSrc?.setData(frame.heads);
+          } catch {
+            // Ignore transient teardown/style-reload source lookup errors
+          }
+        }
       }
 
       if (ts - lastReportTs > 1000) {
@@ -176,10 +188,16 @@ export function LiveTracksLayer3D({
     };
 
     const handleEnter = () => {
-      map.getCanvas().style.cursor = "pointer";
+      const canvas = map.getCanvas?.();
+      if (canvas) {
+        canvas.style.cursor = "pointer";
+      }
     };
     const handleLeave = () => {
-      map.getCanvas().style.cursor = "";
+      const canvas = map.getCanvas?.();
+      if (canvas) {
+        canvas.style.cursor = "";
+      }
     };
 
     map.on("click", headLayerId, handleClick);
@@ -187,6 +205,14 @@ export function LiveTracksLayer3D({
     map.on("mouseleave", headLayerId, handleLeave);
 
     return () => {
+      try {
+        const canvas = map.getCanvas?.();
+        if (canvas) {
+          canvas.style.cursor = "";
+        }
+      } catch {
+        // Map instance may already be destroyed on unmount
+      }
       map.off("click", headLayerId, handleClick);
       map.off("mouseenter", headLayerId, handleEnter);
       map.off("mouseleave", headLayerId, handleLeave);

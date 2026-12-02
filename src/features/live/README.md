@@ -110,3 +110,7 @@ Ejecución aislada: `bunx vitest run src/features/live`
   - Filtrado por chips de estado y cambio entre pestañas `Radares` y `Alertas` (incluyendo `?tab=alertas`).
   - Selección de radar con `flyTo([lon, lat])`, montaje de `LiveSitePanel` con `HeatmapLayer`, cambio de ventana (`30 min`), enlace a `/360?site=...&mode=vivo` y salto a `/revision?track=...`.
   - Bloqueo de `Reconocer todas` y apertura de `AlertRuleModal` en modo `lector`.
+- `LiveReviewFixes.test.tsx` (4 tests):
+  - Registro diferido de `moveend`/`zoomend` e inicial `fitBounds` cuando `BaseMap.onMapRef` resuelve asincrónicamente (`LivePage` y `LiveSitePanel`).
+  - Uso exclusivo de tokens Tailwind definidos en `src/index.css` (`brand-200`, sin `brand-400`/`brand-500`) y manejo `try/catch` + `toast.error` + guard `canMutate` en `handleRenameSite`.
+  - Resiliencia de `LiveTracksLayer3D` ante `!map.isStyleLoaded()` durante `rAF` y limpieza de `cursor` al desmontar.

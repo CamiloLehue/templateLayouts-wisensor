@@ -113,7 +113,7 @@ export function LiveSitePanel({
     zones: true,
   });
   const [clock, setClock] = useState<LivePlaybackClock | null>(null);
-  const mapRef = useRef<MapRef | null>(null);
+  const [mapRefState, setMapRefState] = useState<MapRef | null>(null);
   const fittedSiteRef = useRef<number | null>(null);
 
   const now = useNowEpoch(1000);
@@ -200,17 +200,17 @@ export function LiveSitePanel({
   );
 
   const handleMapRef = useCallback((ref: MapRef | null) => {
-    mapRef.current = ref;
+    setMapRefState(ref);
   }, []);
 
   useEffect(() => {
-    const map = resolveMapInstance(mapRef.current);
+    const map = resolveMapInstance(mapRefState);
     if (!map || !bounds || fittedSiteRef.current === siteId) {
       return;
     }
     fittedSiteRef.current = siteId;
     map.fitBounds(bounds, { padding: 36, maxZoom: 16.5, duration: 700 });
-  }, [bounds, siteId]);
+  }, [bounds, mapRefState, siteId]);
 
   if (siteQuery.isError && !detail) {
     return (
@@ -487,7 +487,7 @@ export function LiveSitePanel({
                         [key]: event.target.checked,
                       }))
                     }
-                    className="rounded border-border accent-brand-400"
+                    className="rounded border-border accent-brand-200"
                   />
                   {label}
                 </label>

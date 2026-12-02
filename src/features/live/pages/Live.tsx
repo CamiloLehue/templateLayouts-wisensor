@@ -168,6 +168,7 @@ export function LivePage() {
   });
 
   const mapRef = useRef<MapRef | null>(null);
+  const [mapRefState, setMapRefState] = useState<MapRef | null>(null);
   const fittedBoundsRef = useRef(false);
   const detailSectionRef = useRef<HTMLElement | null>(null);
   const seenAlertIdsRef = useRef<Set<string> | null>(null);
@@ -280,6 +281,7 @@ export function LivePage() {
   const handleMapRef = useCallback(
     (ref: MapRef | null) => {
       mapRef.current = ref;
+      setMapRefState(ref);
       if (ref) {
         syncViewportFromMap();
       }
@@ -287,9 +289,9 @@ export function LivePage() {
     [syncViewportFromMap],
   );
 
-  // Watch Mapbox moveend/zoomend events cleanly
+  // Watch Mapbox moveend/zoomend events cleanly after async BaseMap.onMapRef
   useEffect(() => {
-    const map = resolveMapInstance(mapRef.current);
+    const map = resolveMapInstance(mapRefState);
     if (!map) {
       return;
     }
@@ -300,12 +302,12 @@ export function LivePage() {
       map.off("moveend", handleMove);
       map.off("zoomend", handleMove);
     };
-  }, [syncViewportFromMap]);
+  }, [mapRefState, syncViewportFromMap]);
 
   const overview = overviewQuery.data;
   const sites = useMemo(() => overview?.sites ?? [], [overview?.sites]);
 
-  // Initial fitBounds once active sites load
+  // Initial fitBounds once both map instance and active sites load
   useEffect(() => {
     if (fittedBoundsRef.current || sites.length === 0) {
       return;
@@ -313,7 +315,7 @@ export function LivePage() {
     const mappedWithData = sites.filter(
       (s) => s.lat != null && s.lon != null && s.status !== "sin_datos",
     );
-    const map = resolveMapInstance(mapRef.current);
+    const map = resolveMapInstance(mapRefState);
     if (!map || mappedWithData.length === 0) {
       return;
     }
@@ -327,7 +329,7 @@ export function LivePage() {
       ],
       { padding: 48, maxZoom: 11, duration: 700 },
     );
-  }, [sites]);
+  }, [mapRefState, sites]);
 
   const shownSites = useMemo(() => {
     const needle = queryText.trim().toLowerCase();
@@ -453,11 +455,24 @@ export function LivePage() {
 
   const handleRenameSite = useCallback(
     async (siteId: number, name: string) => {
-      const res = await renameMutation.mutateAsync({ siteId, name });
-      await queryClient.invalidateQueries({ queryKey: LIVE_OVERVIEW_KEY });
-      return res;
+      if (!canMutate) {
+        return null;
+      }
+      try {
+        const res = await renameMutation.mutateAsync({ siteId, name });
+        toast.success(
+          name
+            ? `Centro renombrado a «${res.name}»`
+            : "Se restauró el nombre de origen",
+        );
+        await queryClient.invalidateQueries({ queryKey: LIVE_OVERVIEW_KEY });
+        return res;
+      } catch (err) {
+        toast.error(getErrorMessage(err, "No se pudo renombrar el sitio"));
+        throw err;
+      }
     },
-    [queryClient, renameMutation],
+    [canMutate, queryClient, renameMutation, toast],
   );
 
   if (overviewQuery.isError && !overview) {
@@ -523,7 +538,7 @@ export function LivePage() {
                     "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs transition bg-linear-to-br",
                     meta.chipClass,
                     active
-                      ? "ring-2 ring-brand-400/70"
+                      ? "ring-2 ring-brand-200/80"
                       : "opacity-85 hover:opacity-100",
                   )}
                 >
@@ -787,7 +802,7 @@ export function LivePage() {
                   type="checkbox"
                   checked={layers.zones}
                   onChange={(e) => updateLayer("zones", e.target.checked)}
-                  className="rounded border-border accent-brand-400"
+                  className="rounded border-border accent-brand-200"
                 />
                 Zonas 3D{view.zoom < ZONES_MIN_ZOOM ? " (al acercar)" : ""}
               </label>
@@ -797,7 +812,7 @@ export function LivePage() {
                   type="checkbox"
                   checked={layers.tracks}
                   onChange={(e) => updateLayer("tracks", e.target.checked)}
-                  className="rounded border-border accent-brand-400"
+                  className="rounded border-border accent-brand-200"
                 />
                 Tracks en tiempo real
                 {view.zoom < TRACKS_MIN_ZOOM ? " (al acercar)" : ""}
@@ -808,7 +823,7 @@ export function LivePage() {
                   type="checkbox"
                   checked={layers.alerts}
                   onChange={(e) => updateLayer("alerts", e.target.checked)}
-                  className="rounded border-border accent-brand-400"
+                  className="rounded border-border accent-brand-200"
                 />
                 Alertas
               </label>
@@ -818,7 +833,7 @@ export function LivePage() {
                   type="checkbox"
                   checked={layers.labels}
                   onChange={(e) => updateLayer("labels", e.target.checked)}
-                  className="rounded border-border accent-brand-400"
+                  className="rounded border-border accent-brand-200"
                 />
                 Nombres
               </label>
@@ -954,7 +969,7 @@ export function LivePage() {
                       className={cn(
                         "flex flex-col gap-2 rounded-xl border bg-background/60 p-3 transition-colors",
                         isSelected
-                          ? "border-brand-400 bg-background"
+                          ? "border-brand-200 bg-background"
                           : "border-border hover:border-accent",
                       )}
                       style={{

@@ -96,7 +96,7 @@ export function AlertsTab({
                   beepAlert("media");
                 }
               }}
-              className="rounded border-border accent-brand-400"
+              className="rounded border-border accent-brand-200"
             />
             <IconBell size={14} />
             <span>Sonido</span>

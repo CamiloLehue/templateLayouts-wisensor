@@ -227,7 +227,7 @@ function RuleForm({
               onChange={(event) =>
                 setDraft((prev) => ({ ...prev, enabled: event.target.checked }))
               }
-              className="rounded border-border accent-brand-400"
+              className="rounded border-border accent-brand-200"
             />
             Activa
           </label>
@@ -249,7 +249,7 @@ function RuleForm({
                 onClick={() => setDraft((prev) => ({ ...prev, kind: kind.id }))}
                 className={`flex flex-col items-start gap-1 rounded-lg border p-2.5 text-left transition ${
                   active
-                    ? "border-brand-400 bg-brand-500/15 text-primary"
+                    ? "border-brand-200 bg-brand-200/15 text-primary"
                     : "border-border bg-background/60 text-secondary hover:text-primary"
                 }`}
               >
@@ -309,7 +309,7 @@ function RuleForm({
                 onClick={() => toggleItem("classes", cls.id)}
                 className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition ${
                   active
-                    ? "border-brand-400 bg-brand-500/20 text-primary"
+                    ? "border-brand-200 bg-brand-200/20 text-primary"
                     : "border-border bg-background/60 text-secondary hover:text-primary"
                 }`}
               >
@@ -401,7 +401,7 @@ function RuleForm({
                   },
                 }))
               }
-              className="rounded border-border accent-brand-400"
+              className="rounded border-border accent-brand-200"
             />
             Solo en un horario
           </label>
@@ -681,7 +681,7 @@ export function AlertRuleModal({ open, onClose, sites }: AlertRuleModalProps) {
                       checked={rule.enabled}
                       disabled={!canMutate || updateMutation.isPending}
                       onChange={() => void handleToggleRule(rule)}
-                      className="rounded border-border accent-brand-400"
+                      className="rounded border-border accent-brand-200"
                     />
                   </label>
 
