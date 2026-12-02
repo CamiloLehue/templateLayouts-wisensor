@@ -2,7 +2,7 @@
 
 > Documento vivo del frontend **Wisensor Analyzer** en React + TypeScript (`/Users/roco/Desktop/SystemsAST/analyzer_pro/analyzer-front`). Se actualiza al cerrar cada fase de [PLAN_MIGRACION_FRONTEND.md](/Users/roco/Desktop/SystemsAST/analyzer/PLAN_MIGRACION_FRONTEND.md).
 
-**Última fase completada:** Fase 4 — Operación en Tiempo Real y Alertas por Comportamiento (`src/features/live/`).
+**Última fase completada:** Fase 5 — Centro Consolidado: Inicio (`src/features/home/`), Panorama (`src/features/panorama/`) y Centro 360 (`src/features/site-intel/`), con retiro definitivo de `src/features/dashboard/`.
 
 ---
 
@@ -55,20 +55,23 @@ src/features/<feature>/
 | `auth/` | **Completa** (Fase 1) | Sesión dual (`libs/better-auth` en `:8000` + FastAPI `/api/auth/*` en `:8090`), `useAuthSession`, `usePermissions`, `AnalyzerSessionModal` y [README.md](src/features/auth/README.md). |
 | `zones/` | **Completa** (Fase 2) | CRUD de zonas GeoJSON, conversión geodésica 3D de círculos/corredores, dibujo por clics sobre `BaseMap` 3D, import/export y [README.md](src/features/zones/README.md). |
 | `sites/` | **Completa** (Fase 2) | Catálogo y editor de centros/radares, capas por categoría/zona en Mapbox 3D, estimación de radar, canales NVR, proveniencia y [README.md](src/features/sites/README.md). |
-| `dashboard/` | Activa temporalmente en `/` | Sirve como placeholder de Inicio hasta Fase 5 (`home/`). |
+| `dashboard/` | **Eliminada** (Fase 5) | Reemplazada definitivamente en `/` por `home/` (`HomePage`). |
+| `home/` | **Completa** (Fase 5) | Inicio operativo `/` (`HomePage`, `HomeActivityChart`, `DataCoverageCard`, caché `wa.home.cache`, acciones admin `/repo/coverage*`) y [README.md](src/features/home/README.md). |
+| `panorama/` | **Completa** (Fase 5) | Análisis consolidado `/panorama` (`PanoramaPage`, `ScopeSummary`, `AvailabilityStrip`, `BehaviorSummaryPanel`, `ActivityHeatGrid`, `TrendCharts`, `TagCloudCard`) y [README.md](src/features/panorama/README.md). |
+| `site-intel/` | **Completa** (Fase 5) | Centro 360 `/360` (`SiteIntelPage`, carga progresiva `lite=1 -> full`, `SiteGrid`, `SitePulseTiles`, `Site360Map3D` con `LiveSitePanel` embebible, `SiteAdvancedPanel`, `SiteScatterPanel`, `SensorComparisonPanel`, `PdfBatchModal`) y [README.md](src/features/site-intel/README.md). |
 | `live/` | **Completa** (Fase 4) | Centro en tiempo real `/live` (`LivePage`, `LiveSitePanel`, `LiveTracksLayer3D` con `source.setData()`, `AlertsTab`, `AlertRuleModal`), alertas Web Audio y [README.md](src/features/live/README.md). |
 | `tracks/` | **Completa** (Fase 3) | Exploración, trayectorias Mapbox 3D (`TracksMap3D`), construcción de tracks desde dataset, similitud, clustering DBSCAN y [README.md](src/features/tracks/README.md). |
 | `classification/` | **Completa** (Fase 3) | Verificación de pares (`ClassCheckPage`), card embebible (`TrackClassCheck`, `ClassVerdict`, `TrackSignals`), modelo ML y confiabilidad (`ModelPage`, `ModelDetailPanel`) y [README.md](src/features/classification/README.md). |
 | `review/` | **Completa** (Fase 3) | Bandeja de revisión y etiquetado (`ReviewPage`, `ReviewMap3D`, `LabelBar`, `TrackDetail`) con `<TrackClassCheck />`, atajos `1–9`/`↑↓`/`Esc`, slots Fase 6 y [README.md](src/features/review/README.md). |
-| `panorama/`, `cases/`, `video-analytics/` | Creadas vacías | Listas para poblar en Fases 5 y 6. |
+| `cases/`, `video-analytics/` | Creadas vacías | Listas para poblar en Fase 6. |
 
 ---
 
 ## 4. Inventario de Módulos Transversales (Fase 0)
 
 ### 4.1 Configuración y Ruteo (`src/config/ConfigServer.tsx`)
-- `NAVIGATION_DATA` define las rutas del Sidebar con `link` único por módulo: activos `/` (*Inicio*), `/sitios` (`SitesPage`, Fase 2), `/verificacion-categorias` (`ClassCheckPage`, Fase 3), `/modelo-ml` (`ModelPage`, Fase 3), `/zonas` (`ZonesPage`, Fase 2) y `/tracks` (`TracksPage`, Fase 3); el resto (`/repositorio`, `/workspace`, `/analisis-zonas`, `/relaciones`, `/informes`) permanecen con `state: false` hasta su fase.
-- `NAVIGATION_DATA_HEADER` define el Header (`/live` y `/revision` con `ReviewPage` activos; `/panorama`, `/360`, `/casos`, `/videoanalitica` en `state: false`).
+- `NAVIGATION_DATA` define las rutas del Sidebar con `link` único por módulo: activos `/` (`HomePage`, Fase 5), `/sitios` (`SitesPage`, Fase 2), `/verificacion-categorias` (`ClassCheckPage`, Fase 3), `/modelo-ml` (`ModelPage`, Fase 3), `/zonas` (`ZonesPage`, Fase 2) y `/tracks` (`TracksPage`, Fase 3); el resto (`/repositorio`, `/workspace`, `/analisis-zonas`, `/relaciones`, `/informes`) permanecen con `PendingModulePage` (`src/config/PendingModulePage.tsx`) y `state: false` hasta su fase.
+- `NAVIGATION_DATA_HEADER` define el Header (`/live`, `/panorama` con `PanoramaPage`, `/360` con `SiteIntelPage` y `/revision` con `ReviewPage` activos; `/casos`, `/videoanalitica` en `state: false`).
 - `configServer()` filtra `NAVIGATION_APP` y `NAVIGATION_APP_HEADER` por `item.state`, ya que `Sidebar.tsx` y `Header.tsx` (`Lock`) renderizan todos los ítems recibidos.
 
 ### 4.2 Utilidades de Formato (`src/utils/format.ts`)
@@ -136,9 +139,21 @@ Construida íntegramente sobre `react-map-gl` (`7.1.7`) + `mapbox-gl`:
 - `LiveTracksLayer3D` (`libs/liveHelpers.ts`): actualiza imperativamente un `GeoJSONSource` de Mapbox vía `setData()` en `requestAnimationFrame` (~110 ms) con interpolación `[lon, lat]`, `bearing` rotado en mapa y resaltado de alertas activas.
 - `LivePage`, `LiveSitePanel`, `LiveActivityChart`, `AlertsTab`, `AlertCard`, `AlertRuleModal`: monitoreo nacional/por sitio con `HeatmapLayer`, `GeoJsonExtrusionLayer`, Recharts `ComposedChart`, notificaciones toast + tono Web Audio (`beepAlert`) y saltos hacia `/revision?track=...` y `/360?site=...`.
 
+### 4.13 Inicio Operativo y Cobertura (`src/features/home/`, Fase 5)
+- `homeService` / `useHome.ts`: consume `/home` (`poll` 45 s con caché `wa.home.cache` TTL `6 h`) y `/repo/coverage*` (`audit`, `complete`, `cancel` protegidos por `isAdmin` e invalidación esperada).
+- `HomePage`, `HomeActivityChart`, `DataCoverageCard`: reemplaza `dashboard/` en `/` con 6 KPIs interactivos, histograma horario apilado Recharts, sitios principales (`/360?site=`), alertas de hoy (`/live?tab=alertas`) y `<AnalyzerSessionBridge />`.
+
+### 4.14 Panorama Consolidado, Alcance y Comportamiento (`src/features/panorama/`, Fase 5)
+- `panoramaService` / `usePanorama.ts`: consume `/insights` (`days`, `site_id?`) con `keepPreviousData` y refresco de 60 s.
+- Exporta bloques transversales reutilizados por Centro 360: `ScopeSummary`, `AvailabilityStrip`, `BehaviorSummaryPanel`, `ActivityHeatGrid` (`7×24` local) y `DeltaChip`, junto con `TrendCharts` (Recharts `AreaChart`), `DataTableWidget` de centros/anomalías y `TagCloudCard`.
+
+### 4.15 Centro 360 (`src/features/site-intel/`, Fase 5)
+- `siteIntelService` / `useSite360.ts`: consume `/site360`, `/site360/{id}` (con carga progresiva `lite=1 -> full`), `/site360/compare/sensors` y `/site360/report/pdf`.
+- `SiteIntelPage`, `SiteGrid`, `SitePulseTiles`, `Site360Map3D` (alterna Mapbox 3D + hotspots DBSCAN contra `<LiveSitePanel compact />` en modo `vivo`), `SiteAdvancedPanel` (`RadarChart` 16 sectores + cinemática), `SiteScatterPanel` (clics en dispersión hacia `/revision?track=...`), `SensorComparisonPanel` y `PdfBatchModal`.
+
 ---
 
-## 5. Flujos Transversales Base (Vigente en Fase 4)
+## 5. Flujos Transversales Base (Vigente en Fase 5)
 
 ```text
 Navegador (React + Vite :3001)
@@ -148,6 +163,12 @@ Navegador (React + Vite :3001)
    │      ├── HTTP 401 (no /auth/*) ─► onUnauthorized() ─► analyzerSessionStore ─► AnalyzerSessionModal
    │      ├── !ok con metrics       ─► AnalyzerHttpError.metrics
    │      └── getErrorMessage()     ─► mensajes consistentes en UI / Toast
+   ├── Centro Consolidado (Fase 5)
+   │      ├── /         ──► HomePage ─► HomeActivityChart + DataCoverageCard ─► /live, /panorama, /360?site=
+   │      ├── /panorama ──► PanoramaPage ─► ScopeSummary + TrendCharts + ActivityHeatGrid + BehaviorSummaryPanel + TagCloudCard
+   │      └── /360      ──► SiteIntelPage ─┬─► SiteGrid / SitePulseTiles / SiteAdvancedPanel / SiteScatterPanel
+   │                                       ├─► Site360Map3D (Histórico 3D ↔ LiveSitePanel en vivo)
+   │                                       └─► SensorComparisonPanel + PdfBatchModal (/site360/report/pdf)
    ├── Entidades Raíz (Fase 2)
    │      ├── /zonas  ──► ZoneMap3D (polygon/circle/corridor → GeoJsonExtrusionLayer 2D/3D)
    │      └── /sitios ──► SitesPage ─► SiteMap3D (capas activas/excluidas + pines radar) ─► /360?site={id}
