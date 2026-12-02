@@ -1,0 +1,611 @@
+import type { ReactNode } from "react";
+import { useNavigate } from "react-router";
+import {
+  IconActivity,
+  IconAlertTriangle,
+  IconBroadcast,
+  IconChartDots3,
+  IconFileAnalytics,
+  IconHistory,
+  IconScale,
+  IconShip,
+  IconUser,
+} from "@tabler/icons-react";
+import { Alert, Button } from "@/components/ui";
+import {
+  AnalyzerSessionBridge,
+  useAuthSession,
+  usePermissions,
+} from "@/features/auth";
+import { ALERT_SEVERITY_META } from "@/features/live";
+import { getErrorMessage } from "@/services/analyzerHttp";
+import { fmtNum } from "@/utils/format";
+import { DataCoverageCard } from "../components/DataCoverageCard";
+import { HomeActivityChart } from "../components/HomeActivityChart";
+import { useHomeOverview } from "../hooks/useHome";
+
+interface QuickAction {
+  title: string;
+  text: string;
+  to: string;
+  icon: ReactNode;
+}
+
+const QUICK_ACTIONS: readonly QuickAction[] = [
+  {
+    title: "Ver radares en vivo",
+    text: "Mapa 3D con los tracks moviéndose en tiempo real y las zonas de cada centro.",
+    to: "/live",
+    icon: <IconBroadcast size={18} />,
+  },
+  {
+    title: "Revisar alertas",
+    text: "Alertas por comportamiento: reconocer, descartar o ubicar en el mapa.",
+    to: "/live?tab=alertas",
+    icon: <IconAlertTriangle size={18} />,
+  },
+  {
+    title: "Analizar un centro",
+    text: "Todo sobre un centro: actividad, horarios, zonas, comportamiento y video.",
+    to: "/360",
+    icon: <IconChartDots3 size={18} />,
+  },
+  {
+    title: "Panorama general",
+    text: "Tendencias, comparación entre centros y anomalías del período.",
+    to: "/panorama",
+    icon: <IconActivity size={18} />,
+  },
+  {
+    title: "¿Persona, barco o boya?",
+    text: "Verifica si lo que el radar llamó persona, embarcación o boya se comporta como tal.",
+    to: "/verificacion-categorias",
+    icon: <IconScale size={18} />,
+  },
+  {
+    title: "Generar un informe",
+    text: "PDF, Excel o CSV listos para enviar, con datos reales del período.",
+    to: "/informes",
+    icon: <IconFileAnalytics size={18} />,
+  },
+];
+
+function getGreeting(): string {
+  const hour = new Date().getHours();
+  if (hour < 6) return "Buenas noches";
+  if (hour < 13) return "Buenos días";
+  if (hour < 20) return "Buenas tardes";
+  return "Buenas noches";
+}
+
+function fmtCalendarDay(epoch?: number | null): string {
+  if (!epoch) return "—";
+  return new Date(epoch * 1000).toLocaleDateString("es-CL", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}
+
+function DeltaLabel({
+  current,
+  previous,
+}: {
+  current: number;
+  previous: number | null;
+}) {
+  if (!previous) return null;
+  const ratio = ((current - previous) / previous) * 100;
+  const up = ratio >= 0;
+  return (
+    <span className={up ? "text-emerald-400" : "text-rose-400"}>
+      {up ? "▲" : "▼"} {fmtNum(Math.abs(ratio), 0)}% vs ayer a esta hora
+    </span>
+  );
+}
+
+/**
+ * Operational landing page (`/`) presenting daily radar KPIs, hourly
+ * persona/embarcación distribution, top active centers, history retention,
+ * live alerts feed, quick links, and replica coverage.
+ */
+export function HomePage() {
+  const navigate = useNavigate();
+  const { betterUser, analyzerUser } = useAuthSession();
+  const { isAdmin } = usePermissions();
+  const overviewQuery = useHomeOverview();
+
+  const d = overviewQuery.data;
+  const displayUser = analyzerUser ?? betterUser;
+  const rawName = (displayUser?.name || displayUser?.email || "").trim();
+  const firstToken = rawName.split(/[\s@]/)[0] ?? "";
+  const firstName = firstToken.endsWith(".")
+    ? rawName.replace(/\.$/, "")
+    : firstToken;
+  const todayLabel = new Date().toLocaleDateString("es-CL", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  });
+
+  if (overviewQuery.isError && !d) {
+    return (
+      <div className="p-4 lg:p-6">
+        <AnalyzerSessionBridge />
+        <Alert variant="error">
+          {getErrorMessage(
+            overviewQuery.error,
+            "No se pudo cargar el resumen operativo de inicio.",
+          )}
+        </Alert>
+      </div>
+    );
+  }
+
+  if (!d) {
+    return (
+      <div className="p-4 lg:p-6">
+        <AnalyzerSessionBridge />
+        <div className="rounded-xl border border-border bg-foreground p-8 text-center text-sm text-secondary">
+          Preparando tu resumen del día…
+        </div>
+      </div>
+    );
+  }
+
+  const rep = d.replica;
+  const repAgeSeconds = rep?.last_ok && d.now ? d.now - rep.last_ok : Infinity;
+  const repOk = !rep?.error && repAgeSeconds < 300;
+  const alertsNew = d.alerts?.new ?? 0;
+  const cls = d.classes ?? {};
+  const topMax = Math.max(1, ...(d.top_sites ?? []).map((s) => s.tracks));
+  const recentAlerts = d.alerts_today?.recent ?? [];
+
+  return (
+    <div className="flex flex-col gap-4 p-4 lg:p-6">
+      <AnalyzerSessionBridge />
+
+      <section
+        aria-label="Resumen operativo del día"
+        className="flex flex-col justify-between gap-4 rounded-xl border border-border bg-foreground p-5 shadow-xs lg:flex-row lg:items-center"
+      >
+        <div className="max-w-3xl">
+          <p className="text-xs font-medium uppercase tracking-wider text-brand-200">
+            {todayLabel}
+          </p>
+          <h1 className="mt-1 text-2xl font-bold text-primary">
+            {getGreeting()}
+            {firstName ? `, ${firstName}` : ""}.
+          </h1>
+          <p className="mt-1.5 text-sm text-secondary">
+            {repOk ? (
+              <>
+                Todo está funcionando: los datos se copian desde la fuente cada
+                pocos segundos (retraso actual{" "}
+                <strong className="text-primary">
+                  {fmtNum(rep?.lag_s ?? 0)} s
+                </strong>
+                ).{" "}
+              </>
+            ) : (
+              <>
+                Atención: la réplica no se actualiza hace{" "}
+                {Number.isFinite(repAgeSeconds)
+                  ? `${fmtNum(repAgeSeconds / 60)} min`
+                  : "—"}
+                {rep?.error ? ` (${rep.error})` : ""}.{" "}
+              </>
+            )}
+            Hoy van{" "}
+            <strong className="text-primary">{fmtNum(d.tracks)}</strong> tracks
+            en <strong className="text-primary">{fmtNum(d.sites_active)}</strong>{" "}
+            centros
+            {alertsNew > 0 ? (
+              <>
+                , y hay{" "}
+                <strong className="text-rose-400">{fmtNum(alertsNew)}</strong>{" "}
+                alerta{alertsNew === 1 ? "" : "s"} esperando revisión.
+              </>
+            ) : (
+              ", sin alertas pendientes."
+            )}
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <Button
+            variant="solid"
+            size="md"
+            leftIcon={<IconBroadcast size={16} />}
+            onClick={() => navigate("/live")}
+          >
+            Abrir en vivo
+          </Button>
+          {alertsNew > 0 && (
+            <Button
+              variant="outline"
+              size="md"
+              leftIcon={<IconAlertTriangle size={16} />}
+              onClick={() => navigate("/live?tab=alertas")}
+            >
+              Revisar {fmtNum(alertsNew)} alertas
+            </Button>
+          )}
+        </div>
+      </section>
+
+      <section
+        aria-label="Indicadores del día"
+        className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6"
+      >
+        <button
+          type="button"
+          onClick={() => navigate("/panorama")}
+          className="flex flex-col items-start gap-1 rounded-xl border border-border bg-foreground p-3.5 text-left transition hover:border-accent"
+        >
+          <span className="flex items-center gap-1.5 text-xs text-sky-400">
+            <IconActivity size={15} />
+            <span className="font-medium text-secondary">
+              Tracks detectados hoy
+            </span>
+          </span>
+          <span className="text-2xl font-bold text-primary">
+            {fmtNum(d.tracks)}
+          </span>
+          <span className="text-[11px] text-secondary">
+            <DeltaLabel current={d.tracks} previous={d.tracks_prev} />
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => navigate("/verificacion-categorias")}
+          className="flex flex-col items-start gap-1 rounded-xl border border-border bg-foreground p-3.5 text-left transition hover:border-accent"
+        >
+          <span className="flex items-center gap-1.5 text-xs text-rose-400">
+            <IconUser size={15} />
+            <span className="font-medium text-secondary">Personas</span>
+          </span>
+          <span className="text-2xl font-bold text-rose-400">
+            {fmtNum(cls.persona ?? 0)}
+          </span>
+          <span className="text-[11px] text-secondary">
+            {fmtNum(d.tracks ? ((cls.persona ?? 0) / d.tracks) * 100 : 0, 1)}%
+            de los tracks
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => navigate("/panorama")}
+          className="flex flex-col items-start gap-1 rounded-xl border border-border bg-foreground p-3.5 text-left transition hover:border-accent"
+        >
+          <span className="flex items-center gap-1.5 text-xs text-cyan-400">
+            <IconShip size={15} />
+            <span className="font-medium text-secondary">Embarcaciones</span>
+          </span>
+          <span className="text-2xl font-bold text-cyan-400">
+            {fmtNum(cls.embarcacion ?? 0)}
+          </span>
+          <span className="text-[11px] text-secondary">
+            {fmtNum(
+              d.tracks ? ((cls.embarcacion ?? 0) / d.tracks) * 100 : 0,
+              1,
+            )}
+            % de los tracks
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => navigate("/live?tab=alertas")}
+          className="flex flex-col items-start gap-1 rounded-xl border border-border bg-foreground p-3.5 text-left transition hover:border-accent"
+        >
+          <span
+            className={`flex items-center gap-1.5 text-xs ${
+              alertsNew > 0 ? "text-rose-400" : "text-emerald-400"
+            }`}
+          >
+            <IconAlertTriangle size={15} />
+            <span className="font-medium text-secondary">
+              Alertas sin revisar
+            </span>
+          </span>
+          <span className="text-2xl font-bold text-primary">
+            {fmtNum(alertsNew)}
+          </span>
+          <span className="text-[11px] text-secondary">
+            {fmtNum(d.alerts_today?.total ?? 0)} generadas hoy
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => navigate("/live")}
+          className="flex flex-col items-start gap-1 rounded-xl border border-border bg-foreground p-3.5 text-left transition hover:border-accent"
+        >
+          <span className="flex items-center gap-1.5 text-xs text-violet-400">
+            <IconBroadcast size={15} />
+            <span className="font-medium text-secondary">Tracks vivos ahora</span>
+          </span>
+          <span className="text-2xl font-bold text-primary">
+            {d.live ? fmtNum(d.live.tracks) : "—"}
+          </span>
+          <span className="text-[11px] text-secondary">
+            {d.live
+              ? `${fmtNum(d.live.persona)} pers. · ${fmtNum(d.live.embarcacion)} emb.`
+              : "esperando el primer ciclo"}
+          </span>
+        </button>
+
+        {d.history && (
+          <button
+            type="button"
+            onClick={() => navigate("/360?period=vida")}
+            className="flex flex-col items-start gap-1 rounded-xl border border-border bg-foreground p-3.5 text-left transition hover:border-accent"
+          >
+            <span className="flex items-center gap-1.5 text-xs text-emerald-400">
+              <IconHistory size={15} />
+              <span className="font-medium text-secondary">
+                Historia guardada
+              </span>
+            </span>
+            <span className="text-2xl font-bold text-emerald-400">
+              {fmtNum(d.history.days, 0)} días
+            </span>
+            <span className="text-[11px] text-secondary">
+              {fmtNum(d.history.tracks)} tracks desde{" "}
+              {fmtCalendarDay(d.history.from)}
+            </span>
+          </button>
+        )}
+      </section>
+
+      <section
+        aria-label="Actividad horaria, centros más activos e historia"
+        className="grid grid-cols-1 gap-4 xl:grid-cols-3"
+      >
+        <div className="rounded-xl border border-border bg-foreground p-4 shadow-xs">
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold text-primary">
+              Actividad de hoy, hora a hora
+            </h3>
+            <span className="text-xs text-secondary">
+              {fmtNum(d.tracks_last_hour)} tracks en la última hora
+            </span>
+          </div>
+          <HomeActivityChart buckets={d.by_hour} height={230} />
+        </div>
+
+        <div className="rounded-xl border border-border bg-foreground p-4 shadow-xs">
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold text-primary">
+              Centros con más movimiento
+            </h3>
+            <button
+              type="button"
+              onClick={() => navigate("/360")}
+              className="text-xs font-medium text-brand-200 hover:underline"
+            >
+              ver todos →
+            </button>
+          </div>
+          <div className="flex flex-col gap-2">
+            {(d.top_sites ?? []).map((site) => (
+              <button
+                key={site.site_id}
+                type="button"
+                onClick={() => navigate(`/360?site=${site.site_id}`)}
+                className="flex flex-col gap-1 rounded-lg border border-border/70 bg-background/50 p-2.5 text-left transition hover:border-accent"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="truncate text-xs font-semibold text-primary">
+                    {site.name}
+                  </span>
+                  <span className="font-mono text-xs font-semibold text-primary">
+                    {fmtNum(site.tracks)}
+                  </span>
+                </div>
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-background">
+                  <div
+                    className="h-full rounded-full bg-cyan-400"
+                    style={{ width: `${(site.tracks / topMax) * 100}%` }}
+                  />
+                </div>
+                <span className="text-[11px] text-secondary">
+                  {fmtNum(site.persona)} pers. · {fmtNum(site.embarcacion)} emb.
+                </span>
+              </button>
+            ))}
+            {(d.top_sites ?? []).length === 0 && (
+              <p className="py-6 text-center text-xs text-secondary">
+                Sin actividad registrada hoy.
+              </p>
+            )}
+          </div>
+        </div>
+
+        {d.history && (
+          <div className="flex flex-col justify-between gap-3 rounded-xl border border-border bg-foreground p-4 shadow-xs">
+            <div>
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-sm font-semibold text-primary">
+                  Todo lo guardado en este equipo
+                </h3>
+                <span
+                  className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                    repOk
+                      ? "bg-emerald-500/15 text-emerald-300"
+                      : "bg-red-500/15 text-red-300"
+                  }`}
+                >
+                  {repOk
+                    ? `copiando · ${fmtNum(rep?.lag_s ?? 0)} s`
+                    : "réplica detenida"}
+                </span>
+              </div>
+              <p className="mt-1.5 text-xs text-secondary">
+                Desde el{" "}
+                <strong className="text-primary">
+                  {fmtCalendarDay(d.history.from)}
+                </strong>{" "}
+                ({fmtNum(d.history.days, 0)} días). Se copia cada 30 s en
+                segundo plano.
+              </p>
+
+              <div className="mt-3 grid grid-cols-3 gap-2">
+                {[
+                  { val: fmtNum(d.history.tracks), lbl: "tracks" },
+                  { val: fmtNum(d.history.points ?? 0), lbl: "posiciones" },
+                  {
+                    val: fmtNum(d.history.correlaciones ?? 0),
+                    lbl: "correlaciones",
+                  },
+                  { val: fmtNum(d.history.sites), lbl: "centros" },
+                  {
+                    val: fmtNum(d.history.persona),
+                    lbl: "personas",
+                    cls: "text-rose-400",
+                  },
+                  {
+                    val: fmtNum(d.history.embarcacion),
+                    lbl: "embarcaciones",
+                    cls: "text-cyan-400",
+                  },
+                ].map((stat) => (
+                  <div
+                    key={stat.lbl}
+                    className="rounded-lg border border-border/60 bg-background/50 p-2"
+                  >
+                    <p
+                      className={`font-mono text-sm font-bold text-primary ${stat.cls ?? ""}`}
+                    >
+                      {stat.val}
+                    </p>
+                    <p className="text-[10px] text-secondary">{stat.lbl}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <p className="text-[11px] text-secondary">
+                Se conservan {fmtNum(d.history.track_retention_days ?? 90)} días
+                de tracks y alertas, y {fmtNum(d.history.retention_days ?? 30)}{" "}
+                días de posiciones.
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  size="sm"
+                  variant="solid"
+                  onClick={() => navigate("/360?period=vida")}
+                >
+                  Ver vida completa de un centro
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => navigate("/repositorio")}
+                >
+                  Estado de la copia
+                </Button>
+              </div>
+            </div>
+          </div>
+        )}
+      </section>
+
+      <section aria-label="Accesos rápidos" className="flex flex-col gap-2">
+        <h3 className="text-sm font-semibold text-primary">
+          ¿Qué quieres hacer?
+        </h3>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {QUICK_ACTIONS.map((action) => (
+            <button
+              key={action.title}
+              type="button"
+              onClick={() => navigate(action.to)}
+              className="flex items-start gap-3 rounded-xl border border-border bg-foreground p-3.5 text-left transition hover:border-accent"
+            >
+              <span className="rounded-lg border border-border bg-background p-2 text-brand-200">
+                {action.icon}
+              </span>
+              <span className="flex flex-col gap-0.5">
+                <strong className="text-xs font-semibold text-primary">
+                  {action.title}
+                </strong>
+                <span className="text-xs text-secondary">{action.text}</span>
+              </span>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+        <section
+          aria-label="Últimas alertas de hoy"
+          className="rounded-xl border border-border bg-foreground p-4 shadow-xs"
+        >
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold text-primary">
+              Últimas alertas de hoy
+            </h3>
+            <button
+              type="button"
+              onClick={() => navigate("/live?tab=alertas")}
+              className="text-xs font-medium text-brand-200 hover:underline"
+            >
+              ir a alertas →
+            </button>
+          </div>
+          {recentAlerts.length > 0 ? (
+            <div className="flex flex-col gap-2">
+              {recentAlerts.map((ev) => {
+                const sevColor =
+                  ALERT_SEVERITY_META[ev.severity]?.color ?? "#64748b";
+                return (
+                  <button
+                    key={ev.id}
+                    type="button"
+                    onClick={() => navigate("/live?tab=alertas")}
+                    className="flex items-center justify-between gap-3 rounded-lg border border-border/70 bg-background/50 px-3 py-2 text-left text-xs transition hover:border-accent"
+                  >
+                    <span className="flex min-w-0 items-center gap-2.5">
+                      <span
+                        className="inline-block h-2.5 w-2.5 shrink-0 rounded-full"
+                        style={{ backgroundColor: sevColor }}
+                      />
+                      <span className="min-w-0">
+                        <strong className="block truncate text-primary">
+                          {ev.rule_name}
+                        </strong>
+                        <span className="block truncate text-[11px] text-secondary">
+                          {ev.site_name || `Centro ${ev.site_id}`} ·{" "}
+                          {ev.clase || "—"}
+                        </span>
+                      </span>
+                    </span>
+                    <span className="shrink-0 font-mono text-[11px] text-secondary">
+                      {new Date(ev.t * 1000).toLocaleTimeString("es-CL", {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <p className="py-6 text-center text-xs text-secondary">
+              No hubo alertas hoy.
+            </p>
+          )}
+        </section>
+
+        <DataCoverageCard compact admin={isAdmin} />
+      </div>
+    </div>
+  );
+}
+
+export default HomePage;
