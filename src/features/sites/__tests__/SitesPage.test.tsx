@@ -639,4 +639,31 @@ describe("SitesPage integration", () => {
     expect(updateSpy).not.toHaveBeenCalled();
     expect(estimateSpy).not.toHaveBeenCalled();
   });
+
+  it("preserves DOM input node and focus when editing a channel number", async () => {
+    vi.spyOn(sitesService, "list").mockResolvedValue([siteAlpha]);
+    vi.spyOn(sitesService, "listNvrs").mockResolvedValue(sampleNvrs);
+    vi.spyOn(sitesService, "getById").mockResolvedValue(detailAlpha);
+
+    renderSitesPage(queryClient);
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: /^Centro Alpha/i }),
+    );
+
+    const channelInput = (await screen.findByLabelText(
+      "Número de canal 1",
+    )) as HTMLInputElement;
+    channelInput.focus();
+    expect(document.activeElement).toBe(channelInput);
+
+    fireEvent.change(channelInput, { target: { value: "12" } });
+
+    const channelInputAfter = screen.getByLabelText(
+      "Número de canal 1",
+    ) as HTMLInputElement;
+    expect(channelInputAfter).toBe(channelInput);
+    expect(channelInputAfter.value).toBe("12");
+    expect(document.activeElement).toBe(channelInput);
+  });
 });

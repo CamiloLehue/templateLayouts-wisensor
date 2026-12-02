@@ -25,6 +25,10 @@ export interface SiteEditorProps {
   nvrs: NvrOption[];
 }
 
+interface DraftChannel extends SiteChannel {
+  _rowKey: string;
+}
+
 interface SiteDraft {
   name: string;
   empresa: string;
@@ -32,9 +36,30 @@ interface SiteDraft {
   nvr_id: string;
   pre_s: number;
   post_s: number;
-  channels: SiteChannel[];
+  channels: DraftChannel[];
   notes: string;
   pins: SitePin[];
+}
+
+let channelRowSeq = 0;
+
+function nextChannelRowKey(): string {
+  channelRowSeq += 1;
+  return `ch-row-${channelRowSeq}`;
+}
+
+function toDraftChannel(ch: SiteChannel): DraftChannel {
+  return {
+    ...ch,
+    zone_ids: [...(ch.zone_ids ?? [])],
+    _rowKey: nextChannelRowKey(),
+  };
+}
+
+function toSiteChannel(ch: DraftChannel): SiteChannel {
+  const { _rowKey: _unused, ...siteChannel } = ch;
+  void _unused;
+  return siteChannel;
 }
 
 function buildDraftFromDetail(detail: SiteDetail): SiteDraft {
@@ -48,10 +73,7 @@ function buildDraftFromDetail(detail: SiteDetail): SiteDraft {
     nvr_id: detail.nvr_id ?? "",
     pre_s: detail.pre_s ?? 10,
     post_s: detail.post_s ?? 20,
-    channels: (detail.channels ?? []).map((ch) => ({
-      ...ch,
-      zone_ids: [...(ch.zone_ids ?? [])],
-    })),
+    channels: (detail.channels ?? []).map(toDraftChannel),
     notes: detail.notes ?? "",
     pins: [...(detail.pins ?? [])],
   };
@@ -203,7 +225,7 @@ export function SiteEditor({ siteId, nvrs }: SiteEditorProps) {
           empresa: activeDraft.empresa.trim() || null,
           layers: activeDraft.layers,
           nvr_id: activeDraft.nvr_id || null,
-          channels: activeDraft.channels,
+          channels: activeDraft.channels.map(toSiteChannel),
           pre_s: Number(activeDraft.pre_s) || 0,
           post_s: Number(activeDraft.post_s) || 0,
           notes: activeDraft.notes,
@@ -226,12 +248,12 @@ export function SiteEditor({ siteId, nvrs }: SiteEditorProps) {
       ...activeDraft,
       channels: [
         ...activeDraft.channels,
-        {
+        toDraftChannel({
           channel: activeDraft.channels.length + 1,
           name: "",
           zone_ids: [],
           default: true,
-        },
+        }),
       ],
     });
   };
@@ -494,7 +516,7 @@ export function SiteEditor({ siteId, nvrs }: SiteEditorProps) {
           <div className="space-y-2.5">
             {activeDraft.channels.map((ch, idx) => (
               <div
-                key={`${idx}-${ch.channel}`}
+                key={ch._rowKey}
                 className="space-y-2 rounded-lg border border-border bg-background/50 p-2.5"
               >
                 <div className="flex flex-wrap items-center gap-2">
