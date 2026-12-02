@@ -10,6 +10,7 @@ import { Alert, Button, Checkbox, Input } from "@/components/ui";
 import { DataTableWidget, type TableColumn } from "@/components/widgets";
 import { AnalyzerSessionBridge, usePermissions } from "@/features/auth";
 import { useSitesList } from "@/features/sites";
+import { EvidencePanel } from "@/features/video-analytics";
 import { getErrorMessage } from "@/services/analyzerHttp";
 import { fmtDur, fmtNum } from "@/utils/format";
 import { TrackDetail } from "../components/TrackDetail";
@@ -758,6 +759,12 @@ export function ReviewPage() {
           onLabel={(labelId) => void handleLabelSelected(labelId)}
           onRemoveLabel={() => void handleUnlabelSelected()}
           onSelectTrack={(key) => selectTrack(key)}
+          renderEvidenceSlot={(detail) => (
+            <EvidencePanel
+              detail={detail}
+              onReloadTrack={() => void tracksQuery.refetch()}
+            />
+          )}
         />
       ) : (
         <div className="rounded-xl border border-dashed border-border bg-foreground p-8 text-center text-sm text-secondary">
