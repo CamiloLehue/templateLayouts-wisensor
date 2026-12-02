@@ -2,13 +2,14 @@
 
 > Documento vivo del frontend **Wisensor Analyzer** en React + TypeScript (`/Users/roco/Desktop/SystemsAST/analyzer_pro/analyzer-front`). Se actualiza al cerrar cada fase de [PLAN_MIGRACION_FRONTEND.md](/Users/roco/Desktop/SystemsAST/analyzer/PLAN_MIGRACION_FRONTEND.md).
 
-**Última fase completada:** Fase 0 — Fundación Técnica, Mapbox 3D, Adaptador HTTP y Documentación Global.
+**Última fase completada:** Fase 1 — Autenticación Dual, Sesión y Control de Roles (`src/features/auth/`).
 
 ---
 
 ## 1. Alcance y Límites del Sistema
 
 - **Migración 100% Frontend:** Toda la lógica de negocio, ML, DuckDB, NVR, YOLO, alertas y reportes permanece en `/Users/roco/Desktop/SystemsAST/analyzer/backend/` (puerto `8090`). Este repositorio consume `/api/*` vía proxy Vite en desarrollo (`VITE_API_PROXY_TARGET="http://127.0.0.1:8090"`).
+- **Backend de Auth del Template (solo lectura):** `/Users/roco/Desktop/SystemsAST/analyzer_pro/analyzer-back/` (puerto `8000`) ya implementa BetterAuth (`/api/auth/sign-in/email`, `/get-session`, `/sign-out`, `/sign-up/email`) y perfiles/compañías para `libs/better-auth`. Mientras ambos backends convivan antes de unificarse, `src/features/auth/` coordina ambas sesiones sin modificar `Lock`.
 - **Prototipo origen (solo lectura):** `/Users/roco/Desktop/SystemsAST/analyzer/frontend/`.
 - **Zonas protegidas por `.templatelock` (`Lock`):**
   - `libs/`, `tsconfig*.json`, `vite.config.ts`, `eslint.config.js`
@@ -51,6 +52,7 @@ src/features/<feature>/
 |---|---|---|
 | `centers/` | **Eliminada** (Fase 0) | Contenía modelo genérico incompatible (`/centers/`). Será reemplazada por `sites/` en Fase 2. |
 | `360/` | **Eliminada** (Fase 0) | Carpeta vacía con nombre numérico. Será reemplazada por `site-intel/` en Fase 5 (ruta `/360`). |
+| `auth/` | **Completa** (Fase 1) | Sesión dual (`libs/better-auth` en `:8000` + FastAPI `/api/auth/*` en `:8090`), `useAuthSession`, `usePermissions`, `AnalyzerSessionModal` y [README.md](src/features/auth/README.md). |
 | `dashboard/` | Activa temporalmente en `/` | Sirve como placeholder de Inicio hasta Fase 5 (`home/`). |
 | `live/` | Maqueta base (`Live.tsx`) | Conservada; se conectará a `BaseMap` 3D y alertas en Fase 4. |
 | `tracks/` | Creada vacía | Lista para poblar en Fase 3. |
@@ -94,15 +96,23 @@ Construida íntegramente sobre `react-map-gl` (`7.1.7`) + `mapbox-gl`:
 - `Modal` (`src/components/ui/Modal.tsx`): portal en `document.body`, accesible (`role="dialog"`, `aria-modal="true"`, `aria-labelledby`), cierre con `Escape` y backdrop configurable.
 - `ScatterChartWidget` (`src/components/widgets/charts/ScatterChartWidget.tsx`): scatter/bubble basado en `Recharts` dentro de `WidgetContainer`, con soporte `zKey`, `colorKey` y callback `onPointClick`.
 
+### 4.6 Autenticación Dual y Roles (`src/features/auth/`, Fase 1)
+- `authService` (`src/features/auth/services/auth.service.ts`): consume `/auth/me`, `/auth/login`, `/auth/logout` vía `analyzerHttp`, más `resolvePermissions(betterUser, analyzerUser)` combinando roles de `analyzer-back` (`superadmin`/`admin`/`cliente`, `type_client`, `is_superuser`) y `analyzer/backend` (`admin`/`operador`/`lector`), priorizando `"lector"` como salvaguarda de solo lectura.
+- `analyzerSessionStore` (`src/features/auth/hooks/analyzerSessionStore.ts`): store externo vía `useSyncExternalStore` con una única suscripción ref-counted a `onUnauthorized()` para sincronizar `analyzerSessionRequired` entre múltiples consumidores sin provocar re-renders en `usePermissions()`.
+- `useAuthSession` / `usePermissions`: coordinan `useBetterSession`/`useBetterAuth` (`Lock`) con la sesión opcional `nx_session` de `:8090` (`checkAnalyzerSession` opt-in, `retry: false`) y cierre de sesión combinado.
+- `AnalyzerSessionModal` (`src/features/auth/components/AnalyzerSessionModal.tsx`): puente modal accesible que aparece cuando el backend analizador responde `401` (`onUnauthorized`), limpia estado al reabrir y bloquea cierre mientras el envío está en curso.
+- Detalles de auditoría de `analyzer-back/app/routes/Auth.py` documentados en `src/features/auth/README.md`.
+
 ---
 
-## 5. Flujos Transversales Base (Vigente en Fase 0)
+## 5. Flujos Transversales Base (Vigente en Fase 1)
 
 ```text
 Navegador (React + Vite :3001)
+   ├── BetterAuth (VITE_AUTH_URL=:8000) ──► analyzer-back (sign-in/email, get-session, sign-out)
    ├── /api/*  ──(Vite proxy en desarrollo)──► Backend FastAPI (:8090)
    ├── analyzerHttp (JSON / FormData / Blob / AbortSignal)
-   │      ├── HTTP 401 (no /auth/*) ─► onUnauthorized() ─► limpieza de sesión (Fase 1)
+   │      ├── HTTP 401 (no /auth/*) ─► onUnauthorized() ─► analyzerSessionStore ─► AnalyzerSessionModal
    │      └── !ok con metrics       ─► AnalyzerHttpError.metrics
    └── BaseMap (Mapbox GL 3D)
           ├── Terrain3DLayer (DEM + Sky)
