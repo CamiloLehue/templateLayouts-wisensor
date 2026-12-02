@@ -180,8 +180,9 @@ export interface ReviewTrackEvidenceItem {
 }
 
 /** Zone shape embedded inside `ReviewTrackDetail.site`. */
-export type ReviewSiteZone = Omit<SiteZone, "active"> & {
+export type ReviewSiteZone = Omit<SiteZone, "active" | "color"> & {
   active?: boolean;
+  color?: string;
 };
 
 /** Site metadata returned inside `GET /review/tracks/{key}`. */

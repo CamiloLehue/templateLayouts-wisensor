@@ -363,15 +363,19 @@ export function TrackDetail({
       : null;
 
   const handleFindSimilar = async () => {
-    const res = await similarMutation.mutateAsync({
-      trackKey: detail.track_key,
-      params: { k: 30, hours: 72, unlabeled_only: true },
-    });
-    setSimilarState({
-      key: trackKey,
-      rows: res.results,
-      picked: [],
-    });
+    try {
+      const res = await similarMutation.mutateAsync({
+        trackKey: detail.track_key,
+        params: { k: 30, hours: 72, unlabeled_only: true },
+      });
+      setSimilarState({
+        key: trackKey,
+        rows: res.results,
+        picked: [],
+      });
+    } catch {
+      // Handled by useSimilarReviewTracks onError toast
+    }
   };
 
   const handleBatchSimilar = async (labelId: string) => {
@@ -379,18 +383,22 @@ export function TrackDetail({
       return;
     }
     const targetKeys = [...pickedSimilar];
-    await batchLabelMutation.mutateAsync({
-      trackKeys: targetKeys,
-      label: labelId,
-    });
-    setSimilarState((prev) => ({
-      key: trackKey,
-      rows:
-        prev.key === trackKey && prev.rows
-          ? prev.rows.filter((item) => !targetKeys.includes(item.track_key))
-          : prev.rows,
-      picked: [],
-    }));
+    try {
+      await batchLabelMutation.mutateAsync({
+        trackKeys: targetKeys,
+        label: labelId,
+      });
+      setSimilarState((prev) => ({
+        key: trackKey,
+        rows:
+          prev.key === trackKey && prev.rows
+            ? prev.rows.filter((item) => !targetKeys.includes(item.track_key))
+            : prev.rows,
+        picked: [],
+      }));
+    } catch {
+      // Handled by useBatchLabelTracks onError toast
+    }
   };
 
   const togglePickSimilar = (key: string) => {

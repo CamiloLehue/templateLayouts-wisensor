@@ -196,7 +196,7 @@ vi.mock("@/libs/sonner", () => ({
 }));
 
 vi.mock("@/features/classification", () => ({
-  LABELS_SUMMARY_QUERY_KEY: ["ml", "labels-summary"],
+  LABELS_SUMMARY_QUERY_KEY: ["labels", "summary"],
   TrackClassCheck: ({ trackKey }: { trackKey: string }) => (
     <div data-testid="mock-track-class-check" data-track-key={trackKey}>
       TrackClassCheck {trackKey}
@@ -410,17 +410,29 @@ describe("ReviewPage & TrackDetail", () => {
     expect(
       screen.getByTestId("map-source-review-zones-source"),
     ).toBeInTheDocument();
-    expect(
-      screen.getByTestId("map-source-review-track-source"),
-    ).toBeInTheDocument();
-    expect(mockMapState.mapInstance.fitBounds).toHaveBeenCalled();
+    const trackSource = screen.getByTestId("map-source-review-track-source");
+    expect(trackSource).toBeInTheDocument();
+    const trackGeoJson = JSON.parse(
+      trackSource.getAttribute("data-geojson") || "{}",
+    ) as GeoJSON.FeatureCollection<GeoJSON.LineString>;
+    expect(trackGeoJson.features.length).toBeGreaterThan(0);
+    expect(trackGeoJson.features[0].geometry.coordinates[0]).toEqual([
+      -73.1, -42.1,
+    ]);
+    expect(mockMapState.mapInstance.fitBounds).toHaveBeenCalledWith(
+      [
+        [-73.1, -42.1],
+        [-73.092, -42.092],
+      ],
+      expect.objectContaining({ padding: 48 }),
+    );
 
     // SpeedProfile SVG rendered with threshold line
     expect(screen.getByTestId("review-speed-profile")).toBeInTheDocument();
     expect(screen.getByTestId("mock-site-provenance")).toBeInTheDocument();
   });
 
-  it("handles row selection, ArrowDown, Escape, and number key shortcuts (ignoring inputs)", async () => {
+  it("handles row selection, ArrowDown, Escape, number shortcuts, and search param sync", async () => {
     const setLabelSpy = vi
       .spyOn(reviewService, "setLabel")
       .mockResolvedValue({ saved: 1, label: "embarcacion" });
@@ -435,7 +447,7 @@ describe("ReviewPage & TrackDetail", () => {
       );
     });
 
-    // Click row 10-102
+    // Click row 10-102 and verify URL ?track= sync
     fireEvent.click(screen.getByText("10-102"));
     await waitFor(() => {
       expect(screen.getByTestId("mock-track-class-check")).toHaveAttribute(
@@ -443,6 +455,7 @@ describe("ReviewPage & TrackDetail", () => {
         "10-102",
       );
     });
+    expect(mockSearchParamsState.setSpy).toHaveBeenCalledWith("track=10-102");
 
     // Typing "1" inside search input must NOT trigger labeling shortcut
     const searchInput = screen.getByPlaceholderText("Buscar track…");
@@ -455,15 +468,16 @@ describe("ReviewPage & TrackDetail", () => {
       expect(setLabelSpy).toHaveBeenCalledWith("10-102", "embarcacion");
     });
 
-    // Pressing Escape clears selected track
+    // Pressing Escape clears selected track and removes ?track= param
     fireEvent.keyDown(window, { key: "Escape" });
     await waitFor(() => {
       expect(
         screen.queryByTestId("mock-track-class-check"),
       ).not.toBeInTheDocument();
     });
+    expect(mockSearchParamsState.setSpy).toHaveBeenLastCalledWith("");
 
-    // Pressing ArrowDown selects first track again
+    // Pressing ArrowDown selects first track again and syncs ?track=
     fireEvent.keyDown(window, { key: "ArrowDown" });
     await waitFor(() => {
       expect(screen.getByTestId("mock-track-class-check")).toHaveAttribute(
@@ -471,6 +485,9 @@ describe("ReviewPage & TrackDetail", () => {
         "10-101",
       );
     });
+    expect(mockSearchParamsState.setSpy).toHaveBeenLastCalledWith(
+      "track=10-101",
+    );
   });
 
   it("blocks labeling buttons, batch actions, and number shortcuts when canMutate === false", async () => {
@@ -570,6 +587,9 @@ describe("ReviewPage & TrackDetail", () => {
         "10-102",
       );
     });
+    expect(mockSearchParamsState.setSpy).toHaveBeenLastCalledWith(
+      "track=10-102",
+    );
 
     // Direct TrackDetail render with Fase 6 extensible slots
     const onOpenAddToCase = vi.fn();
@@ -598,5 +618,91 @@ describe("ReviewPage & TrackDetail", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /Agregar a caso/i }));
     expect(onOpenAddToCase).toHaveBeenCalledWith("10-101");
+  });
+
+  it("supports Quitar etiqueta, Track column sorting, smooth min_points editing, and safe error handling on failed mutations", async () => {
+    const unhandled: unknown[] = [];
+    const onUnhandled = (event: PromiseRejectionEvent) => {
+      unhandled.push(event.reason);
+    };
+    window.addEventListener("unhandledrejection", onUnhandled);
+
+    try {
+      vi.spyOn(reviewService, "getTrackDetail").mockImplementation(
+        async (key) => ({
+          ...makeDetail(key),
+          label: { track_key: key, label: "embarcacion" },
+        }),
+      );
+      const removeSpy = vi
+        .spyOn(reviewService, "removeLabel")
+        .mockResolvedValue({ ok: true });
+      vi.spyOn(reviewService, "setLabel").mockRejectedValueOnce(
+        new Error("Error al guardar"),
+      );
+      vi.spyOn(reviewService, "findSimilar").mockRejectedValueOnce(
+        new Error("Fallo de similitud"),
+      );
+
+      renderWithQuery(<ReviewPage />);
+
+      await waitFor(() => {
+        expect(screen.getByTestId("mock-track-class-check")).toHaveAttribute(
+          "data-track-key",
+          "10-101",
+        );
+      });
+
+      // min_points input can be cleared mid-edit without snapping to "1", and clamps on blur
+      const minPtsInput = screen.getByLabelText(
+        "Mínimo de puntos",
+      ) as HTMLInputElement;
+      fireEvent.change(minPtsInput, { target: { value: "" } });
+      expect(minPtsInput.value).toBe("");
+      fireEvent.change(minPtsInput, { target: { value: "25" } });
+      expect(minPtsInput.value).toBe("25");
+      fireEvent.blur(minPtsInput);
+      expect(minPtsInput.value).toBe("25");
+
+      // Track header sorts on track_key (clicking twice switches asc -> desc: 10-102 first)
+      const trackHeader = screen.getByRole("columnheader", { name: /^Track/i });
+      fireEvent.click(trackHeader);
+      fireEvent.click(trackHeader);
+      const firstRowCode = screen
+        .getAllByRole("row")[1]
+        ?.querySelector("code")?.textContent;
+      expect(firstRowCode).toBe("10-102");
+
+      // Quitar etiqueta invokes removeLabel
+      fireEvent.click(
+        screen.getByRole("button", { name: /Quitar etiqueta/i }),
+      );
+      await waitFor(() => {
+        expect(removeSpy).toHaveBeenCalledWith("10-101");
+      });
+
+      // Failed label mutation triggers toast.error without advancing or unhandled rejection
+      fireEvent.click(screen.getByRole("button", { name: /Persona/i }));
+      await waitFor(() => {
+        expect(mockToast.error).toHaveBeenCalledWith("Error al guardar");
+      });
+      expect(screen.getByTestId("mock-track-class-check")).toHaveAttribute(
+        "data-track-key",
+        "10-101",
+      );
+
+      // Failed similar mutation triggers toast.error without unhandled rejection
+      fireEvent.click(
+        screen.getByRole("button", { name: /Buscar similares/i }),
+      );
+      await waitFor(() => {
+        expect(mockToast.error).toHaveBeenCalledWith("Fallo de similitud");
+      });
+
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(unhandled).toHaveLength(0);
+    } finally {
+      window.removeEventListener("unhandledrejection", onUnhandled);
+    }
   });
 });

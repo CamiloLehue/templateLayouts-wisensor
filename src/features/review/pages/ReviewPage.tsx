@@ -88,6 +88,8 @@ export function ReviewPage() {
     search: "",
     limit: 300,
   });
+  const [minPointsInput, setMinPointsInput] = useState("10");
+  const [searchInput, setSearchInput] = useState("");
 
   const [selectedState, setSelectedState] = useState<{
     key: string | null;
@@ -177,13 +179,17 @@ export function ReviewPage() {
       const nextRow =
         currentIdx >= 0 ? (rows[currentIdx + 1] ?? rows[currentIdx - 1]) : null;
 
-      await labelMutation.mutateAsync({
-        trackKey: selectedKey,
-        label: labelId,
-      });
+      try {
+        await labelMutation.mutateAsync({
+          trackKey: selectedKey,
+          label: labelId,
+        });
 
-      if (filters.unlabeled && nextRow) {
-        selectTrack(nextRow.track_key);
+        if (filters.unlabeled && nextRow) {
+          selectTrack(nextRow.track_key);
+        }
+      } catch {
+        // Handled by useLabelTrack onError toast
       }
     },
     [
@@ -200,7 +206,11 @@ export function ReviewPage() {
     if (!canMutate || !selectedKey || unlabelMutation.isPending) {
       return;
     }
-    await unlabelMutation.mutateAsync(selectedKey);
+    try {
+      await unlabelMutation.mutateAsync(selectedKey);
+    } catch {
+      // Handled by useUnlabelTrack onError toast
+    }
   }, [canMutate, selectedKey, unlabelMutation]);
 
   const handleBatchSubmit = useCallback(async () => {
@@ -212,12 +222,27 @@ export function ReviewPage() {
     ) {
       return;
     }
-    await batchMutation.mutateAsync({
-      trackKeys: selectedBatchKeys,
-      label: batchLabelId,
-    });
-    setSelectedBatchKeys([]);
+    try {
+      await batchMutation.mutateAsync({
+        trackKeys: selectedBatchKeys,
+        label: batchLabelId,
+      });
+      setSelectedBatchKeys([]);
+    } catch {
+      // Handled by useBatchLabelTracks onError toast
+    }
   }, [batchLabelId, batchMutation, canMutate, selectedBatchKeys]);
+
+  // Debounce search query updates (250 ms) while allowing immediate Enter flush
+  useEffect(() => {
+    if ((filters.search ?? "") === searchInput) {
+      return undefined;
+    }
+    const timer = window.setTimeout(() => {
+      setFilters((prev) => ({ ...prev, search: searchInput }));
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [filters.search, searchInput]);
 
   // Global keyboard shortcuts: 1-9 label, ArrowDown/ArrowUp navigate, Escape clear
   useEffect(() => {
@@ -307,7 +332,7 @@ export function ReviewPage() {
   const columns = useMemo<TableColumn<ReviewTrackRow>[]>(() => {
     const base: TableColumn<ReviewTrackRow>[] = [
       {
-        key: "track_key",
+        key: "estado",
         header: "Sel.",
         width: 44,
         render: (_value, row) => (
@@ -338,7 +363,7 @@ export function ReviewPage() {
 
     base.push(
       {
-        key: "id_correlacion",
+        key: "track_key",
         header: "Track",
         render: (_val, row) => (
           <code className="font-mono text-xs text-primary">
@@ -576,13 +601,26 @@ export function ReviewPage() {
             type="number"
             min={1}
             fullWidth={false}
-            value={String(filters.min_points ?? 10)}
-            onChange={(event) =>
-              setFilters((prev) => ({
-                ...prev,
-                min_points: Math.max(1, Number(event.target.value) || 1),
-              }))
-            }
+            value={minPointsInput}
+            onChange={(event) => {
+              const raw = event.target.value;
+              setMinPointsInput(raw);
+              if (raw.trim() !== "") {
+                const parsed = Math.floor(Number(raw));
+                if (Number.isFinite(parsed) && parsed >= 1) {
+                  setFilters((prev) => ({ ...prev, min_points: parsed }));
+                }
+              }
+            }}
+            onBlur={() => {
+              const parsed = Math.floor(Number(minPointsInput));
+              const clamped =
+                minPointsInput.trim() !== "" && Number.isFinite(parsed)
+                  ? Math.max(1, parsed)
+                  : Math.max(1, filters.min_points ?? 10);
+              setMinPointsInput(String(clamped));
+              setFilters((prev) => ({ ...prev, min_points: clamped }));
+            }}
             className="w-20 py-1 text-xs"
             title="Mínimo de puntos"
           />
@@ -591,10 +629,13 @@ export function ReviewPage() {
             aria-label="Buscar track por ID"
             placeholder="Buscar track…"
             fullWidth={false}
-            value={filters.search ?? ""}
-            onChange={(event) =>
-              setFilters((prev) => ({ ...prev, search: event.target.value }))
-            }
+            value={searchInput}
+            onChange={(event) => setSearchInput(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                setFilters((prev) => ({ ...prev, search: searchInput }));
+              }
+            }}
             className="w-40 py-1 text-xs"
           />
 
@@ -604,7 +645,13 @@ export function ReviewPage() {
             variant="outline"
             leftIcon={<IconRefresh size={14} />}
             isLoading={tracksQuery.isFetching}
-            onClick={() => void tracksQuery.refetch()}
+            onClick={() => {
+              if ((filters.search ?? "") !== searchInput) {
+                setFilters((prev) => ({ ...prev, search: searchInput }));
+                return;
+              }
+              void tracksQuery.refetch();
+            }}
           >
             Recargar
           </Button>
@@ -669,6 +716,7 @@ export function ReviewPage() {
       {listOpen && (
         <section aria-label="Cola de tracks para revisión">
           <DataTableWidget<ReviewTrackRow>
+            key={JSON.stringify(filters)}
             title="Cola de tracks"
             headerActions={
               rows.length > 0 ? (
