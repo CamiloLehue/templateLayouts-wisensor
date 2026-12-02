@@ -4,7 +4,10 @@ import logoBlack from "@/assets/company/AST-LOGO_NEGRO.png";
 import { IconBrain, IconBrandParsinta, IconCapStraight, IconCategory, IconChecklist, IconCirclesRelation, IconDatabase, IconEaseInOutControlPoints, IconFileAnalytics, IconFlagCheck, IconHexagonLetterA, IconHexagonLetterZ, IconLayoutDashboard, IconLivePhoto, IconLiveView, IconPackageImport, IconView360Number } from "@tabler/icons-react";
 import React from "react";
 import Dashboard from "@/features/dashboard/pages/Dashboard";
+import { ClassCheckPage, ModelPage } from "@/features/classification";
+import { ReviewPage } from "@/features/review";
 import { SitesPage } from "@/features/sites";
+import { TracksPage } from "@/features/tracks";
 import { ZonesPage } from "@/features/zones";
 
 // Imports del template (rutas base de la plantilla)
@@ -120,9 +123,9 @@ export const NAVIGATION_DATA: NavigationItem[] = [
     link: "/verificacion-categorias",
     category: "detección",
     icon: IconCategory,
-    component: Dashboard,
+    component: ClassCheckPage,
     target: false,
-    state: false,
+    state: true,
   },
   {
     id: 4,
@@ -130,9 +133,9 @@ export const NAVIGATION_DATA: NavigationItem[] = [
     link: "/modelo-ml",
     category: "detección",
     icon: IconBrain,
-    component: Dashboard,
+    component: ModelPage,
     target: false,
-    state: false,
+    state: true,
   },
   // category: "análisis y datos",
   {
@@ -171,9 +174,9 @@ export const NAVIGATION_DATA: NavigationItem[] = [
     link: "/tracks",
     category: "análisis y datos",
     icon: IconEaseInOutControlPoints,
-    component: Dashboard,
+    component: TracksPage,
     target: false,
-    state: false,
+    state: true,
   },
   {
     id: 9,
@@ -246,9 +249,9 @@ export const NAVIGATION_DATA_HEADER: NavigationItem[] = [
     link: "/revision",
     icon: IconFlagCheck,
     category: "intelligence",
-    component: Dashboard,
+    component: ReviewPage,
     target: false,
-    state: false,
+    state: true,
   },
   {
     id: 6,

@@ -4,17 +4,27 @@ import {
   NAVIGATION_DATA,
   NAVIGATION_DATA_HEADER,
 } from "@/config/ConfigServer";
+import { ClassCheckPage, ModelPage } from "@/features/classification";
+import { ReviewPage } from "@/features/review";
 import { SitesPage } from "@/features/sites";
+import { TracksPage } from "@/features/tracks";
 import { ZonesPage } from "@/features/zones";
 
 describe("ConfigServer", () => {
-  it("returns NAVIGATION_APP with unique links and '/', '/sitios', '/zonas' active", () => {
+  it("returns NAVIGATION_APP with unique links and active Fase 2 + Fase 3 routes", () => {
     const { useConfigApp } = configServer();
     const links = useConfigApp.NAVIGATION_APP.map((item) => item.link);
 
     expect(new Set(links).size).toBe(links.length);
     expect(useConfigApp.NAVIGATION_APP.every((item) => item.state)).toBe(true);
-    expect(links).toEqual(["/", "/sitios", "/zonas"]);
+    expect(links).toEqual([
+      "/",
+      "/sitios",
+      "/verificacion-categorias",
+      "/modelo-ml",
+      "/zonas",
+      "/tracks",
+    ]);
 
     const home = useConfigApp.NAVIGATION_APP.find((item) => item.link === "/");
     expect(home).toMatchObject({
@@ -35,6 +45,28 @@ describe("ConfigServer", () => {
       state: true,
     });
 
+    const classCheck = useConfigApp.NAVIGATION_APP.find(
+      (item) => item.link === "/verificacion-categorias",
+    );
+    expect(classCheck).toMatchObject({
+      id: 3,
+      name: "Verificación Categorías",
+      category: "detección",
+      component: ClassCheckPage,
+      state: true,
+    });
+
+    const modelMl = useConfigApp.NAVIGATION_APP.find(
+      (item) => item.link === "/modelo-ml",
+    );
+    expect(modelMl).toMatchObject({
+      id: 4,
+      name: "Modelo y confiabilidad",
+      category: "detección",
+      component: ModelPage,
+      state: true,
+    });
+
     const zones = useConfigApp.NAVIGATION_APP.find(
       (item) => item.link === "/zonas",
     );
@@ -45,9 +77,20 @@ describe("ConfigServer", () => {
       component: ZonesPage,
       state: true,
     });
+
+    const tracks = useConfigApp.NAVIGATION_APP.find(
+      (item) => item.link === "/tracks",
+    );
+    expect(tracks).toMatchObject({
+      id: 8,
+      name: "Tracks y similitud",
+      category: "análisis y datos",
+      component: TracksPage,
+      state: true,
+    });
   });
 
-  it("returns NAVIGATION_APP_HEADER with '/live' active and hides inactive placeholder routes", () => {
+  it("returns NAVIGATION_APP_HEADER with '/live' and '/revision' active and hides inactive placeholder routes", () => {
     const { useConfigApp } = configServer();
     const headerLinks = useConfigApp.NAVIGATION_APP_HEADER.map(
       (item) => item.link,
@@ -56,13 +99,23 @@ describe("ConfigServer", () => {
     expect(useConfigApp.NAVIGATION_APP_HEADER.every((item) => item.state)).toBe(
       true,
     );
-    expect(headerLinks).toContain("/live");
+    expect(headerLinks).toEqual(["/live", "/revision"]);
+
+    const revision = useConfigApp.NAVIGATION_APP_HEADER.find(
+      (item) => item.link === "/revision",
+    );
+    expect(revision).toMatchObject({
+      id: 5,
+      name: "Revisión",
+      category: "intelligence",
+      component: ReviewPage,
+      state: true,
+    });
 
     const inactiveHeaderLinks = [
       "/panorama",
       "/360",
       "/casos",
-      "/revision",
       "/videoanalitica",
     ];
     for (const link of inactiveHeaderLinks) {
