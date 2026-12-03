@@ -9,6 +9,7 @@ import {
 import { Alert, Button, Checkbox, Input } from "@/components/ui";
 import { DataTableWidget, type TableColumn } from "@/components/widgets";
 import { AnalyzerSessionBridge, usePermissions } from "@/features/auth";
+import { AddToCaseModal } from "@/features/cases";
 import { useSitesList } from "@/features/sites";
 import { EvidencePanel } from "@/features/video-analytics";
 import { getErrorMessage } from "@/services/analyzerHttp";
@@ -104,6 +105,7 @@ export function ReviewPage() {
   }));
   const [rawSelectedBatchKeys, setSelectedBatchKeys] = useState<string[]>([]);
   const [rawBatchLabelId, setBatchLabelId] = useState<string>("");
+  const [addToCaseKeys, setAddToCaseKeys] = useState<string[]>([]);
   const [listOpen, setListOpen] = useState(true);
 
   const tracksQuery = useReviewTracks(filters);
@@ -704,6 +706,17 @@ export function ReviewPage() {
               Etiquetar seleccionados
             </Button>
 
+            {canMutate && (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => setAddToCaseKeys(selectedBatchKeys)}
+              >
+                Agregar a caso
+              </Button>
+            )}
+
             <Button
               type="button"
               size="sm"
@@ -759,6 +772,9 @@ export function ReviewPage() {
           onLabel={(labelId) => void handleLabelSelected(labelId)}
           onRemoveLabel={() => void handleUnlabelSelected()}
           onSelectTrack={(key) => selectTrack(key)}
+          onOpenAddToCase={
+            canMutate ? (key) => setAddToCaseKeys([key]) : undefined
+          }
           renderEvidenceSlot={(detail) => (
             <EvidencePanel
               detail={detail}
@@ -772,6 +788,14 @@ export function ReviewPage() {
             ? "Buscando tracks…"
             : "Seleccione un track de la lista o ajuste los filtros para iniciar la revisión."}
         </div>
+      )}
+
+      {addToCaseKeys.length > 0 && (
+        <AddToCaseModal
+          open
+          trackKeys={addToCaseKeys}
+          onClose={() => setAddToCaseKeys([])}
+        />
       )}
     </div>
   );
