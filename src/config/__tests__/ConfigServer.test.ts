@@ -9,6 +9,7 @@ import { ClassCheckPage, ModelPage } from "@/features/classification";
 import { HomePage } from "@/features/home";
 import { IntegrationsPage } from "@/features/integrations";
 import { PanoramaPage } from "@/features/panorama";
+import { ReportsPage } from "@/features/reports";
 import { ReviewPage } from "@/features/review";
 import { SiteIntelPage } from "@/features/site-intel";
 import { SitesPage } from "@/features/sites";
@@ -36,6 +37,7 @@ describe("ConfigServer", () => {
       "/analisis-zonas",
       "/tracks",
       "/relaciones",
+      "/informes",
       "/integraciones",
     ]);
 
@@ -125,6 +127,10 @@ describe("ConfigServer", () => {
     expect(
       useConfigApp.NAVIGATION_APP.find((item) => item.link === "/relaciones"),
     ).toMatchObject({ id: 9, component: RelationsPage, state: true });
+
+    expect(
+      useConfigApp.NAVIGATION_APP.find((item) => item.link === "/informes"),
+    ).toMatchObject({ id: 10, component: ReportsPage, state: true });
 
     const integrations = useConfigApp.NAVIGATION_APP.find(
       (item) => item.link === "/integraciones",

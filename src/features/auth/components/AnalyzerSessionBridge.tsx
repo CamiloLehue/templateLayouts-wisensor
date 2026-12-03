@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Suspense, lazy, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { IconKey } from "@tabler/icons-react";
 import { Button } from "@/components/ui";
@@ -6,16 +6,26 @@ import { setAnalyzerSessionRequired } from "../hooks/analyzerSessionStore";
 import { useAuthSession } from "../hooks/useAuthSession";
 import { AnalyzerSessionModal } from "./AnalyzerSessionModal";
 
+const LazyReportJobsTray = lazy(() =>
+  import("@/features/reports/components/ReportJobsTray").then((m) => ({
+    default: m.ReportJobsTray,
+  })),
+);
+
 /**
  * Global bridge mounted by migrated analyzer pages that listens for HTTP 401
  * (`onUnauthorized`), opens `AnalyzerSessionModal` with the BetterAuth email,
- * refetches domain queries on successful authentication, and offers a quick
- * floating re-open trigger if dismissed while `:8090` remains unauthenticated.
+ * refetches domain queries on successful authentication, and renders global
+ * floating tools (re-open trigger and active report queue tray).
  */
 export function AnalyzerSessionBridge() {
   const queryClient = useQueryClient();
-  const { analyzerSessionRequired, betterUser, clearAnalyzerSessionRequired } =
-    useAuthSession();
+  const {
+    analyzerSessionRequired,
+    analyzerUser,
+    betterUser,
+    clearAnalyzerSessionRequired,
+  } = useAuthSession();
   const [dismissedAfter401, setDismissedAfter401] = useState(false);
 
   const [prevRequired, setPrevRequired] = useState(analyzerSessionRequired);
@@ -58,6 +68,12 @@ export function AnalyzerSessionBridge() {
             Iniciar sesión en Analizador
           </Button>
         </div>
+      )}
+
+      {Boolean(analyzerUser) && !analyzerSessionRequired && (
+        <Suspense fallback={null}>
+          <LazyReportJobsTray />
+        </Suspense>
       )}
     </>
   );

@@ -3,12 +3,12 @@ import logoWhite from "@/assets/company/AST-LOGO_BLANCO.png";
 import logoBlack from "@/assets/company/AST-LOGO_NEGRO.png";
 import { IconBrain, IconBrandParsinta, IconCapStraight, IconCategory, IconChecklist, IconCirclesRelation, IconDatabase, IconEaseInOutControlPoints, IconFileAnalytics, IconFlagCheck, IconHexagonLetterA, IconHexagonLetterZ, IconLayoutDashboard, IconLivePhoto, IconLiveView, IconPackageImport, IconPlugConnected, IconView360Number } from "@tabler/icons-react";
 import React from "react";
-import PendingModulePage from "@/config/PendingModulePage";
 import { CasesPage } from "@/features/cases";
 import { ClassCheckPage, ModelPage } from "@/features/classification";
 import { HomePage } from "@/features/home";
 import { IntegrationsPage } from "@/features/integrations";
 import { PanoramaPage } from "@/features/panorama";
+import { ReportsPage } from "@/features/reports";
 import { ReviewPage } from "@/features/review";
 import { SiteIntelPage } from "@/features/site-intel";
 import { SitesPage } from "@/features/sites";
@@ -202,9 +202,9 @@ export const NAVIGATION_DATA: NavigationItem[] = [
     link: "/informes",
     category: "análisis y datos",
     icon: IconFileAnalytics,
-    component: PendingModulePage,
+    component: ReportsPage,
     target: false,
-    state: false,
+    state: true,
   },
   {
     id: 11,
