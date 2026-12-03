@@ -57,7 +57,7 @@ export function BiometricEnrollCard({
   if (!isBiometricSecureContext()) {
     const url = httpsUpgradeUrl();
     return (
-      <section className="space-y-3 rounded-xl border border-border bg-foreground p-4 text-xs">
+      <div className="space-y-3 rounded-xl border border-border bg-foreground p-4 text-xs">
         <h3 className="text-sm font-semibold text-primary">Rostro y voz</h3>
         <p className="text-secondary">
           El registro biométrico requiere cámara y micrófono en contexto seguro (HTTPS o localhost).
@@ -65,19 +65,19 @@ export function BiometricEnrollCard({
         {url && (
           <a
             href={url}
-            className="inline-flex items-center rounded-lg bg-brand-500 px-3 py-1.5 text-xs font-medium text-white"
+            className="inline-flex items-center rounded-lg bg-contrast px-3 py-1.5 text-xs font-medium text-contrast-100"
           >
             Abrir versión segura
           </a>
         )}
-      </section>
+      </div>
     );
   }
 
   const startCamera = async () => {
     setError(null);
-    await bio.start({ audio: true });
-    setStep("face");
+    const ok = await bio.start({ audio: true });
+    if (ok) setStep("face");
   };
 
   const captureFace = async () => {
@@ -197,7 +197,7 @@ export function BiometricEnrollCard({
   };
 
   return (
-    <section className="space-y-4 rounded-xl border border-border bg-foreground p-4 text-xs">
+    <div className="space-y-4 rounded-xl border border-border bg-foreground p-4 text-xs">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-sm font-semibold text-primary">Vincular rostro y voz</h2>
         <div className="flex items-center gap-2">
@@ -206,7 +206,10 @@ export function BiometricEnrollCard({
               type="button"
               size="sm"
               variant="outline"
-              onClick={() => bio.stop()}
+              onClick={() => {
+                bio.stop();
+                setStep("intro");
+              }}
             >
               Cerrar cámara
             </Button>
@@ -223,7 +226,7 @@ export function BiometricEnrollCard({
         </div>
       </div>
 
-      {error && <Alert variant="error">{error}</Alert>}
+      {(error || bio.error) && <Alert variant="error">{error || bio.error}</Alert>}
 
       <div className="grid gap-4 lg:grid-cols-[360px_minmax(0,1fr)]">
         <div className="space-y-2">
@@ -336,6 +339,13 @@ export function BiometricEnrollCard({
               {step === "testing" && phrase && (
                 <div className="space-y-2 rounded-lg border border-border bg-background p-3">
                   <p className="text-sm font-semibold text-primary">«{phrase}»</p>
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-foreground">
+                    <div
+                      className="h-full bg-cyan-500 transition-all"
+                      style={{ width: `${progress * 100}%` }}
+                    />
+                  </div>
+                  {heard && <p className="text-[11px] text-secondary">Oído: {heard}</p>}
                 </div>
               )}
               {testResult && (
@@ -374,6 +384,6 @@ export function BiometricEnrollCard({
           )}
         </div>
       </div>
-    </section>
+    </div>
   );
 }

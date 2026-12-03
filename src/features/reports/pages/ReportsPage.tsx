@@ -199,7 +199,7 @@ export default function ReportsPage() {
                   size="sm"
                   variant="outline"
                   leftIcon={<IconPlayerStop size={13} />}
-                  onClick={() => void cancel.mutateAsync(String(v))}
+                  onClick={() => cancel.mutate(String(v))}
                 >
                   Cancelar
                 </Button>
@@ -209,7 +209,7 @@ export default function ReportsPage() {
                   size="sm"
                   variant="outline"
                   aria-label={`Eliminar ${r.title}`}
-                  onClick={() => void remove.mutateAsync(String(v))}
+                  onClick={() => remove.mutate(String(v))}
                 >
                   <IconTrash size={13} />
                 </Button>

@@ -137,13 +137,18 @@ describe("ReportsPage & ReportJobsTray", () => {
     const select = option.closest("select")!;
     fireEvent.change(select, { target: { value: "241" } });
 
+    const nightStartInput = screen.getByLabelText(/Noche desde/i);
+    const nightEndInput = screen.getByLabelText(/Noche hasta/i);
+    fireEvent.change(nightStartInput, { target: { value: "0" } });
+    fireEvent.change(nightEndInput, { target: { value: "0" } });
+
     fireEvent.click(
       screen.getByRole("button", { name: /Generar informe operativo/i }),
     );
     await waitFor(() =>
       expect(startSpy).toHaveBeenCalledWith(
         "operativo",
-        expect.objectContaining({ site_id: 241 }),
+        expect.objectContaining({ site_id: 241, night_start: 0, night_end: 0 }),
       ),
     );
 
@@ -171,11 +176,32 @@ describe("ReportsPage & ReportJobsTray", () => {
       </MemoryRouter>,
     );
 
+    const tray = await screen.findByRole("complementary", {
+      name: /Cola de informes/i,
+    });
+    expect(tray.className).toContain("right-4");
     expect(await screen.findByText(/Generando 1 informe/i)).toBeInTheDocument();
     expect(screen.getByText("Cierre global 7d")).toBeInTheDocument();
     expect(screen.getByText(/Generando mapas/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /Cancelar/i }));
     await waitFor(() => expect(cancelSpy).toHaveBeenCalledWith("rep-2"));
+  });
+
+  it("hides Cancel button inside ReportJobsTray when user is read-only", async () => {
+    mockPerms.canMutate = false;
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    render(
+      <MemoryRouter>
+        <QueryClientProvider client={client}>
+          <ReportJobsTray />
+        </QueryClientProvider>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText("Cierre global 7d")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Cancelar/i })).not.toBeInTheDocument();
   });
 });

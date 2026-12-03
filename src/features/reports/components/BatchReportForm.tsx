@@ -55,21 +55,25 @@ export function BatchReportForm({
   const targetCount = allSites ? sites.length : selectedIds.length;
 
   const handleGenerate = async () => {
-    const created = await start.mutateAsync({
-      kind: "lote",
-      spec: {
-        ...p.buildSpec(),
-        include: includeKinds,
-        include_global: withGlobal,
-        site_ids: allSites ? undefined : selectedIds,
-      },
-    });
-    setJobId(created.id);
+    try {
+      const created = await start.mutateAsync({
+        kind: "lote",
+        spec: {
+          ...p.buildSpec(),
+          include: includeKinds,
+          include_global: withGlobal,
+          site_ids: allSites ? undefined : selectedIds,
+        },
+      });
+      setJobId(created.id);
+    } catch {
+      // Mutation onError surfaces feedback toast
+    }
   };
 
   return (
     <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_420px]">
-      <section className="space-y-4 rounded-xl border border-border bg-foreground p-4 text-xs">
+      <div className="space-y-4 rounded-xl border border-border bg-foreground p-4 text-xs">
         <div>
           <h2 className="text-sm font-semibold text-primary">
             Cierre · informes de todos los centros (ZIP)
@@ -165,13 +169,14 @@ export function BatchReportForm({
         >
           Generar {targetCount} centro(s)
         </Button>
-      </section>
+      </div>
 
       <div>
         {jobId ? (
           <ReportProgressCard
             id={jobId}
             activeJobs={activeJobs}
+            canMutate={canMutate}
             renderDone={(job) => <ReportDoneSummary job={job} />}
           />
         ) : (

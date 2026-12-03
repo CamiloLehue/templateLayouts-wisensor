@@ -101,7 +101,7 @@ export function InstallPromptBanner() {
     <section
       role="dialog"
       aria-label="Instalar aplicación"
-      className="flex flex-wrap items-center gap-3 rounded-xl border border-brand-500/40 bg-foreground p-3.5 text-xs shadow-sm"
+      className="flex flex-wrap items-center gap-3 rounded-xl border border-blue-500/40 bg-foreground p-3.5 text-xs shadow-sm"
     >
       <img
         src="/icons/icon-192.png"

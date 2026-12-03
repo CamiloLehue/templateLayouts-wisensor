@@ -47,7 +47,7 @@ export function DatasetReportForm({
   );
 
   useEffect(() => {
-    if (!dataset || !activeSections.length || opts?.large) return;
+    if (!canMutate || !dataset || !activeSections.length || opts?.large) return;
     const t = window.setTimeout(() => {
       void reportsService
         .prewarm({
@@ -61,7 +61,7 @@ export function DatasetReportForm({
         .catch(() => {});
     }, 600);
     return () => window.clearTimeout(t);
-  }, [dataset, cols, where, gapS, activeSections, formats, opts?.large]);
+  }, [canMutate, dataset, cols, where, gapS, activeSections, formats, opts?.large]);
 
   const toggleSection = (key: string) => {
     setSelectedSections(
@@ -77,25 +77,29 @@ export function DatasetReportForm({
     );
 
   const handleGenerate = async () => {
-    const created = await start.mutateAsync({
-      kind: "dataset",
-      spec: {
-        dataset,
-        title: title.trim() || undefined,
-        columns: Object.fromEntries(Object.entries(cols).filter(([, v]) => Boolean(v))),
-        where: where.trim() || undefined,
-        max_gap_s: Number(gapS) || 600,
-        sections: activeSections,
-        formats,
-        csv_delimiter: delim,
-      },
-    });
-    setJobId(created.id);
+    try {
+      const created = await start.mutateAsync({
+        kind: "dataset",
+        spec: {
+          dataset,
+          title: title.trim() || undefined,
+          columns: Object.fromEntries(Object.entries(cols).filter(([, v]) => Boolean(v))),
+          where: where.trim() || undefined,
+          max_gap_s: Number(gapS) || 600,
+          sections: activeSections,
+          formats,
+          csv_delimiter: delim,
+        },
+      });
+      setJobId(created.id);
+    } catch {
+      // Mutation onError surfaces feedback toast
+    }
   };
 
   return (
     <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_420px]">
-      <section className="space-y-4 rounded-xl border border-border bg-foreground p-4 text-xs">
+      <div className="space-y-4 rounded-xl border border-border bg-foreground p-4 text-xs">
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
             <Label htmlFor="ds-rep-name">Dataset</Label>
@@ -229,13 +233,14 @@ export function DatasetReportForm({
         >
           Generar informe
         </Button>
-      </section>
+      </div>
 
       <div>
         {jobId ? (
           <ReportProgressCard
             id={jobId}
             activeJobs={activeJobs}
+            canMutate={canMutate}
             renderDone={(job) => <ReportDoneSummary job={job} />}
           />
         ) : (

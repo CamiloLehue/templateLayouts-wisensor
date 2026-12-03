@@ -48,6 +48,7 @@ export function useBiometricCapture() {
   }>({ bands: [], pitch: null, level: 0, voiced: false, history: [] });
   const recRef = useRef<{ descs: number[][]; mars: number[] } | null>(null);
   const aliveRef = useRef(false);
+  const sessionIdRef = useRef(0);
   const faceRef = useRef<FaceDetectionFrame | null>(null);
 
   const [status, setStatus] = useState<BioStatus>("idle");
@@ -80,7 +81,8 @@ export function useBiometricCapture() {
   }, []);
 
   const start = useCallback(
-    async ({ audio = true }: { audio?: boolean } = {}) => {
+    async ({ audio = true }: { audio?: boolean } = {}): Promise<boolean> => {
+      const sid = ++sessionIdRef.current;
       setError(null);
       setStatus("loading");
       try {
@@ -88,6 +90,10 @@ export function useBiometricCapture() {
           loadFaceModels(),
           openUserMedia({ video: true, audio }),
         ]);
+        if (sessionIdRef.current !== sid) {
+          stopUserMedia(stream);
+          return false;
+        }
         faceapiRef.current = faceapi;
         streamRef.current = stream;
 
@@ -97,11 +103,17 @@ export function useBiometricCapture() {
           video.muted = true;
           video.playsInline = true;
           await video.play();
+          if (sessionIdRef.current !== sid) {
+            stopUserMedia(stream);
+            streamRef.current = null;
+            return false;
+          }
         }
 
         if (audio) {
           let lastUi = 0;
           analyzerRef.current = createVoiceAnalyzer(stream, (frame) => {
+            if (sessionIdRef.current !== sid) return;
             const live = liveRef.current;
             live.bands = frame.bands;
             live.pitch = frame.pitch;
@@ -122,10 +134,20 @@ export function useBiometricCapture() {
           });
         }
 
+        if (sessionIdRef.current !== sid) {
+          analyzerRef.current?.close();
+          analyzerRef.current = null;
+          stopUserMedia(stream);
+          streamRef.current = null;
+          return false;
+        }
+
         aliveRef.current = true;
         setStatus("ready");
         void runLoop();
+        return true;
       } catch (err) {
+        if (sessionIdRef.current !== sid) return false;
         setStatus("error");
         const name = (err as { name?: string })?.name;
         const msgs: Record<string, string> = {
@@ -139,12 +161,14 @@ export function useBiometricCapture() {
           (name && msgs[name]) ||
             (err instanceof Error ? err.message : String(err)),
         );
+        return false;
       }
     },
     [runLoop],
   );
 
   const stop = useCallback(() => {
+    sessionIdRef.current += 1;
     aliveRef.current = false;
     analyzerRef.current?.close();
     analyzerRef.current = null;

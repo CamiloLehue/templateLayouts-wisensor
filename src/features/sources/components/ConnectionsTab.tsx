@@ -63,26 +63,28 @@ export function ConnectionsTab({
           MySQL, MariaDB, PostgreSQL, SQL Server, SQLite y MongoDB por IP local, privada, pública o túnel SSH.
         </p>
         <div className="flex flex-wrap items-center gap-2">
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            leftIcon={<IconPlug size={14} />}
-            disabled={!connections.length}
-            onClick={testAll}
-          >
-            Probar todas
-          </Button>
           {canMutate && (
-            <Button
-              type="button"
-              size="sm"
-              variant="solid"
-              leftIcon={<IconPlus size={14} />}
-              onClick={() => setEditing("new")}
-            >
-              Nueva conexión
-            </Button>
+            <>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                leftIcon={<IconPlug size={14} />}
+                disabled={!connections.length}
+                onClick={testAll}
+              >
+                Probar todas
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="solid"
+                leftIcon={<IconPlus size={14} />}
+                onClick={() => setEditing("new")}
+              >
+                Nueva conexión
+              </Button>
+            </>
           )}
         </div>
       </div>
@@ -96,7 +98,7 @@ export function ConnectionsTab({
       )}
 
       {grouped.map(([profile, list]) => (
-        <section
+        <div
           key={profile}
           className="space-y-3 rounded-xl border border-border bg-foreground p-4"
         >
@@ -189,9 +191,16 @@ export function ConnectionsTab({
                   </div>
 
                   <div className="flex flex-wrap items-center gap-1.5 border-t border-border/60 pt-2">
-                    <Button type="button" size="sm" variant="outline" onClick={() => void testOne(c)}>
-                      Probar
-                    </Button>
+                    {canMutate && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => void testOne(c)}
+                      >
+                        Probar
+                      </Button>
+                    )}
                     <Button
                       type="button"
                       size="sm"
@@ -217,7 +226,7 @@ export function ConnectionsTab({
                           size="sm"
                           variant="outline"
                           leftIcon={<IconCopy size={13} />}
-                          onClick={() => void duplicate.mutateAsync(c.id)}
+                          onClick={() => duplicate.mutate(c.id)}
                         >
                           Duplicar
                         </Button>
@@ -227,7 +236,7 @@ export function ConnectionsTab({
                           variant="outline"
                           onClick={() => {
                             if (window.confirm(`¿Eliminar ${c.name}?`)) {
-                              void remove.mutateAsync(c.id);
+                              remove.mutate(c.id);
                             }
                           }}
                         >
@@ -240,7 +249,7 @@ export function ConnectionsTab({
               );
             })}
           </div>
-        </section>
+        </div>
       ))}
 
       {editing !== null && (

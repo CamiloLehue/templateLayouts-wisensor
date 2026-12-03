@@ -135,7 +135,7 @@ export function ReportDoneSummary({ job }: { job: ReportJob }) {
                 {k !== "total" ? (
                   <div className="h-2 flex-1 overflow-hidden rounded bg-background">
                     <div
-                      className="h-full rounded bg-brand-500"
+                      className="h-full rounded bg-cyan-500"
                       style={{ width: `${Math.min(100, ((timings[k] ?? 0) / maxStage) * 100)}%` }}
                     />
                   </div>
@@ -159,10 +159,12 @@ export function ReportDoneSummary({ job }: { job: ReportJob }) {
 export function ReportProgressCard({
   id,
   activeJobs,
+  canMutate = true,
   renderDone,
 }: {
   id: string;
   activeJobs: ReportJob[];
+  canMutate?: boolean;
   renderDone?: (job: ReportJob) => ReactNode;
 }) {
   const { cancel } = useReportActions();
@@ -185,7 +187,7 @@ export function ReportProgressCard({
   const { elapsed, eta } = computeReportTimes(job);
 
   return (
-    <section className="space-y-3 rounded-xl border border-border bg-foreground p-4 text-xs">
+    <div className="space-y-3 rounded-xl border border-border bg-foreground p-4 text-xs">
       <div className="flex items-start justify-between gap-2">
         <h3 className="text-sm font-semibold text-primary">{job.title}</h3>
         <ReportStatusBadge status={job.status} />
@@ -213,15 +215,17 @@ export function ReportProgressCard({
               Transcurrido: <strong>{fmtReportDuration(elapsed)}</strong>
               {eta != null ? ` · Restante est.: ~${fmtReportDuration(eta)}` : ""}
             </span>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              leftIcon={<IconPlayerStop size={13} />}
-              onClick={() => void cancel.mutateAsync(job.id)}
-            >
-              Cancelar
-            </Button>
+            {canMutate && (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                leftIcon={<IconPlayerStop size={13} />}
+                onClick={() => cancel.mutate(job.id)}
+              >
+                Cancelar
+              </Button>
+            )}
           </div>
         </div>
       )}
@@ -239,6 +243,6 @@ export function ReportProgressCard({
       {(job.status === "error" || job.status === "cancelled") && (
         <Alert variant="error">{job.error || "El informe no se completó."}</Alert>
       )}
-    </section>
+    </div>
   );
 }

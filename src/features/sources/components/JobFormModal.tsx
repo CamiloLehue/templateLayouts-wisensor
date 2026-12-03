@@ -61,6 +61,7 @@ export function JobFormModal({
   const [enginePath, setEnginePath] = useState("auto");
   const [error, setError] = useState<string | null>(null);
 
+  const [nsReadyForSrc, setNsReadyForSrc] = useState("");
   const srcConn = connections.find((c) => c.id === src);
   const toWorkspace = kind === "import";
 
@@ -72,20 +73,26 @@ export function JobFormModal({
       .then((res) => {
         if (!active) return;
         setNamespaces(res.namespaces ?? []);
-        if (!preset.namespace) {
+        const keepPresetNs =
+          Boolean(preset.namespace) && src === preset.source;
+        if (!keepPresetNs) {
           setSrcNs(res.default ?? res.namespaces?.[0] ?? "");
         }
+        setNsReadyForSrc(src);
       })
       .catch(() => {
-        if (active) setNamespaces([]);
+        if (active) {
+          setNamespaces([]);
+          setNsReadyForSrc(src);
+        }
       });
     return () => {
       active = false;
     };
-  }, [src, preset.namespace]);
+  }, [src, preset.namespace, preset.source]);
 
   useEffect(() => {
-    if (!src) return;
+    if (!src || nsReadyForSrc !== src) return;
     let active = true;
     sourcesService
       .listObjects(src, srcNs || undefined)
@@ -98,7 +105,7 @@ export function JobFormModal({
     return () => {
       active = false;
     };
-  }, [src, srcNs]);
+  }, [src, nsReadyForSrc, srcNs]);
 
   const canSubmit =
     Boolean(src) &&
@@ -193,6 +200,9 @@ export function JobFormModal({
               onClick={() => {
                 setKind(k.key);
                 setMode("replace");
+                if (k.key === "clone" && tgt === src) {
+                  setTgt("");
+                }
               }}
             >
               {k.label}
@@ -211,7 +221,14 @@ export function JobFormModal({
                   value={src}
                   onChange={(e) => {
                     setSrc(e.target.value);
+                    setSrcNs("");
+                    setNamespaces([]);
+                    setObjects([]);
+                    setNsReadyForSrc("");
                     setSelected([]);
+                    if (kind === "clone" && tgt === e.target.value) {
+                      setTgt("");
+                    }
                   }}
                   className="w-full rounded-lg border border-border bg-background px-2.5 py-2 text-xs text-primary"
                 >

@@ -1,5 +1,5 @@
-import { useMemo } from "react";
-import { Layer, Source } from "react-map-gl";
+import { useEffect, useMemo } from "react";
+import { Layer, Source, useMap } from "react-map-gl";
 import {
   BaseMap,
   GeoJsonExtrusionLayer,
@@ -9,6 +9,44 @@ import {
 import { zoneToExtrusionInput, type Zone } from "@/features/zones";
 import { colorFor } from "@/utils/format";
 import type { GeoDensityResponse, GeoSampleResponse } from "../types/workspace.types";
+
+function FitDensityBounds({
+  density,
+  sample,
+}: {
+  density: GeoDensityResponse | null;
+  sample: GeoSampleResponse | null;
+}) {
+  const { current: map } = useMap();
+
+  useEffect(() => {
+    if (!map) return;
+    const ext = density?.extent;
+    if (
+      ext &&
+      Number.isFinite(ext.min_lat) &&
+      Number.isFinite(ext.max_lat) &&
+      Number.isFinite(ext.min_lon) &&
+      Number.isFinite(ext.max_lon)
+    ) {
+      map.fitBounds(
+        [
+          [ext.min_lon, ext.min_lat],
+          [ext.max_lon, ext.max_lat],
+        ],
+        { padding: 48, maxZoom: 14, duration: 500 },
+      );
+      return;
+    }
+
+    const first = sample?.points?.[0];
+    if (first && Number.isFinite(first.lat) && Number.isFinite(first.lon)) {
+      map.flyTo({ center: [first.lon, first.lat], zoom: 13, duration: 500 });
+    }
+  }, [map, density?.extent, sample]);
+
+  return null;
+}
 
 export type GeoMapLayerMode = "heatmap" | "extrusion" | "points";
 
@@ -122,6 +160,7 @@ export function DensityMap3D({
     <div className="h-[440px] w-full overflow-hidden rounded-xl border border-border">
       <BaseMap initialCenter={initialCenter} initialZoom={12} enable3DTerrain>
         <Terrain3DLayer />
+        <FitDensityBounds density={density} sample={sample} />
 
         {layerMode === "heatmap" && heatmapPoints.length > 0 && (
           <HeatmapLayer

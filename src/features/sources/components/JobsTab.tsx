@@ -122,7 +122,7 @@ export function JobsTab({ jobs, isLoading, error, canMutate, onNewJob }: JobsTab
                         variant="outline"
                         leftIcon={<IconPlayerPlay size={13} />}
                         disabled={isActive || run.isPending}
-                        onClick={() => void run.mutateAsync(job.id)}
+                        onClick={() => run.mutate(job.id)}
                       >
                         Ejecutar
                       </Button>
@@ -132,7 +132,7 @@ export function JobsTab({ jobs, isLoading, error, canMutate, onNewJob }: JobsTab
                           size="sm"
                           variant="outline"
                           leftIcon={<IconPlayerStop size={13} />}
-                          onClick={() => void cancel.mutateAsync(job.id)}
+                          onClick={() => cancel.mutate(job.id)}
                         >
                           Detener
                         </Button>
@@ -156,7 +156,7 @@ export function JobsTab({ jobs, isLoading, error, canMutate, onNewJob }: JobsTab
                       variant="outline"
                       onClick={() => {
                         if (window.confirm(`¿Eliminar job ${job.name}?`)) {
-                          void remove.mutateAsync(job.id);
+                          remove.mutate(job.id);
                         }
                       }}
                     >
@@ -168,7 +168,7 @@ export function JobsTab({ jobs, isLoading, error, canMutate, onNewJob }: JobsTab
 
               <div className="h-1.5 w-full overflow-hidden rounded-full bg-background">
                 <div
-                  className="h-full rounded-full bg-brand-500 transition-all"
+                  className="h-full rounded-full bg-cyan-500 transition-all"
                   style={{ width: `${Math.max(0, Math.min(100, pct))}%` }}
                 />
               </div>
@@ -219,7 +219,7 @@ export function JobsTab({ jobs, isLoading, error, canMutate, onNewJob }: JobsTab
                             size="sm"
                             variant="outline"
                             leftIcon={<IconRefresh size={13} />}
-                            onClick={() => void resetState.mutateAsync(job.id)}
+                            onClick={() => resetState.mutate(job.id)}
                           >
                             Reiniciar marcas
                           </Button>

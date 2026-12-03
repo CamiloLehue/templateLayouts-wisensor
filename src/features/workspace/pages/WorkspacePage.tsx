@@ -46,8 +46,12 @@ export default function WorkspacePage() {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
-    const created = await upload.mutateAsync({ file });
-    selectDataset(created.name);
+    try {
+      const created = await upload.mutateAsync({ file });
+      selectDataset(created.name);
+    } catch {
+      // Mutation onError already surfaces feedback toast
+    }
   };
 
   const runSql = async () => {
@@ -66,12 +70,16 @@ export default function WorkspacePage() {
 
   const handleSaveSql = async () => {
     if (!saveName.trim() || !effectiveSql.trim()) return;
-    const created = await saveSql.mutateAsync({
-      name: saveName.trim(),
-      sql: effectiveSql,
-    });
-    setSaveName("");
-    selectDataset(created.name);
+    try {
+      const created = await saveSql.mutateAsync({
+        name: saveName.trim(),
+        sql: effectiveSql,
+      });
+      setSaveName("");
+      selectDataset(created.name);
+    } catch {
+      // Mutation onError already surfaces feedback toast
+    }
   };
 
   const sqlColumns: TableColumn<Record<string, unknown>>[] = (
@@ -151,7 +159,7 @@ export default function WorkspacePage() {
                   onClick={() => selectDataset(d.name)}
                   className={`w-full rounded-lg border p-2.5 text-left text-xs transition ${
                     active
-                      ? "border-brand-500/60 bg-brand-500/15"
+                      ? "border-blue-500/60 bg-blue-500/15"
                       : "border-border/60 bg-background/60 hover:bg-background"
                   }`}
                 >
@@ -189,7 +197,7 @@ export default function WorkspacePage() {
               onOpenZonesFromDataset={(dsName) => setZonesModalDataset(dsName)}
             />
           ) : (
-            <section className="space-y-3 rounded-xl border border-border bg-foreground p-4">
+            <div className="space-y-3 rounded-xl border border-border bg-foreground p-4">
               <div>
                 <h2 className="text-sm font-semibold text-primary">
                   Consola SQL (DuckDB)
@@ -263,7 +271,7 @@ export default function WorkspacePage() {
                   pageSize={20}
                 />
               )}
-            </section>
+            </div>
           )}
         </main>
       </div>

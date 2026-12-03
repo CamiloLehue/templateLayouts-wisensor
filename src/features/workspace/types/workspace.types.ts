@@ -208,9 +208,14 @@ export interface ZoneColumnsDetectResponse {
 }
 
 export interface ZonesFromDatasetResponse {
-  created?: number;
-  updated?: number;
-  skipped?: number;
-  preview?: Array<{ name: string; kind: string; color?: string }>;
-  error?: string;
+  parsed: number;
+  failed: number;
+  failed_keys?: unknown[];
+  saved?: number;
+  preview?: Array<{
+    name: string;
+    color?: string;
+    type: string;
+    vertices?: number | null;
+  }>;
 }

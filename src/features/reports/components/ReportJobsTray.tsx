@@ -2,6 +2,7 @@ import { useState } from "react";
 import { IconCheck, IconChevronDown, IconChevronUp, IconLoader2, IconX } from "@tabler/icons-react";
 import { Link, useInRouterContext } from "react-router";
 import { Button } from "@/components/ui";
+import { usePermissions } from "@/features/auth";
 import { fmtNum } from "@/utils/format";
 import { REPORT_ACTIVE_STATUSES, computeReportTimes, useActiveReportJobs, useReportActions } from "../hooks/useReports";
 import { fmtReportDuration } from "../libs/reportFormat";
@@ -46,6 +47,7 @@ export function ReportJobsTray({
   initialMinimized = false,
 }: ReportJobsTrayProps) {
   const inRouter = useInRouterContext();
+  const { canMutate } = usePermissions();
   const activeQuery = useActiveReportJobs(enabled);
   const { cancel } = useReportActions();
 
@@ -82,7 +84,7 @@ export function ReportJobsTray({
   return (
     <aside
       aria-label="Cola de informes"
-      className="fixed bottom-4 left-4 z-50 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-border bg-foreground/95 text-xs shadow-xl backdrop-blur-md"
+      className="fixed bottom-4 right-4 z-50 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-border bg-foreground/95 text-xs shadow-xl backdrop-blur-md"
     >
       <button
         type="button"
@@ -158,14 +160,16 @@ export function ReportJobsTray({
                         {fmtReportDuration(elapsed)}
                         {eta != null ? ` · ~${fmtReportDuration(eta)}` : ""}
                       </span>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        onClick={() => void cancel.mutateAsync(job.id)}
-                      >
-                        Cancelar
-                      </Button>
+                      {canMutate && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={() => cancel.mutate(job.id)}
+                        >
+                          Cancelar
+                        </Button>
+                      )}
                     </div>
                   </>
                 )}
@@ -180,11 +184,11 @@ export function ReportJobsTray({
 
           <div className="border-t border-border/60 pt-1.5 text-right">
             {inRouter ? (
-              <Link to="/informes" className="text-[11px] font-medium text-brand-300 hover:underline">
+              <Link to="/informes" className="text-[11px] font-medium text-blue-600 hover:underline dark:text-blue-400">
                 Abrir historial en Informes →
               </Link>
             ) : (
-              <a href="/informes" className="text-[11px] font-medium text-brand-300 hover:underline">
+              <a href="/informes" className="text-[11px] font-medium text-blue-600 hover:underline dark:text-blue-400">
                 Abrir historial en Informes →
               </a>
             )}

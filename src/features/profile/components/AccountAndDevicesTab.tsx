@@ -16,7 +16,8 @@ export function AccountAndDevicesTab({ initialName }: { initialName: string }) {
   const { updateName, changePassword, trustDevice, revokeDevice } =
     useProfileMutations();
 
-  const [name, setName] = useState(initialName);
+  const [nameDraft, setNameDraft] = useState<string | null>(null);
+  const name = nameDraft ?? initialName;
   const [curPass, setCurPass] = useState("");
   const [newPass, setNewPass] = useState("");
   const [confirmPass, setConfirmPass] = useState("");
@@ -24,20 +25,29 @@ export function AccountAndDevicesTab({ initialName }: { initialName: string }) {
     Boolean(getBiometricDeviceToken()),
   );
 
-  const handlePasswordSubmit = async (event: FormEvent<HTMLFormElement>) => {
+  const handlePasswordSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!newPass || newPass !== confirmPass) return;
-    await changePassword.mutateAsync({ current: curPass, next: newPass });
-    setCurPass("");
-    setNewPass("");
-    setConfirmPass("");
+    changePassword.mutate(
+      { current: curPass, next: newPass },
+      {
+        onSuccess: () => {
+          setCurPass("");
+          setNewPass("");
+          setConfirmPass("");
+        },
+      },
+    );
   };
 
-  const linkCurrentDevice = async () => {
-    const dev = await trustDevice.mutateAsync(navigator.userAgent.slice(0, 120));
-    setBiometricDeviceToken(dev.token);
-    setHasLocalToken(true);
-    toast.success("Dispositivo vinculado");
+  const linkCurrentDevice = () => {
+    trustDevice.mutate(navigator.userAgent.slice(0, 120), {
+      onSuccess: (dev) => {
+        setBiometricDeviceToken(dev.token);
+        setHasLocalToken(true);
+        toast.success("Dispositivo vinculado");
+      },
+    });
   };
 
   const forgetLocal = () => {
@@ -51,14 +61,14 @@ export function AccountAndDevicesTab({ initialName }: { initialName: string }) {
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       <div className="space-y-4">
-        <section className="space-y-3 rounded-xl border border-border bg-foreground p-4 text-xs">
+        <div className="space-y-3 rounded-xl border border-border bg-foreground p-4 text-xs">
           <h3 className="text-sm font-semibold text-primary">Datos de cuenta</h3>
           <div>
             <Label htmlFor="prof-name">Nombre con el que el sistema te saluda</Label>
             <Input
               id="prof-name"
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              onChange={(e) => setNameDraft(e.target.value)}
             />
           </div>
           <Button
@@ -67,14 +77,18 @@ export function AccountAndDevicesTab({ initialName }: { initialName: string }) {
             variant="solid"
             disabled={!name.trim() || updateName.isPending}
             isLoading={updateName.isPending}
-            onClick={() => void updateName.mutateAsync(name.trim())}
+            onClick={() =>
+              updateName.mutate(name.trim(), {
+                onSuccess: () => setNameDraft(null),
+              })
+            }
           >
             Guardar nombre
           </Button>
-        </section>
+        </div>
 
         <form
-          onSubmit={(e) => void handlePasswordSubmit(e)}
+          onSubmit={handlePasswordSubmit}
           className="space-y-3 rounded-xl border border-border bg-foreground p-4 text-xs"
         >
           <h3 className="text-sm font-semibold text-primary">Cambiar contraseña</h3>
@@ -123,7 +137,7 @@ export function AccountAndDevicesTab({ initialName }: { initialName: string }) {
         </form>
       </div>
 
-      <section className="space-y-3 rounded-xl border border-border bg-foreground p-4 text-xs">
+      <div className="space-y-3 rounded-xl border border-border bg-foreground p-4 text-xs">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm font-semibold text-primary">
             Dispositivos vinculados
@@ -135,7 +149,7 @@ export function AccountAndDevicesTab({ initialName }: { initialName: string }) {
               variant="outline"
               leftIcon={<IconDeviceLaptop size={14} />}
               isLoading={trustDevice.isPending}
-              onClick={() => void linkCurrentDevice()}
+              onClick={linkCurrentDevice}
             >
               Vincular este dispositivo
             </Button>
@@ -175,7 +189,7 @@ export function AccountAndDevicesTab({ initialName }: { initialName: string }) {
                     size="sm"
                     variant="outline"
                     leftIcon={<IconTrash size={13} />}
-                    onClick={() => void revokeDevice.mutateAsync(d.id)}
+                    onClick={() => revokeDevice.mutate(d.id)}
                   >
                     Revocar
                   </Button>
@@ -184,7 +198,7 @@ export function AccountAndDevicesTab({ initialName }: { initialName: string }) {
             ))}
           </div>
         )}
-      </section>
+      </div>
     </div>
   );
 }

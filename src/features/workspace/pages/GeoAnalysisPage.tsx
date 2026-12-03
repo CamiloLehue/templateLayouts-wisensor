@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { IconFileAnalytics, IconFlame, IconLayersIntersect, IconMapPin, IconRefresh } from "@tabler/icons-react";
 import { useNavigate, useSearchParams } from "react-router";
 import { Alert, Button, Checkbox, Input, Label } from "@/components/ui";
@@ -16,6 +16,7 @@ import type {
   GeoDensityResponse,
   GeoSampleResponse,
   GeoZonesAnalysisResponse,
+  WorkspaceDatasetItem,
 } from "../types/workspace.types";
 
 /**
@@ -23,7 +24,6 @@ import type {
  * sampled tracks overlay, visit dwell stats, origin-destination transitions, and hourly breakdown.
  */
 export default function GeoAnalysisPage() {
-  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const dataset = searchParams.get("dataset") ?? "";
 
@@ -32,6 +32,43 @@ export default function GeoAnalysisPage() {
 
   const datasets = useMemo(() => datasetsQuery.data ?? [], [datasetsQuery.data]);
   const zones = useMemo(() => zonesQuery.data ?? [], [zonesQuery.data]);
+
+  const handleSelectDataset = (next: string) => {
+    const sp = new URLSearchParams(searchParams);
+    if (next) sp.set("dataset", next);
+    else sp.delete("dataset");
+    setSearchParams(sp, { replace: true });
+  };
+
+  return (
+    <GeoAnalysisBody
+      key={dataset || "__none__"}
+      dataset={dataset}
+      datasets={datasets}
+      zones={zones}
+      onSelectDataset={handleSelectDataset}
+      onRefetchDatasets={async () => {
+        await datasetsQuery.refetch();
+      }}
+    />
+  );
+}
+
+function GeoAnalysisBody({
+  dataset,
+  datasets,
+  zones,
+  onSelectDataset,
+  onRefetchDatasets,
+}: {
+  dataset: string;
+  datasets: WorkspaceDatasetItem[];
+  zones: NonNullable<ReturnType<typeof useZonesList>["data"]>;
+  onSelectDataset: (next: string) => void;
+  onRefetchDatasets: () => Promise<void>;
+}) {
+  const navigate = useNavigate();
+  const initialLoadedRef = useRef(false);
 
   const [cols, setCols] = useState<GeoColumnsSelection>({});
   const [zoneIds, setZoneIds] = useState<string[]>([]);
@@ -61,18 +98,19 @@ export default function GeoAnalysisPage() {
   );
 
   useEffect(() => {
-    if (!dataset) return;
+    if (!dataset || initialLoadedRef.current) return;
     const ds = datasets.find((d) => d.name === dataset);
     if (!(ds?.suggested?.lat && ds?.suggested?.lon)) return;
+    initialLoadedRef.current = true;
 
     let active = true;
-    setError(null);
     Promise.all([
       workspaceService.geoDensity({ dataset }),
       workspaceService.geoSample({ dataset, n: 4000 }),
     ])
       .then(([dRes, sRes]) => {
         if (!active) return;
+        setError(null);
         setDensity(dRes);
         setSample(sRes);
       })
@@ -84,17 +122,7 @@ export default function GeoAnalysisPage() {
     };
   }, [dataset, datasets]);
 
-  const handleSelectDataset = (next: string) => {
-    setCols({});
-    setDensity(null);
-    setSample(null);
-    setAnalysis(null);
-    setSelectedZoneName(null);
-    const sp = new URLSearchParams(searchParams);
-    if (next) sp.set("dataset", next);
-    else sp.delete("dataset");
-    setSearchParams(sp, { replace: true });
-  };
+  const handleSelectDataset = onSelectDataset;
 
   const reloadMap = async () => {
     if (!dataset) return;
@@ -139,7 +167,7 @@ export default function GeoAnalysisPage() {
       });
       setAnalysis(res);
       if (saveDatasets) {
-        await datasetsQuery.refetch();
+        await onRefetchDatasets();
       }
     } catch (err) {
       setError(getErrorMessage(err, "Error analizando zonas"));
@@ -246,7 +274,7 @@ export default function GeoAnalysisPage() {
               <button
                 type="button"
                 onClick={() => navigate("/zonas")}
-                className="text-brand-300 hover:underline"
+                className="text-blue-600 hover:underline dark:text-blue-400"
               >
                 gestionar
               </button>

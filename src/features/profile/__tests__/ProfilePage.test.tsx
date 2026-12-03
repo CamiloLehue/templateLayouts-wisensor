@@ -163,7 +163,17 @@ describe("ProfilePage", () => {
     expect(emailMatches.length).toBeGreaterThanOrEqual(2);
     expect(await screen.findByText(/Umbrales biométricos/i)).toBeInTheDocument();
 
+    const faceDistInput = screen.getByLabelText(/Distancia facial máx\./i) as HTMLInputElement;
+    fireEvent.change(faceDistInput, { target: { value: "0." } });
+    expect(faceDistInput.value).toBe("0.");
+    fireEvent.change(faceDistInput, { target: { value: "0.42" } });
+    expect(faceDistInput.value).toBe("0.42");
+
     fireEvent.click(screen.getByRole("button", { name: /Guardar umbrales/i }));
-    await waitFor(() => expect(saveThSpy).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(saveThSpy).toHaveBeenCalledWith(
+        expect.objectContaining({ face_max_dist: 0.42 }),
+      ),
+    );
   });
 });

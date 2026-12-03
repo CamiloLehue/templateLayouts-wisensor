@@ -35,6 +35,7 @@ export function ZonesFromDatasetModal({
   const [replace, setReplace] = useState(false);
   const [preview, setPreview] = useState<ZonesFromDatasetResponse | null>(null);
   const [detectError, setDetectError] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!open || !dataset) return;
@@ -52,7 +53,14 @@ export function ZonesFromDatasetModal({
         setKeyColumn(res.key ?? "");
       })
       .catch((err) => {
-        if (active) setDetectError(getErrorMessage(err, "No se pudieron detectar columnas"));
+        if (active) {
+          setDetected(null);
+          setGeometryColumn("");
+          setNameTemplate("");
+          setColorColumn("");
+          setKeyColumn("");
+          setDetectError(getErrorMessage(err, "No se pudieron detectar columnas"));
+        }
       });
     return () => {
       active = false;
@@ -63,21 +71,26 @@ export function ZonesFromDatasetModal({
 
   const runImport = async (dryRun: boolean) => {
     if (!dataset) return;
-    const res = await importZonesFromDataset.mutateAsync({
-      dataset,
-      geometry_column: geometryColumn.trim() || undefined,
-      name_template: nameTemplate.trim() || undefined,
-      color_column: colorColumn.trim() || undefined,
-      key_column: keyColumn.trim() || undefined,
-      where: where.trim() || undefined,
-      replace,
-      dry_run: dryRun,
-    });
-    if (dryRun) {
-      setPreview(res);
-    } else {
-      onImported?.();
-      onClose();
+    setSubmitError(null);
+    try {
+      const res = await importZonesFromDataset.mutateAsync({
+        dataset,
+        geometry_column: geometryColumn.trim() || undefined,
+        name_template: nameTemplate.trim() || undefined,
+        color_column: colorColumn.trim() || undefined,
+        key_column: keyColumn.trim() || undefined,
+        where: where.trim() || undefined,
+        replace,
+        dry_run: dryRun,
+      });
+      if (dryRun) {
+        setPreview(res);
+      } else {
+        onImported?.();
+        onClose();
+      }
+    } catch (err) {
+      setSubmitError(getErrorMessage(err, "Error procesando zonas desde dataset"));
     }
   };
 
@@ -91,6 +104,7 @@ export function ZonesFromDatasetModal({
     >
       <div className="space-y-3 text-xs">
         {detectError && <Alert variant="warning">{detectError}</Alert>}
+        {submitError && <Alert variant="error">{submitError}</Alert>}
 
         <div>
           <Label htmlFor="zfd-dataset">Dataset del workspace</Label>
@@ -99,7 +113,13 @@ export function ZonesFromDatasetModal({
             value={dataset}
             onChange={(e) => {
               setDetectError(null);
+              setSubmitError(null);
               setPreview(null);
+              setDetected(null);
+              setGeometryColumn("");
+              setNameTemplate("");
+              setColorColumn("");
+              setKeyColumn("");
               setDataset(e.target.value);
             }}
             className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs text-primary"
@@ -171,17 +191,26 @@ export function ZonesFromDatasetModal({
         {preview && (
           <div className="rounded-lg border border-border bg-background/70 p-3">
             <p className="font-semibold text-primary">
-              Previsualización: {preview.created ?? 0} nuevas · {preview.updated ?? 0} actualizadas ·{" "}
-              {preview.skipped ?? 0} omitidas
+              Previsualización: {preview.parsed} detectadas · {preview.failed} fallida
+              {preview.failed === 1 ? "" : "s"}
             </p>
             {preview.preview && preview.preview.length > 0 && (
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {preview.preview.slice(0, 12).map((item, idx) => (
                   <span
                     key={idx}
-                    className="rounded border border-border bg-foreground px-2 py-0.5 text-[11px] text-primary"
+                    className="inline-flex items-center gap-1 rounded border border-border bg-foreground px-2 py-0.5 text-[11px] text-primary"
                   >
-                    {item.name} ({item.kind})
+                    {item.color && (
+                      <span
+                        className="inline-block h-2 w-2 rounded-full"
+                        style={{ backgroundColor: item.color }}
+                      />
+                    )}
+                    <span>
+                      {item.name} ({item.type}
+                      {item.vertices ? ` · ${item.vertices} vért.` : ""})
+                    </span>
                   </span>
                 ))}
               </div>

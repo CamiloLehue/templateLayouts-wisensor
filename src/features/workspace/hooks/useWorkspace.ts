@@ -73,10 +73,12 @@ export function useWorkspaceMutations() {
   });
 
   const importZonesFromDataset = useMutation({
-    mutationFn: workspaceService.zonesFromDataset,
+    mutationFn: (payload: Parameters<typeof workspaceService.zonesFromDataset>[0]) =>
+      workspaceService.zonesFromDataset(payload),
     onSuccess: async (res, vars) => {
       if (!vars.dry_run) {
-        toast.success(`Zonas creadas: ${res.created ?? 0}`);
+        const count = res.saved ?? res.parsed ?? 0;
+        toast.success(`Zonas creadas: ${count}`);
         await qc.invalidateQueries({ queryKey: ZONES_QUERY_KEY });
       }
     },

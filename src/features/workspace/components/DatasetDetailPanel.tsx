@@ -214,7 +214,7 @@ export function DatasetDetailPanel({
                 variant="outline"
                 leftIcon={<IconRefresh size={13} />}
                 isLoading={reprofile.isPending}
-                onClick={() => void reprofile.mutateAsync(name)}
+                onClick={() => reprofile.mutate(name)}
               >
                 Re-perfilar
               </Button>
@@ -224,7 +224,7 @@ export function DatasetDetailPanel({
                 variant="outline"
                 onClick={() => {
                   if (window.confirm(`¿Eliminar dataset ${name}?`)) {
-                    void drop.mutateAsync(name).then(() => onDropped());
+                    drop.mutate(name, { onSuccess: () => onDropped() });
                   }
                 }}
               >

@@ -336,7 +336,11 @@ export function ConnectionFormModal({
                   type="password"
                   value={sshPassword}
                   onChange={(e) => setSshPassword(e.target.value)}
-                  placeholder="Contraseña SSH"
+                  placeholder={
+                    initial?.options?.ssh?.has_password
+                      ? "•••••• (sin cambios)"
+                      : "Contraseña SSH"
+                  }
                 />
                 <div className="sm:col-span-4">
                   <Input

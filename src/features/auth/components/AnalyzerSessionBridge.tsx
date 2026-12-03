@@ -26,7 +26,7 @@ export function AnalyzerSessionBridge() {
     analyzerUser,
     betterUser,
     clearAnalyzerSessionRequired,
-  } = useAuthSession();
+  } = useAuthSession({ checkAnalyzerSession: true });
   const [dismissedAfter401, setDismissedAfter401] = useState(false);
 
   useEffect(() => {

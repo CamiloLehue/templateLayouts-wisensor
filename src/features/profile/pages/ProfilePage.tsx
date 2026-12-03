@@ -4,7 +4,6 @@ import { Alert, Button } from "@/components/ui";
 import {
   AnalyzerSessionBridge,
   useAuthSession,
-  usePermissions,
 } from "@/features/auth";
 import { UserProfilePanel } from "@/template/user-profile";
 import { AccountAndDevicesTab } from "../components/AccountAndDevicesTab";
@@ -22,7 +21,7 @@ export default function ProfilePage() {
   const { analyzerUser, betterUser } = useAuthSession({
     checkAnalyzerSession: true,
   });
-  const { isAdmin } = usePermissions();
+  const isAnalyzerAdmin = analyzerUser?.role === "admin";
   const [tab, setTab] = useState<ProfileTab>("bio");
 
   const displayEmail = analyzerUser?.email || betterUser?.email || "—";
@@ -89,7 +88,7 @@ export default function ProfilePage() {
         >
           Cuenta y dispositivos
         </Button>
-        {isAdmin && (
+        {isAnalyzerAdmin && (
           <Button
             type="button"
             size="sm"
@@ -120,10 +119,10 @@ export default function ProfilePage() {
       {tab === "bio" && <BiometricEnrollCard userName={displayName} />}
 
       {tab === "acc" && (
-        <AccountAndDevicesTab key={displayName} initialName={displayName} />
+        <AccountAndDevicesTab initialName={displayName} />
       )}
 
-      {tab === "adm" && isAdmin && (
+      {tab === "adm" && isAnalyzerAdmin && (
         <SecurityAdminTab currentUserId={analyzerUser?.id ?? ""} />
       )}
 

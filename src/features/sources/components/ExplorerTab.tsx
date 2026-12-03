@@ -48,31 +48,29 @@ export function ExplorerTab({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const [loadedNsConn, setLoadedNsConn] = useState("");
   const conn = connections.find((c) => c.id === selectedConnectionId);
 
   useEffect(() => {
-    setSelectedObj(null);
-    setDesc(null);
-    setPreview(null);
-    setSchemaMap(null);
-    setSqlResult(null);
     if (!selectedConnectionId) return;
 
     let active = true;
-    setBusy(true);
-    setError(null);
     sourcesService
       .getNamespaces(selectedConnectionId)
       .then((res) => {
         if (!active) return;
+        const nextNs = res.default ?? res.namespaces?.[0] ?? "";
         setNamespaces(res.namespaces ?? []);
-        setNs(res.default ?? res.namespaces?.[0] ?? "");
+        setNs(nextNs);
+        setLoadedNsConn(selectedConnectionId);
       })
       .catch((err) => {
-        if (active) setError(getErrorMessage(err, "No se pudieron listar namespaces"));
-      })
-      .finally(() => {
-        if (active) setBusy(false);
+        if (active) {
+          setNamespaces([]);
+          setNs("");
+          setLoadedNsConn(selectedConnectionId);
+          setError(getErrorMessage(err, "No se pudieron listar namespaces"));
+        }
       });
     return () => {
       active = false;
@@ -80,25 +78,47 @@ export function ExplorerTab({
   }, [selectedConnectionId]);
 
   useEffect(() => {
-    if (!selectedConnectionId) return;
+    if (!selectedConnectionId || loadedNsConn !== selectedConnectionId) return;
     let active = true;
-    setBusy(true);
-    setError(null);
     sourcesService
       .listObjects(selectedConnectionId, ns || undefined)
       .then((list) => {
-        if (active) setObjects(list);
+        if (active) {
+          setError(null);
+          setObjects(list);
+        }
       })
       .catch((err) => {
         if (active) setError(getErrorMessage(err, "Error cargando objetos"));
-      })
-      .finally(() => {
-        if (active) setBusy(false);
       });
     return () => {
       active = false;
     };
-  }, [selectedConnectionId, ns]);
+  }, [selectedConnectionId, loadedNsConn, ns]);
+
+  const handleConnectionChange = (nextConnId: string) => {
+    setNamespaces([]);
+    setNs("");
+    setLoadedNsConn("");
+    setObjects([]);
+    setSelectedObj(null);
+    setDesc(null);
+    setPreview(null);
+    setSchemaMap(null);
+    setSqlResult(null);
+    setError(null);
+    onSelectConnection(nextConnId);
+  };
+
+  const handleNsChange = (nextNs: string) => {
+    setNs(nextNs);
+    setObjects([]);
+    setSelectedObj(null);
+    setDesc(null);
+    setPreview(null);
+    setSchemaMap(null);
+    setSqlResult(null);
+  };
 
   const openObject = async (obj: ExplorerObjectItem) => {
     setSelectedObj(obj);
@@ -188,7 +208,7 @@ export function ExplorerTab({
           <select
             aria-label="Conexión a explorar"
             value={selectedConnectionId}
-            onChange={(e) => onSelectConnection(e.target.value)}
+            onChange={(e) => handleConnectionChange(e.target.value)}
             className="min-w-[230px] rounded-lg border border-border bg-background px-3 py-1.5 text-xs text-primary"
           >
             <option value="">— seleccionar conexión —</option>
@@ -203,7 +223,7 @@ export function ExplorerTab({
             <select
               aria-label="Namespace"
               value={ns}
-              onChange={(e) => setNs(e.target.value)}
+              onChange={(e) => handleNsChange(e.target.value)}
               className="rounded-lg border border-border bg-background px-3 py-1.5 text-xs text-primary"
             >
               {namespaces.map((n) => (
@@ -288,7 +308,7 @@ export function ExplorerTab({
                       onClick={() => void openObject(o)}
                       className={`flex w-full items-center justify-between rounded-lg border px-2.5 py-1.5 text-left text-xs transition ${
                         active
-                          ? "border-brand-500/60 bg-brand-500/15 text-primary"
+                          ? "border-blue-500/60 bg-blue-500/15 text-primary"
                           : "border-transparent bg-background/40 text-secondary hover:bg-background"
                       }`}
                     >
@@ -498,32 +518,34 @@ export function ExplorerTab({
                       className="w-full rounded-lg border border-border bg-background p-2.5 font-mono text-xs text-primary"
                     />
                     <div className="flex flex-wrap gap-2">
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="solid"
-                        disabled={busy || !sql.trim()}
-                        onClick={() => void runSql()}
-                      >
-                        Ejecutar en origen
-                      </Button>
                       {canMutate && (
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          disabled={!sql.trim()}
-                          onClick={() =>
-                            onLaunchJob({
-                              kind: "import",
-                              source: selectedConnectionId,
-                              namespace: ns || undefined,
-                              query: sql,
-                            })
-                          }
-                        >
-                          Importar resultado al workspace
-                        </Button>
+                        <>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="solid"
+                            disabled={busy || !sql.trim()}
+                            onClick={() => void runSql()}
+                          >
+                            Ejecutar en origen
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            disabled={!sql.trim()}
+                            onClick={() =>
+                              onLaunchJob({
+                                kind: "import",
+                                source: selectedConnectionId,
+                                namespace: ns || undefined,
+                                query: sql,
+                              })
+                            }
+                          >
+                            Importar resultado al workspace
+                          </Button>
+                        </>
                       )}
                     </div>
                     {sqlResult && (

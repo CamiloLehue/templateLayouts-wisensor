@@ -29,6 +29,7 @@ export function LiveRepoTab({ connections, isAdmin }: LiveRepoTabProps) {
   const { saveConfig, runCycle, importRange, unpin, runZoneSync } = useRepoActions();
 
   const [cfgDraft, setCfgDraft] = useState<RepoConfig | null>(null);
+  const [histError, setHistError] = useState<string | null>(null);
   const [histSince, setHistSince] = useState(() =>
     toLocalDatetime(Math.floor(Date.now() / 1000) - 30 * 86400),
   );
@@ -65,16 +66,23 @@ export function LiveRepoTab({ connections, isAdmin }: LiveRepoTabProps) {
   const imp = st.import;
   const mongoConnections = connections.filter((c) => c.engine === "mongodb");
 
-  const handleHistoricImport = async () => {
+  const handleHistoricImport = () => {
+    const sinceEpoch = fromLocalDatetime(histSince);
+    const untilEpoch = fromLocalDatetime(histUntil);
+    if (!Number.isFinite(sinceEpoch) || !Number.isFinite(untilEpoch) || sinceEpoch >= untilEpoch) {
+      setHistError("Indica un rango de fechas válido (Desde < Hasta).");
+      return;
+    }
+    setHistError(null);
     const siteIds = histSites
       .split(",")
       .map((x) => x.trim())
       .filter(Boolean)
       .map(Number)
       .filter((n) => Number.isFinite(n));
-    await importRange.mutateAsync({
-      since: fromLocalDatetime(histSince),
-      until: fromLocalDatetime(histUntil),
+    importRange.mutate({
+      since: sinceEpoch,
+      until: untilEpoch,
       site_ids: siteIds.length ? siteIds : undefined,
       label: histLabel.trim() || null,
       keep: histKeep,
@@ -168,7 +176,7 @@ export function LiveRepoTab({ connections, isAdmin }: LiveRepoTabProps) {
       )}
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <section className="space-y-3 rounded-xl border border-border bg-foreground p-4 text-xs">
+        <div className="space-y-3 rounded-xl border border-border bg-foreground p-4 text-xs">
           <h3 className="text-sm font-semibold text-primary">Configuración de réplica</h3>
 
           <Checkbox
@@ -286,7 +294,11 @@ export function LiveRepoTab({ connections, isAdmin }: LiveRepoTabProps) {
                 size="sm"
                 variant="solid"
                 isLoading={saveConfig.isPending}
-                onClick={() => void saveConfig.mutateAsync(cfg)}
+                onClick={() =>
+                  saveConfig.mutate(cfg, {
+                    onSuccess: () => setCfgDraft(null),
+                  })
+                }
               >
                 Guardar configuración
               </Button>
@@ -296,15 +308,15 @@ export function LiveRepoTab({ connections, isAdmin }: LiveRepoTabProps) {
                 variant="outline"
                 leftIcon={<IconPlayerPlay size={14} />}
                 disabled={Boolean(s.running) || runCycle.isPending}
-                onClick={() => void runCycle.mutateAsync()}
+                onClick={() => runCycle.mutate()}
               >
                 Sincronizar ahora
               </Button>
             </div>
           )}
-        </section>
+        </div>
 
-        <section className="space-y-3 rounded-xl border border-border bg-foreground p-4 text-xs">
+        <div className="space-y-3 rounded-xl border border-border bg-foreground p-4 text-xs">
           <h3 className="text-sm font-semibold text-primary">
             Zonas vigentes (`zonas.sql`)
           </h3>
@@ -341,7 +353,7 @@ export function LiveRepoTab({ connections, isAdmin }: LiveRepoTabProps) {
                   variant="outline"
                   leftIcon={<IconRefresh size={14} />}
                   isLoading={runZoneSync.isPending}
-                  onClick={() => void runZoneSync.mutateAsync()}
+                  onClick={() => runZoneSync.mutate()}
                 >
                   Sincronizar zonas
                 </Button>
@@ -350,11 +362,11 @@ export function LiveRepoTab({ connections, isAdmin }: LiveRepoTabProps) {
           ) : (
             <p className="text-secondary">Consultando estado de sincronización de zonas…</p>
           )}
-        </section>
+        </div>
       </div>
 
       {isAdmin && (
-        <section className="space-y-3 rounded-xl border border-border bg-foreground p-4 text-xs">
+        <div className="space-y-3 rounded-xl border border-border bg-foreground p-4 text-xs">
           <div>
             <h3 className="text-sm font-semibold text-primary">
               Importar período histórico desde MongoDB
@@ -363,6 +375,7 @@ export function LiveRepoTab({ connections, isAdmin }: LiveRepoTabProps) {
               Trae un rango anterior a la retención (solo lectura sobre el origen).
             </p>
           </div>
+          {histError && <Alert variant="warning">{histError}</Alert>}
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div>
               <Label htmlFor="hist-since">Desde</Label>
@@ -420,7 +433,7 @@ export function LiveRepoTab({ connections, isAdmin }: LiveRepoTabProps) {
               variant="solid"
               disabled={Boolean(imp?.running) || importRange.isPending}
               isLoading={importRange.isPending}
-              onClick={() => void handleHistoricImport()}
+              onClick={handleHistoricImport}
             >
               Importar período
             </Button>
@@ -463,7 +476,7 @@ export function LiveRepoTab({ connections, isAdmin }: LiveRepoTabProps) {
                         size="sm"
                         variant="outline"
                         leftIcon={<IconTrash size={12} />}
-                        onClick={() => void unpin.mutateAsync(String(v))}
+                        onClick={() => unpin.mutate(String(v))}
                       >
                         Liberar
                       </Button>
@@ -472,7 +485,7 @@ export function LiveRepoTab({ connections, isAdmin }: LiveRepoTabProps) {
               ]}
             />
           )}
-        </section>
+        </div>
       )}
 
       <DataTableWidget

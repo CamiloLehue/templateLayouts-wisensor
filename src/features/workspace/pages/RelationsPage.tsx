@@ -179,7 +179,7 @@ export default function RelationsPage() {
 
       {tab === "discover" && (
         <div className="space-y-4">
-          <section className="space-y-3 rounded-xl border border-border bg-foreground p-4 text-xs">
+          <div className="space-y-3 rounded-xl border border-border bg-foreground p-4 text-xs">
             <p className="text-secondary">
               Datasets a analizar (vacío = todos):
             </p>
@@ -219,17 +219,17 @@ export default function RelationsPage() {
                 Descubrir relaciones
               </Button>
             </div>
-          </section>
+          </div>
 
           {discovered && (
             <>
-              <section className="space-y-2 rounded-xl border border-border bg-foreground p-4">
+              <div className="space-y-2 rounded-xl border border-border bg-foreground p-4">
                 <h2 className="text-sm font-semibold text-primary">
                   Grafo de relaciones · {discovered.relations.length} candidatas ·{" "}
                   {discovered.columns_analyzed} columnas analizadas
                 </h2>
                 <RelationsGraphSvg graph={discovered.graph} />
-              </section>
+              </div>
 
               <DataTableWidget
                 title="Candidatas de cruce"
@@ -297,7 +297,7 @@ export default function RelationsPage() {
 
       {tab === "correlate" && (
         <div className="space-y-4">
-          <section className="space-y-3 rounded-xl border border-border bg-foreground p-4 text-xs">
+          <div className="space-y-3 rounded-xl border border-border bg-foreground p-4 text-xs">
             <p className="text-secondary">
               Empareja entidades de dos datasets que estuvieron cerca en espacio y tiempo (ej. radar vs GPS).
             </p>
@@ -394,7 +394,7 @@ export default function RelationsPage() {
                 Correlacionar
               </Button>
             </div>
-          </section>
+          </div>
 
           {corr && (
             <div className="grid gap-4 lg:grid-cols-2">
@@ -454,7 +454,7 @@ export default function RelationsPage() {
       )}
 
       {tab === "harmonize" && (
-        <section className="space-y-3 rounded-xl border border-border bg-foreground p-4 text-xs">
+        <div className="space-y-3 rounded-xl border border-border bg-foreground p-4 text-xs">
           <p className="text-secondary">
             Une datasets con esquema canónico (<code className="font-mono">lat, lon, ts, entity, site, _dataset</code>).
           </p>
@@ -488,7 +488,7 @@ export default function RelationsPage() {
               Unificar
             </Button>
           </div>
-        </section>
+        </div>
       )}
     </div>
   );

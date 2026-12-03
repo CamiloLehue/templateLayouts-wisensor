@@ -10,6 +10,7 @@ import type { ReactNode } from "react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { zonesService } from "@/features/zones";
+import { ZonesFromDatasetModal } from "../components/ZonesFromDatasetModal";
 import GeoAnalysisPage from "../pages/GeoAnalysisPage";
 import RelationsPage from "../pages/RelationsPage";
 import WorkspacePage from "../pages/WorkspacePage";
@@ -46,9 +47,13 @@ vi.mock("@/components/baseMap", () => ({
   Terrain3DLayer: () => null,
 }));
 
+const mockFitBounds = vi.hoisted(() => vi.fn());
+const mockFlyTo = vi.hoisted(() => vi.fn());
+
 vi.mock("react-map-gl", () => ({
   Source: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
   Layer: () => <div />,
+  useMap: () => ({ current: { fitBounds: mockFitBounds, flyTo: mockFlyTo } }),
 }));
 
 function renderWithProviders(ui: ReactNode, initialEntry = "/workspace") {
@@ -250,5 +255,47 @@ describe("Workspace, GeoAnalysis 3D & Relations", () => {
     fireEvent.click(screen.getByRole("button", { name: /Descubrir relaciones/i }));
     await waitFor(() => expect(discSpy).toHaveBeenCalled());
     expect(await screen.findByText(/Grafo de relaciones/i)).toBeInTheDocument();
+  });
+
+  it("previews and imports zones from dataset using backend parsed/failed/saved/type/vertices schema", async () => {
+    vi.spyOn(workspaceService, "detectZoneColumns").mockResolvedValue({
+      geometry: "vertices",
+      geometry_candidates: ["vertices"],
+      name: "nombre",
+      name_template: "{nombre}",
+    });
+    const zfdSpy = vi
+      .spyOn(workspaceService, "zonesFromDataset")
+      .mockResolvedValueOnce({
+        parsed: 2,
+        failed: 1,
+        preview: [
+          { name: "Jaula A", color: "#10b981", type: "Polygon", vertices: 5 },
+        ],
+      })
+      .mockResolvedValueOnce({
+        parsed: 2,
+        failed: 1,
+        saved: 2,
+        preview: [],
+      });
+
+    renderWithProviders(
+      <ZonesFromDatasetModal open initialDataset="zonas_mysql" onClose={vi.fn()} />,
+    );
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: /Previsualizar \(dry-run\)/i }),
+    );
+    expect(await screen.findByText(/2 detectadas · 1 fallida/i)).toBeInTheDocument();
+    expect(screen.getByText(/Jaula A \(Polygon · 5 vért\.\)/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /Importar zonas/i }));
+    await waitFor(() =>
+      expect(zfdSpy).toHaveBeenLastCalledWith(
+        expect.objectContaining({ dataset: "zonas_mysql", dry_run: false }),
+      ),
+    );
+    expect(mockToast.success).toHaveBeenCalledWith("Zonas creadas: 2");
   });
 });

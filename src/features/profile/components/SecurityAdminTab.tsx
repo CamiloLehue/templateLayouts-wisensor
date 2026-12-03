@@ -20,6 +20,15 @@ import type {
 
 const pct = (v?: number | null) => (v == null ? "" : `${Math.round(v * 100)}%`);
 
+interface ThresholdsDraft {
+  face_max_dist: string;
+  voice_max_z: string;
+  phrase_min: string;
+  mouth_motion_min: string;
+  require_voice: boolean;
+  require_liveness: boolean;
+}
+
 /** Admin-only user management, biometric threshold tuning, and access log viewer. */
 export function SecurityAdminTab({ currentUserId }: { currentUserId: string }) {
   const qc = useQueryClient();
@@ -29,7 +38,7 @@ export function SecurityAdminTab({ currentUserId }: { currentUserId: string }) {
   const logQuery = useAuthAccessLog(true);
   const { saveThresholds } = useProfileMutations();
 
-  const [thDraft, setThDraft] = useState<BiometricThresholdsConfig | null>(null);
+  const [thDraft, setThDraft] = useState<ThresholdsDraft | null>(null);
   const [editing, setEditing] = useState<{
     id?: string;
     email: string;
@@ -40,7 +49,39 @@ export function SecurityAdminTab({ currentUserId }: { currentUserId: string }) {
   } | null>(null);
   const [savingUser, setSavingUser] = useState(false);
 
-  const th = thDraft ?? thresholdsQuery.data;
+  const th: ThresholdsDraft | null =
+    thDraft ??
+    (thresholdsQuery.data
+      ? {
+          face_max_dist: String(thresholdsQuery.data.face_max_dist),
+          voice_max_z: String(thresholdsQuery.data.voice_max_z),
+          phrase_min: String(thresholdsQuery.data.phrase_min),
+          mouth_motion_min: String(thresholdsQuery.data.mouth_motion_min),
+          require_voice: Boolean(thresholdsQuery.data.require_voice),
+          require_liveness: Boolean(thresholdsQuery.data.require_liveness),
+        }
+      : null);
+
+  const thInvalid =
+    !th ||
+    [th.face_max_dist, th.voice_max_z, th.phrase_min, th.mouth_motion_min].some(
+      (v) => !v.trim() || !Number.isFinite(Number(v)),
+    );
+
+  const handleSaveThresholds = () => {
+    if (!th || thInvalid) return;
+    const payload: BiometricThresholdsConfig = {
+      face_max_dist: Number(th.face_max_dist),
+      voice_max_z: Number(th.voice_max_z),
+      phrase_min: Number(th.phrase_min),
+      mouth_motion_min: Number(th.mouth_motion_min),
+      require_voice: th.require_voice,
+      require_liveness: th.require_liveness,
+    };
+    saveThresholds.mutate(payload, {
+      onSuccess: () => setThDraft(null),
+    });
+  };
 
   const saveUser = async () => {
     if (!editing) return;
@@ -87,7 +128,7 @@ export function SecurityAdminTab({ currentUserId }: { currentUserId: string }) {
 
   return (
     <div className="space-y-4">
-      <section className="space-y-3 rounded-xl border border-border bg-foreground p-4">
+      <div className="space-y-3 rounded-xl border border-border bg-foreground p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm font-semibold text-primary">Usuarios del analizador</h3>
           <Button
@@ -142,21 +183,25 @@ export function SecurityAdminTab({ currentUserId }: { currentUserId: string }) {
             },
           ]}
         />
-      </section>
+      </div>
+
+      {thresholdsQuery.isError && (
+        <Alert variant="error">No se pudieron cargar los umbrales biométricos.</Alert>
+      )}
 
       {th && (
-        <section className="space-y-3 rounded-xl border border-border bg-foreground p-4 text-xs">
+        <div className="space-y-3 rounded-xl border border-border bg-foreground p-4 text-xs">
           <h3 className="text-sm font-semibold text-primary">Umbrales biométricos</h3>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div>
               <Label htmlFor="th-face">Distancia facial máx.</Label>
               <Input
                 id="th-face"
-                type="number"
-                step="0.01"
-                value={String(th.face_max_dist)}
+                type="text"
+                inputMode="decimal"
+                value={th.face_max_dist}
                 onChange={(e) =>
-                  setThDraft({ ...th, face_max_dist: Number(e.target.value) })
+                  setThDraft({ ...th, face_max_dist: e.target.value })
                 }
               />
             </div>
@@ -164,11 +209,11 @@ export function SecurityAdminTab({ currentUserId }: { currentUserId: string }) {
               <Label htmlFor="th-voice">Desvío de voz máx.</Label>
               <Input
                 id="th-voice"
-                type="number"
-                step="0.05"
-                value={String(th.voice_max_z)}
+                type="text"
+                inputMode="decimal"
+                value={th.voice_max_z}
                 onChange={(e) =>
-                  setThDraft({ ...th, voice_max_z: Number(e.target.value) })
+                  setThDraft({ ...th, voice_max_z: e.target.value })
                 }
               />
             </div>
@@ -176,11 +221,11 @@ export function SecurityAdminTab({ currentUserId }: { currentUserId: string }) {
               <Label htmlFor="th-phrase">Fracción mínima oída</Label>
               <Input
                 id="th-phrase"
-                type="number"
-                step="0.05"
-                value={String(th.phrase_min)}
+                type="text"
+                inputMode="decimal"
+                value={th.phrase_min}
                 onChange={(e) =>
-                  setThDraft({ ...th, phrase_min: Number(e.target.value) })
+                  setThDraft({ ...th, phrase_min: e.target.value })
                 }
               />
             </div>
@@ -188,11 +233,11 @@ export function SecurityAdminTab({ currentUserId }: { currentUserId: string }) {
               <Label htmlFor="th-mouth">Movimiento boca mín.</Label>
               <Input
                 id="th-mouth"
-                type="number"
-                step="0.005"
-                value={String(th.mouth_motion_min)}
+                type="text"
+                inputMode="decimal"
+                value={th.mouth_motion_min}
                 onChange={(e) =>
-                  setThDraft({ ...th, mouth_motion_min: Number(e.target.value) })
+                  setThDraft({ ...th, mouth_motion_min: e.target.value })
                 }
               />
             </div>
@@ -200,12 +245,12 @@ export function SecurityAdminTab({ currentUserId }: { currentUserId: string }) {
 
           <div className="flex flex-wrap gap-4">
             <Checkbox
-              checked={Boolean(th.require_voice)}
+              checked={th.require_voice}
               onChange={(e) => setThDraft({ ...th, require_voice: e.target.checked })}
               label="Exigir voz"
             />
             <Checkbox
-              checked={Boolean(th.require_liveness)}
+              checked={th.require_liveness}
               onChange={(e) => setThDraft({ ...th, require_liveness: e.target.checked })}
               label="Exigir vivacidad"
             />
@@ -215,12 +260,17 @@ export function SecurityAdminTab({ currentUserId }: { currentUserId: string }) {
             type="button"
             size="sm"
             variant="solid"
+            disabled={thInvalid || saveThresholds.isPending}
             isLoading={saveThresholds.isPending}
-            onClick={() => void saveThresholds.mutateAsync(th)}
+            onClick={handleSaveThresholds}
           >
             Guardar umbrales
           </Button>
-        </section>
+        </div>
+      )}
+
+      {logQuery.isError && (
+        <Alert variant="error">No se pudo cargar la bitácora de accesos.</Alert>
       )}
 
       <DataTableWidget

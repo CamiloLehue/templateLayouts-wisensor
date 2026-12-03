@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { IconBolt } from "@tabler/icons-react";
-import { Button, Checkbox, Input, Label } from "@/components/ui";
+import { Alert, Button, Checkbox, Input, Label } from "@/components/ui";
 import { useTaxonomy } from "@/features/review";
 import { useSitesList } from "@/features/sites";
 import { fmtNum } from "@/utils/format";
@@ -73,12 +73,20 @@ export function OperationalReportForm({
   const toggle = (list: string[], setList: (next: string[]) => void, val: string) =>
     setList(list.includes(val) ? list.filter((x) => x !== val) : [...list, val]);
 
+  const rangeInvalid =
+    hours === 0 &&
+    (() => {
+      const s = new Date(since).getTime();
+      const u = new Date(until).getTime();
+      return !Number.isFinite(s) || !Number.isFinite(u) || s >= u;
+    })();
+
   const handleGenerate = async () => {
-    if (!siteId) return;
+    if (!siteId || rangeInvalid) return;
     const spec: Record<string, unknown> = {
       site_id: Number(siteId),
-      night_start: Number(nightStart) || 21,
-      night_end: Number(nightEnd) || 7,
+      night_start: nightStart !== "" ? Number(nightStart) : 21,
+      night_end: nightEnd !== "" ? Number(nightEnd) : 7,
       proximity_m: Number(proximityM) || 100,
       min_points: Number(minPoints) || 100,
       episode_gap_s: Number(episodeGapS) || 120,
@@ -92,13 +100,17 @@ export function OperationalReportForm({
     } else {
       spec.hours = hours;
     }
-    const created = await start.mutateAsync({ kind: "operativo", spec });
-    setJobId(created.id);
+    try {
+      const created = await start.mutateAsync({ kind: "operativo", spec });
+      setJobId(created.id);
+    } catch {
+      // Mutation onError surfaces feedback toast
+    }
   };
 
   return (
     <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_420px]">
-      <section className="space-y-3 rounded-xl border border-border bg-foreground p-4 text-xs">
+      <div className="space-y-3 rounded-xl border border-border bg-foreground p-4 text-xs">
         <div>
           <h2 className="text-sm font-semibold text-primary">
             Informe operativo del centro
@@ -279,6 +291,12 @@ export function OperationalReportForm({
           </div>
         </div>
 
+        {rangeInvalid && (
+          <Alert variant="error">
+            La fecha Desde debe ser anterior a Hasta.
+          </Alert>
+        )}
+
         <Button
           type="button"
           variant="solid"
@@ -288,6 +306,7 @@ export function OperationalReportForm({
             !siteId ||
             !formats.length ||
             !criticalCategories.length ||
+            rangeInvalid ||
             start.isPending
           }
           isLoading={start.isPending}
@@ -295,13 +314,14 @@ export function OperationalReportForm({
         >
           Generar informe operativo
         </Button>
-      </section>
+      </div>
 
       <div>
         {jobId ? (
           <ReportProgressCard
             id={jobId}
             activeJobs={activeJobs}
+            canMutate={canMutate}
             renderDone={(job) => <ReportDoneSummary job={job} />}
           />
         ) : (

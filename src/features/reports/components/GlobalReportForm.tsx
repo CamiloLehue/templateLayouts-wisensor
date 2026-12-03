@@ -26,16 +26,20 @@ export function GlobalReportForm({
     );
 
   const handleGenerate = async () => {
-    const created = await start.mutateAsync({
-      kind: "global",
-      spec: { ...p.buildSpec(), formats },
-    });
-    setJobId(created.id);
+    try {
+      const created = await start.mutateAsync({
+        kind: "global",
+        spec: { ...p.buildSpec(), formats },
+      });
+      setJobId(created.id);
+    } catch {
+      // Mutation onError surfaces feedback toast
+    }
   };
 
   return (
     <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_420px]">
-      <section className="space-y-4 rounded-xl border border-border bg-foreground p-4 text-xs">
+      <div className="space-y-4 rounded-xl border border-border bg-foreground p-4 text-xs">
         <div>
           <h2 className="text-sm font-semibold text-primary">
             Informe general global · todos los centros
@@ -81,13 +85,14 @@ export function GlobalReportForm({
         >
           Generar informe global
         </Button>
-      </section>
+      </div>
 
       <div>
         {jobId ? (
           <ReportProgressCard
             id={jobId}
             activeJobs={activeJobs}
+            canMutate={canMutate}
             renderDone={(job) => <ReportDoneSummary job={job} />}
           />
         ) : (

@@ -81,7 +81,7 @@ export function SourcesOverviewTab({
             key={step.tab}
             type="button"
             onClick={() => onSwitchTab(step.tab)}
-            className="rounded-xl border border-border bg-foreground p-4 text-left text-xs transition hover:border-brand-500/60"
+            className="rounded-xl border border-border bg-foreground p-4 text-left text-xs transition hover:border-blue-500/60"
           >
             <strong className="text-sm font-semibold text-primary">{step.title}</strong>
             <p className="mt-1.5 text-secondary">{step.desc}</p>
@@ -90,7 +90,7 @@ export function SourcesOverviewTab({
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <section className="space-y-2 rounded-xl border border-border bg-foreground p-4 text-xs">
+        <div className="space-y-2 rounded-xl border border-border bg-foreground p-4 text-xs">
           <h3 className="text-sm font-semibold text-primary">Últimos jobs</h3>
           {jobs.slice(0, 8).map((j) => (
             <div
@@ -109,9 +109,9 @@ export function SourcesOverviewTab({
             </div>
           ))}
           {!jobs.length && <p className="text-secondary">Sin jobs registrados.</p>}
-        </section>
+        </div>
 
-        <section className="space-y-2 rounded-xl border border-border bg-foreground p-4 text-xs">
+        <div className="space-y-2 rounded-xl border border-border bg-foreground p-4 text-xs">
           <h3 className="text-sm font-semibold text-primary">Datasets recientes</h3>
           {datasets.slice(0, 8).map((d) => (
             <div
@@ -142,7 +142,7 @@ export function SourcesOverviewTab({
             </div>
           ))}
           {!datasets.length && <p className="text-secondary">Sin datasets locales.</p>}
-        </section>
+        </div>
       </div>
     </div>
   );
