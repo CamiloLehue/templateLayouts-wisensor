@@ -4,13 +4,16 @@ import {
   NAVIGATION_DATA,
   NAVIGATION_DATA_HEADER,
 } from "@/config/ConfigServer";
+import { CasesPage } from "@/features/cases";
 import { ClassCheckPage, ModelPage } from "@/features/classification";
 import { HomePage } from "@/features/home";
+import { IntegrationsPage } from "@/features/integrations";
 import { PanoramaPage } from "@/features/panorama";
 import { ReviewPage } from "@/features/review";
 import { SiteIntelPage } from "@/features/site-intel";
 import { SitesPage } from "@/features/sites";
 import { TracksPage } from "@/features/tracks";
+import { VisionPage } from "@/features/video-analytics";
 import { ZonesPage } from "@/features/zones";
 
 describe("ConfigServer", () => {
@@ -27,6 +30,7 @@ describe("ConfigServer", () => {
       "/modelo-ml",
       "/zonas",
       "/tracks",
+      "/integraciones",
     ]);
 
     const home = useConfigApp.NAVIGATION_APP.find((item) => item.link === "/");
@@ -92,9 +96,20 @@ describe("ConfigServer", () => {
       component: TracksPage,
       state: true,
     });
+
+    const integrations = useConfigApp.NAVIGATION_APP.find(
+      (item) => item.link === "/integraciones",
+    );
+    expect(integrations).toMatchObject({
+      id: 11,
+      name: "Integraciones",
+      category: "análisis y datos",
+      component: IntegrationsPage,
+      state: true,
+    });
   });
 
-  it("returns NAVIGATION_APP_HEADER with Fase 4, Fase 3 (/revision), and Fase 5 (/panorama, /360) active", () => {
+  it("returns NAVIGATION_APP_HEADER with all intelligence routes active including /casos and /videoanalitica", () => {
     const { useConfigApp } = configServer();
     const headerLinks = useConfigApp.NAVIGATION_APP_HEADER.map(
       (item) => item.link,
@@ -103,7 +118,34 @@ describe("ConfigServer", () => {
     expect(useConfigApp.NAVIGATION_APP_HEADER.every((item) => item.state)).toBe(
       true,
     );
-    expect(headerLinks).toEqual(["/live", "/panorama", "/360", "/revision"]);
+    expect(headerLinks).toEqual([
+      "/live",
+      "/panorama",
+      "/360",
+      "/casos",
+      "/revision",
+      "/videoanalitica",
+    ]);
+
+    expect(
+      useConfigApp.NAVIGATION_APP_HEADER.find((item) => item.link === "/casos"),
+    ).toMatchObject({
+      id: 4,
+      name: "Casos",
+      component: CasesPage,
+      state: true,
+    });
+
+    expect(
+      useConfigApp.NAVIGATION_APP_HEADER.find(
+        (item) => item.link === "/videoanalitica",
+      ),
+    ).toMatchObject({
+      id: 6,
+      name: "Videoanalítica",
+      component: VisionPage,
+      state: true,
+    });
 
     const panorama = useConfigApp.NAVIGATION_APP_HEADER.find(
       (item) => item.link === "/panorama",
@@ -137,11 +179,6 @@ describe("ConfigServer", () => {
       component: ReviewPage,
       state: true,
     });
-
-    const inactiveHeaderLinks = ["/casos", "/videoanalitica"];
-    for (const link of inactiveHeaderLinks) {
-      expect(headerLinks).not.toContain(link);
-    }
   });
 
   it("defines unique links across NAVIGATION_DATA and NAVIGATION_DATA_HEADER", () => {
@@ -165,6 +202,7 @@ describe("ConfigServer", () => {
       "/tracks",
       "/relaciones",
       "/informes",
+      "/integraciones",
     ]);
 
     expect(headerLinks).toEqual([

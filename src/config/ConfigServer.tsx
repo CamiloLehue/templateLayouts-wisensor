@@ -1,16 +1,19 @@
 //  Configuración de empresa
 import logoWhite from "@/assets/company/AST-LOGO_BLANCO.png";
 import logoBlack from "@/assets/company/AST-LOGO_NEGRO.png";
-import { IconBrain, IconBrandParsinta, IconCapStraight, IconCategory, IconChecklist, IconCirclesRelation, IconDatabase, IconEaseInOutControlPoints, IconFileAnalytics, IconFlagCheck, IconHexagonLetterA, IconHexagonLetterZ, IconLayoutDashboard, IconLivePhoto, IconLiveView, IconPackageImport, IconView360Number } from "@tabler/icons-react";
+import { IconBrain, IconBrandParsinta, IconCapStraight, IconCategory, IconChecklist, IconCirclesRelation, IconDatabase, IconEaseInOutControlPoints, IconFileAnalytics, IconFlagCheck, IconHexagonLetterA, IconHexagonLetterZ, IconLayoutDashboard, IconLivePhoto, IconLiveView, IconPackageImport, IconPlugConnected, IconView360Number } from "@tabler/icons-react";
 import React from "react";
 import PendingModulePage from "@/config/PendingModulePage";
+import { CasesPage } from "@/features/cases";
 import { ClassCheckPage, ModelPage } from "@/features/classification";
 import { HomePage } from "@/features/home";
+import { IntegrationsPage } from "@/features/integrations";
 import { PanoramaPage } from "@/features/panorama";
 import { ReviewPage } from "@/features/review";
 import { SiteIntelPage } from "@/features/site-intel";
 import { SitesPage } from "@/features/sites";
 import { TracksPage } from "@/features/tracks";
+import { VisionPage } from "@/features/video-analytics";
 import { ZonesPage } from "@/features/zones";
 
 // Imports del template (rutas base de la plantilla)
@@ -201,6 +204,16 @@ export const NAVIGATION_DATA: NavigationItem[] = [
     target: false,
     state: false,
   },
+  {
+    id: 11,
+    name: "Integraciones",
+    link: "/integraciones",
+    category: "análisis y datos",
+    icon: IconPlugConnected,
+    component: IntegrationsPage,
+    target: false,
+    state: true,
+  },
   // Agregar aquí más rutas específicas del sistema...
 ];
 
@@ -242,9 +255,9 @@ export const NAVIGATION_DATA_HEADER: NavigationItem[] = [
     link: "/casos",
     icon: IconChecklist,
     category: "intelligence",
-    component: PendingModulePage,
+    component: CasesPage,
     target: false,
-    state: false,
+    state: true,
   },
   {
     id: 5,
@@ -262,9 +275,9 @@ export const NAVIGATION_DATA_HEADER: NavigationItem[] = [
     link: "/videoanalitica",
     icon: IconBrandParsinta,
     category: "intelligence",
-    component: PendingModulePage,
+    component: VisionPage,
     target: false,
-    state: false,
+    state: true,
   },
   // Agregar aquí más rutas específicas del sistema...
 ];
