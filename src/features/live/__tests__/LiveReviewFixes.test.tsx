@@ -19,6 +19,7 @@ import type {
 import { LivePage } from "../pages/Live";
 import { LiveSitePanel } from "../components/LiveSitePanel";
 import { LiveTracksLayer3D } from "../components/LiveTracksLayer3D";
+import { useNowEpoch } from "../hooks/useLive";
 
 const testCtx = vi.hoisted(() => ({
   listeners: new Map<string, Set<(...args: unknown[]) => void>>(),
@@ -463,5 +464,63 @@ describe("Phase 4 Review Fix Reproductions", () => {
 
     unmount();
     expect(testCtx.cursor).toBe("");
+  });
+
+  it("Perf: shares one interval per cadence across multiple useNowEpoch consumers and cleans up", () => {
+    const setIntSpy = vi.spyOn(window, "setInterval");
+    const clearIntSpy = vi.spyOn(window, "clearInterval");
+    function ClockConsumer() {
+      const now = useNowEpoch(15_000);
+      return <span>{Math.floor(now)}</span>;
+    }
+
+    const { unmount } = render(
+      <>
+        <ClockConsumer />
+        <ClockConsumer />
+        <ClockConsumer />
+        <ClockConsumer />
+      </>,
+    );
+
+    const calls15s = setIntSpy.mock.calls.filter(([, ms]) => ms === 15_000);
+    expect(calls15s).toHaveLength(1);
+
+    unmount();
+    expect(clearIntSpy).toHaveBeenCalled();
+  });
+
+  it("Perf: LiveTracksLayer3D skips setData ticks while hidden or with empty trails", () => {
+    testCtx.styleLoaded = true;
+    const rafCallbacks: FrameRequestCallback[] = [];
+    vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => {
+      rafCallbacks.push(cb);
+      return rafCallbacks.length;
+    });
+    vi.spyOn(window, "cancelAnimationFrame").mockImplementation(() => {});
+
+    const origHidden = Object.getOwnPropertyDescriptor(document, "hidden");
+    Object.defineProperty(document, "hidden", { configurable: true, get: () => true });
+    try {
+      const { rerender } = render(
+        <LiveTracksLayer3D trails={siteDetailData.trails} latest={nowEpoch - 10} />,
+      );
+      rafCallbacks[rafCallbacks.length - 1]?.(250);
+      expect(testCtx.sourceSetData).not.toHaveBeenCalled();
+
+      // Even when visible, empty trails should not push GeoJSON updates every rAF tick
+      Object.defineProperty(document, "hidden", { configurable: true, get: () => false });
+      rerender(<LiveTracksLayer3D trails={[]} latest={null} />);
+      testCtx.sourceSetData.mockClear();
+      rafCallbacks[rafCallbacks.length - 1]?.(500);
+      rafCallbacks[rafCallbacks.length - 1]?.(750);
+      expect(testCtx.sourceSetData).not.toHaveBeenCalled();
+    } finally {
+      if (origHidden) {
+        Object.defineProperty(document, "hidden", origHidden);
+      } else {
+        delete (document as { hidden?: boolean }).hidden;
+      }
+    }
   });
 });

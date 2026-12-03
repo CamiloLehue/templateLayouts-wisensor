@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { memo, useEffect } from "react";
 import { useMap } from "react-map-gl";
 import { resolveMapInstance } from "../libs/mapInstance";
 import type { Terrain3DLayerProps } from "../types";
@@ -96,4 +96,4 @@ const Terrain3DLayer: React.FC<Terrain3DLayerProps> = ({
   return null;
 };
 
-export default Terrain3DLayer;
+export default memo(Terrain3DLayer);

@@ -63,12 +63,14 @@ const mockState = vi.hoisted(() => {
     listeners,
     canvas,
     mapInstance,
+    lastMapProps: null as Record<string, unknown> | null,
     layerLifecycle: [] as Array<{ action: "mount" | "unmount"; id?: string; type: string }>,
     emit(event: string, payload?: unknown) {
       listeners.get(event)?.forEach((fn) => fn(payload));
     },
     reset() {
       listeners.clear();
+      this.lastMapProps = null;
       this.layerLifecycle.length = 0;
       canvas.style.cursor = "";
       mapInstance.getSource.mockReset().mockReturnValue(undefined);
@@ -98,19 +100,23 @@ vi.mock("react-map-gl", () => {
     zoomOut: (...args: unknown[]) => mockState.mapInstance.zoomOut(...args),
   };
 
-  const ReactMapGL = React.forwardRef<typeof MapRefWrapper, { children?: React.ReactNode; onLoad?: () => void }>(
-    ({ children, onLoad }, ref) => {
-      React.useImperativeHandle(ref, () => MapRefWrapper, []);
-      React.useEffect(() => {
-        onLoad?.();
-      }, [onLoad]);
-      return (
-        <div data-testid="mock-react-map-gl">
-          {children}
-        </div>
-      );
-    },
-  );
+  const ReactMapGL = React.forwardRef<
+    typeof MapRefWrapper,
+    { children?: React.ReactNode; onLoad?: () => void; reuseMaps?: boolean }
+  >(({ children, onLoad, reuseMaps }, ref) => {
+    React.useEffect(() => {
+      mockState.lastMapProps = { reuseMaps };
+    }, [reuseMaps]);
+    React.useImperativeHandle(ref, () => MapRefWrapper, []);
+    React.useEffect(() => {
+      onLoad?.();
+    }, [onLoad]);
+    return (
+      <div data-testid="mock-react-map-gl">
+        {children}
+      </div>
+    );
+  });
   ReactMapGL.displayName = "MockReactMapGL";
 
   const Source = ({ id, type, data, children }: { id?: string; type: string; data?: unknown; children?: React.ReactNode }) => (
@@ -479,6 +485,62 @@ describe("Mapbox 3D layers", () => {
 
       unmount();
       expect(disconnectSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it("does not enable reuseMaps so WebGL map contexts are destroyed on route unmount", () => {
+      render(<BaseMap />);
+      expect(mockState.lastMapProps?.reuseMaps).toBeFalsy();
+    });
+
+    it("coalesces burst ResizeObserver notifications within one animation frame", () => {
+      const holder: { cb: ResizeObserverCallback | null } = { cb: null };
+      class MockResizeObserver {
+        constructor(cb: ResizeObserverCallback) {
+          holder.cb = cb;
+        }
+        observe = vi.fn();
+        unobserve = vi.fn();
+        disconnect = vi.fn();
+      }
+      let rafCb: FrameRequestCallback | null = null;
+      vi.stubGlobal("ResizeObserver", MockResizeObserver);
+      vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => {
+        rafCb = cb;
+        return 7;
+      });
+      const cancelSpy = vi.spyOn(window, "cancelAnimationFrame").mockImplementation(() => {});
+
+      const { unmount } = render(<BaseMap />);
+      holder.cb?.([], {} as ResizeObserver);
+      holder.cb?.([], {} as ResizeObserver);
+      holder.cb?.([], {} as ResizeObserver);
+
+      expect(mockState.mapInstance.resize).toHaveBeenCalledTimes(1);
+      (rafCb as FrameRequestCallback | null)?.(16);
+      expect(mockState.mapInstance.resize).toHaveBeenCalledTimes(2);
+
+      // Schedule a pending frame and verify unmount cancels it
+      holder.cb?.([], {} as ResizeObserver);
+      unmount();
+      expect(cancelSpy).toHaveBeenCalledWith(7);
+    });
+
+    it("keeps TrackPath3DLayer click listener stable when callback identity changes", () => {
+      const tracks = [
+        {
+          key: "t-1",
+          points: [
+            { lat: -42, lon: -73 },
+            { lat: -42.01, lon: -73.01 },
+          ],
+        },
+      ];
+      const { rerender } = render(
+        <TrackPath3DLayer tracks={tracks} onSelectTrack={() => {}} />,
+      );
+      const initialOnCalls = mockState.mapInstance.on.mock.calls.length;
+      rerender(<TrackPath3DLayer tracks={tracks} onSelectTrack={() => {}} />);
+      expect(mockState.mapInstance.on.mock.calls.length).toBe(initialOnCalls);
     });
   });
 });

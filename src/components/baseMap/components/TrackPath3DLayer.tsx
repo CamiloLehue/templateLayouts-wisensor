@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { memo, useEffect, useMemo, useRef } from "react";
 import { Layer, Source, useMap } from "react-map-gl";
 import type { MapMouseEvent } from "mapbox-gl";
 import {
@@ -28,7 +28,12 @@ const TrackPath3DLayer: React.FC<TrackPath3DLayerProps> = ({
 }) => {
   const maps = useMap();
   const map = resolveMapInstance(maps.current);
-  const handleSelect = onSelectTrack ?? onTrackClick;
+  const handleSelectRef = useRef(onSelectTrack ?? onTrackClick);
+  const hasSelectHandler = Boolean(onSelectTrack ?? onTrackClick);
+
+  useEffect(() => {
+    handleSelectRef.current = onSelectTrack ?? onTrackClick;
+  }, [onSelectTrack, onTrackClick]);
 
   const tracksData = useMemo(
     () => buildTracksFeatureCollection(tracks),
@@ -40,7 +45,7 @@ const TrackPath3DLayer: React.FC<TrackPath3DLayerProps> = ({
   );
 
   useEffect(() => {
-    if (!map || !handleSelect) {
+    if (!map || !hasSelectHandler) {
       return;
     }
 
@@ -73,7 +78,7 @@ const TrackPath3DLayer: React.FC<TrackPath3DLayerProps> = ({
           | number
           | undefined;
         if (key !== undefined && key !== null) {
-          handleSelect(key);
+          handleSelectRef.current?.(key);
         }
       } catch {
         return;
@@ -111,7 +116,7 @@ const TrackPath3DLayer: React.FC<TrackPath3DLayerProps> = ({
         canvas.style.cursor = "";
       }
     };
-  }, [map, handleSelect, lineLayerId, headLayerId, showHeads]);
+  }, [map, hasSelectHandler, lineLayerId, headLayerId, showHeads]);
 
   return (
     <>
@@ -151,4 +156,4 @@ const TrackPath3DLayer: React.FC<TrackPath3DLayerProps> = ({
   );
 };
 
-export default TrackPath3DLayer;
+export default memo(TrackPath3DLayer);

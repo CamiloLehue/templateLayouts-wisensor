@@ -10,5 +10,7 @@ export function usePanoramaOverview({ days, siteId = null }: PanoramaQueryParams
     placeholderData: keepPreviousData,
     refetchInterval: 60_000,
     staleTime: 25_000,
+    gcTime: 2 * 60_000,
+    structuralSharing: false,
   });
 }

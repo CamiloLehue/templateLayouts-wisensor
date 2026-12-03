@@ -1,3 +1,4 @@
+import { memo } from "react";
 import {
   IconCheck,
   IconCrosshair,
@@ -7,13 +8,13 @@ import {
 import { useNavigate } from "react-router";
 import { Button } from "@/components/ui";
 import { fmtDate } from "@/utils/format";
-import { useAckAlertEvent, useNowEpoch } from "../hooks/useLive";
+import { useAckAlertEvent } from "../hooks/useLive";
 import {
   ALERT_SEVERITY_META,
   formatDetailChips,
-  formatRelativeAgo,
 } from "../libs/liveHelpers";
 import type { AlertEvent, AlertStatus } from "../types/live.types";
+import { LiveRelativeAgo } from "./LiveClockText";
 
 /** Props for `AlertCard`. */
 export interface AlertCardProps {
@@ -27,14 +28,13 @@ export interface AlertCardProps {
  * Behavioral alert card displaying severity, triggered telemetry metrics,
  * map locate trigger, deep-link into `/revision?track=...`, and acknowledge actions.
  */
-export function AlertCard({
+export const AlertCard = memo(function AlertCard({
   event,
   onLocate,
   compact = false,
   canMutate = true,
 }: AlertCardProps) {
   const navigate = useNavigate();
-  const now = useNowEpoch(15_000);
   const ackMutation = useAckAlertEvent();
 
   const sev = ALERT_SEVERITY_META[event.severity] ?? ALERT_SEVERITY_META.media;
@@ -72,7 +72,7 @@ export function AlertCard({
           className="shrink-0 font-mono text-[11px] text-secondary"
           title={fmtDate(event.t)}
         >
-          hace {formatRelativeAgo(event.t, now)}
+          <LiveRelativeAgo epoch={event.t} prefix="hace " intervalMs={15_000} />
         </span>
       </div>
 
@@ -156,4 +156,4 @@ export function AlertCard({
       </div>
     </article>
   );
-}
+});

@@ -91,6 +91,8 @@ export function useReviewTracks(params: ReviewTracksQuery, enabled = true) {
     queryKey: [...REVIEW_TRACKS_QUERY_KEY, normalized],
     queryFn: ({ signal }) => reviewService.queryTracks(normalized, signal),
     enabled,
+    gcTime: 2 * 60_000,
+    structuralSharing: false,
     placeholderData: keepPreviousData,
   });
 }
@@ -101,6 +103,8 @@ export function useReviewTrackDetail(trackKey: string | null) {
     queryKey: [...REVIEW_DETAIL_QUERY_KEY, trackKey ?? ""],
     queryFn: ({ signal }) => reviewService.getTrackDetail(trackKey!, signal),
     enabled: Boolean(trackKey),
+    gcTime: 2 * 60_000,
+    structuralSharing: false,
     refetchInterval: (query) => {
       const evs = query.state.data?.evidence ?? [];
       const hasPending = evs.some((ev) =>

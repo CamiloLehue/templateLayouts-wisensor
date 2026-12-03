@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useSyncExternalStore } from "react";
 import {
   keepPreviousData,
   useMutation,
@@ -25,14 +25,58 @@ import type {
   LiveTracksBBox,
 } from "../types/live.types";
 
-/** Reactive epoch clock in seconds used for countdowns and relative timestamps. */
+interface SharedClockBucket {
+  now: number;
+  listeners: Set<() => void>;
+  timer: number | null;
+}
+
+const clockBuckets = new Map<number, SharedClockBucket>();
+
+function getClockBucket(intervalMs: number): SharedClockBucket {
+  const cadence = Math.max(250, Math.round(intervalMs));
+  let bucket = clockBuckets.get(cadence);
+  if (!bucket) {
+    bucket = { now: Date.now() / 1000, listeners: new Set(), timer: null };
+    clockBuckets.set(cadence, bucket);
+  }
+  return bucket;
+}
+
+/** Reactive epoch clock in seconds backed by one shared interval per cadence. */
 export function useNowEpoch(intervalMs = 1000): number {
-  const [now, setNow] = useState(() => Date.now() / 1000);
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now() / 1000), intervalMs);
-    return () => window.clearInterval(timer);
-  }, [intervalMs]);
-  return now;
+  const cadence = Math.max(250, Math.round(intervalMs));
+
+  const subscribe = useCallback(
+    (listener: () => void) => {
+      const bucket = getClockBucket(cadence);
+      bucket.listeners.add(listener);
+      if (bucket.timer === null && typeof window !== "undefined") {
+        bucket.timer = window.setInterval(() => {
+          if (typeof document !== "undefined" && document.hidden) {
+            return;
+          }
+          bucket.now = Date.now() / 1000;
+          for (const cb of bucket.listeners) {
+            cb();
+          }
+        }, cadence);
+      }
+      return () => {
+        bucket.listeners.delete(listener);
+        if (bucket.listeners.size === 0 && bucket.timer !== null) {
+          window.clearInterval(bucket.timer);
+          bucket.timer = null;
+          clockBuckets.delete(cadence);
+        }
+      };
+    },
+    [cadence],
+  );
+
+  const getSnapshot = useCallback(() => getClockBucket(cadence).now, [cadence]);
+
+  return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 }
 
 /** Poll global live overview every 15 seconds with AbortSignal cancellation. */
@@ -41,6 +85,8 @@ export function useLiveOverview() {
     queryKey: LIVE_OVERVIEW_KEY,
     queryFn: ({ signal }) => liveService.getOverview(signal),
     refetchInterval: 15_000,
+    gcTime: 2 * 60_000,
+    structuralSharing: false,
     placeholderData: keepPreviousData,
   });
 }
@@ -51,6 +97,8 @@ export function useLiveZones(enabled = true) {
     queryKey: LIVE_ZONES_KEY,
     queryFn: ({ signal }) => liveService.getZones(signal),
     staleTime: 5 * 60_000,
+    gcTime: 10 * 60_000,
+    structuralSharing: false,
     enabled,
   });
 }
@@ -69,6 +117,8 @@ export function useLiveTracks(
     queryFn: ({ signal }) => liveService.getTracks(bbox!, minutes, signal),
     enabled: Boolean(enabled && bbox),
     refetchInterval: enabled && bbox ? 10_000 : false,
+    gcTime: 30_000,
+    structuralSharing: false,
     placeholderData: keepPreviousData,
   });
 }
@@ -84,6 +134,8 @@ export function useLiveSiteDetail(
     queryFn: ({ signal }) => liveService.getSiteDetail(siteId!, minutes, signal),
     enabled: siteId != null,
     refetchInterval: siteId != null && !paused ? 10_000 : false,
+    gcTime: 60_000,
+    structuralSharing: false,
     placeholderData: keepPreviousData,
   });
 }
@@ -112,6 +164,8 @@ export function useAlertEvents(options?: {
         signal,
       ),
     refetchInterval: refetchMs,
+    gcTime: 2 * 60_000,
+    structuralSharing: false,
     placeholderData: keepPreviousData,
   });
 }

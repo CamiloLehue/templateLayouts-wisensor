@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { memo, useMemo } from "react";
 import { Layer, Source } from "react-map-gl";
 import { buildHeatmapFeatureCollection } from "../libs/geoJsonBuilders";
 import type { HeatmapLayerProps } from "../types";
@@ -54,4 +54,4 @@ const HeatmapLayer: React.FC<HeatmapLayerProps> = ({
   );
 };
 
-export default HeatmapLayer;
+export default memo(HeatmapLayer);

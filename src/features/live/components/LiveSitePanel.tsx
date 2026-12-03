@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Layer, Marker, Source, type MapRef } from "react-map-gl";
 import { useNavigate } from "react-router";
 import {
@@ -17,17 +17,20 @@ import { fmtDist, fmtDur, fmtNum } from "@/utils/format";
 import {
   useAlertEvents,
   useLiveSiteDetail,
-  useNowEpoch,
 } from "../hooks/useLive";
 import {
   ALERT_SEVERITY_META,
   LIVE_STATUS_META,
-  formatRelativeAgo,
-  formatShortAgo,
+  createPlaybackClockChannel,
 } from "../libs/liveHelpers";
-import type { LivePlaybackClock } from "../types/live.types";
+import type { LiveTrailItem } from "../types/live.types";
 import { AlertCard } from "./AlertCard";
 import { LiveActivityChart } from "./LiveActivityChart";
+import {
+  LivePollCountdown,
+  LiveRelativeAgo,
+  LiveSitePlaybackReadout,
+} from "./LiveClockText";
 import { LiveTracksLayer3D } from "./LiveTracksLayer3D";
 
 const SITE_WINDOWS = [5, 10, 30, 60] as const;
@@ -98,7 +101,7 @@ function computeSiteFitBounds(
  * `HeatmapLayer` + `LiveTracksLayer3D`), Recharts activity series, site 24h alerts,
  * and closed-track feed linking directly into `/revision?track=...`.
  */
-export function LiveSitePanel({
+export const LiveSitePanel = memo(function LiveSitePanel({
   siteId,
   compact = false,
   canMutate = true,
@@ -112,11 +115,10 @@ export function LiveSitePanel({
     trails: true,
     zones: true,
   });
-  const [clock, setClock] = useState<LivePlaybackClock | null>(null);
+  const clockChannel = useMemo(() => createPlaybackClockChannel(), []);
   const [mapRefState, setMapRefState] = useState<MapRef | null>(null);
   const fittedSiteRef = useRef<number | null>(null);
 
-  const now = useNowEpoch(1000);
   const siteQuery = useLiveSiteDetail(siteId, windowMin, paused);
   const siteAlertsQuery = useAlertEvents({
     hoursBack: 24,
@@ -203,6 +205,35 @@ export function LiveSitePanel({
     setMapRefState(ref);
   }, []);
 
+  const handleSelectStaticTrack = useCallback(
+    (trackKey: string | number) => {
+      navigate(`/revision?track=${encodeURIComponent(String(trackKey))}`);
+    },
+    [navigate],
+  );
+
+  const handleSelectLiveTrack = useCallback(
+    (tr: LiveTrailItem) => {
+      navigate(`/revision?track=${encodeURIComponent(tr.track_key)}`);
+    },
+    [navigate],
+  );
+
+  const staticHeadsData = useMemo(
+    () => ({
+      type: "FeatureCollection" as const,
+      features: staticHeads.map((item) => ({
+        type: "Feature" as const,
+        geometry: {
+          type: "Point" as const,
+          coordinates: [item.points[0].lon, item.points[0].lat],
+        },
+        properties: { key: String(item.key) },
+      })),
+    }),
+    [staticHeads],
+  );
+
   useEffect(() => {
     const map = resolveMapInstance(mapRefState);
     if (!map || !bounds || fittedSiteRef.current === siteId) {
@@ -233,7 +264,6 @@ export function LiveSitePanel({
   const fetchedAt = siteQuery.dataUpdatedAt
     ? siteQuery.dataUpdatedAt / 1000
     : detail.now;
-  const nextIn = Math.max(0, Math.round(10 - (now - fetchedAt)));
   const maxClass = Math.max(1, ...(detail.classes ?? []).map((c) => c.n));
   const activeCount = (detail.trails ?? []).filter((t) => t.active).length;
 
@@ -252,7 +282,7 @@ export function LiveSitePanel({
         <span className="text-secondary">
           último punto hace{" "}
           <strong className="font-mono text-primary">
-            {formatRelativeAgo(kpis?.last_point, now)}
+            <LiveRelativeAgo epoch={kpis?.last_point} />
           </strong>
         </span>
         <span className="text-secondary">
@@ -291,7 +321,7 @@ export function LiveSitePanel({
             {paused ? "Reanudar" : "Pausar"}
           </Button>
           <span className="font-mono text-[11px] text-secondary">
-            {paused ? "pausado" : `↻ ${nextIn} s`}
+            {paused ? "pausado" : <LivePollCountdown fetchedAt={fetchedAt} intervalS={10} />}
           </span>
         </div>
       </div>
@@ -389,9 +419,7 @@ export function LiveSitePanel({
                   lineWidth={layers.live ? 1.5 : 2.5}
                   lineOpacity={layers.live ? 0.25 : 0.78}
                   showHeads={!layers.live}
-                  onSelectTrack={(trackKey) =>
-                    navigate(`/revision?track=${encodeURIComponent(String(trackKey))}`)
-                  }
+                  onSelectTrack={handleSelectStaticTrack}
                 />
               )}
 
@@ -403,10 +431,8 @@ export function LiveSitePanel({
                   hotTrackKeys={hotTracks}
                   tailS={90}
                   sourcePrefix={`live-site-playback-${siteId}`}
-                  onSelectTrack={(tr) =>
-                    navigate(`/revision?track=${encodeURIComponent(tr.track_key)}`)
-                  }
-                  onClock={setClock}
+                  onSelectTrack={handleSelectLiveTrack}
+                  onClock={clockChannel.set}
                 />
               )}
 
@@ -414,17 +440,7 @@ export function LiveSitePanel({
                 <Source
                   id={`live-site-static-heads-${siteId}`}
                   type="geojson"
-                  data={{
-                    type: "FeatureCollection",
-                    features: staticHeads.map((item) => ({
-                      type: "Feature" as const,
-                      geometry: {
-                        type: "Point" as const,
-                        coordinates: [item.points[0].lon, item.points[0].lat],
-                      },
-                      properties: { key: String(item.key) },
-                    })),
-                  }}
+                  data={staticHeadsData}
                 >
                   <Layer
                     id={`live-site-static-heads-layer-${siteId}`}
@@ -495,25 +511,11 @@ export function LiveSitePanel({
             </div>
 
             <div className="flex flex-wrap items-center gap-2 text-[11px] text-secondary">
-              {layers.live && clock ? (
-                <>
-                  <strong className="text-primary">Reproducción en vivo</strong>
-                  <span className="font-mono">
-                    {new Date(clock.clock * 1000).toLocaleTimeString("es-CL", {
-                      hour12: false,
-                    })}
-                  </span>
-                  <span>retraso {fmtNum(clock.delay, 0)} s</span>
-                  <span>
-                    <strong className="text-primary">
-                      {fmtNum(clock.active)}
-                    </strong>{" "}
-                    moviéndose
-                  </span>
-                </>
-              ) : (
-                <span>{fmtNum(activeCount)} objetivos activos</span>
-              )}
+              <LiveSitePlaybackReadout
+                channel={clockChannel}
+                enabled={layers.live}
+                activeCount={activeCount}
+              />
               <span>
                 · {fmtNum(detail.trails.length)} recorridos ·{" "}
                 {fmtNum(detail.heat.length)} celdas
@@ -627,7 +629,7 @@ export function LiveSitePanel({
                     </span>
                     <span className="shrink-0 font-mono text-[11px] text-secondary">
                       {fmtDur(item.duracion)} · {fmtDist(item.distancia)} ·{" "}
-                      {formatShortAgo(item.t, now)}
+                      <LiveRelativeAgo epoch={item.t} intervalMs={15_000} short />
                     </span>
                   </button>
                 );
@@ -643,4 +645,4 @@ export function LiveSitePanel({
       </div>
     </div>
   );
-}
+});

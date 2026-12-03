@@ -219,13 +219,29 @@ const BaseMap: React.FC<BaseMapProps> = ({
       return;
     }
 
+    let rafId = 0;
+    let pendingResize = false;
     const observer = new ResizeObserver(() => {
-      mapRef.current?.resize();
+      if (rafId === 0) {
+        mapRef.current?.resize();
+        rafId = window.requestAnimationFrame(() => {
+          rafId = 0;
+          if (pendingResize) {
+            pendingResize = false;
+            mapRef.current?.resize();
+          }
+        });
+      } else {
+        pendingResize = true;
+      }
     });
     observer.observe(container);
 
     return () => {
       observer.disconnect();
+      if (rafId !== 0) {
+        window.cancelAnimationFrame(rafId);
+      }
     };
   }, []);
 
@@ -247,17 +263,14 @@ const BaseMap: React.FC<BaseMapProps> = ({
         mapStyle={mapLayers[selectedLayer].style}
         style={{ width: "100%", height: "100%", minWidth: "100%" }}
         attributionControl={false}
-        reuseMaps
         maxPitch={85}
         renderWorldCopies={false}
         optimizeForTerrain={true}
         fadeDuration={0}
         onLoad={handleMapLoad}
       >
-        <div className="absolute right-0 top-0 z-50 bg-background h-full flex flex-col gap-1 p-0.5 py-1">
-          <div className="flex flex-col p-0.5 gap-1 border border-border rounded py-1">
-            {/* Controles de navegación nativos */}
-            {/* <NavigationControl position="top-right" showCompass={true} /> */}
+        <div className="absolute right-1 top-0 z-50  h-full flex flex-col gap-1 p-0.5 py-1">
+          <div className="flex flex-col p-0.5 gap-1 rounded py-1">
 
             {/* Selector de capas */}
             <LayerSelector
@@ -277,11 +290,6 @@ const BaseMap: React.FC<BaseMapProps> = ({
             <CustomZoomControl mapRef={mapRef} />
           </div>
 
-          <div className="flex justify-center items-center h-full">
-            <span className="[writing-mode:vertical-rl] truncate rotate-180 text-base tracking-[0.3em] text-foreground-100 font-light">
-              Configuración Mapa
-            </span>
-          </div>
         </div>
 
         {/* Terreno 3D opcional */}
@@ -294,4 +302,4 @@ const BaseMap: React.FC<BaseMapProps> = ({
   );
 };
 
-export default BaseMap;
+export default React.memo(BaseMap);

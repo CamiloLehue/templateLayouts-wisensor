@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { memo, useMemo } from "react";
 import {
   Area,
   Bar,
@@ -25,7 +25,7 @@ export interface LiveActivityChartProps {
  * Dual-axis Recharts activity chart rendering positions/minute (`Bar`)
  * against active tracks/minute (`Area`) over the past 60 minutes.
  */
-export function LiveActivityChart({
+export const LiveActivityChart = memo(function LiveActivityChart({
   series,
   height = 190,
   positionsLabel = "Posiciones/min",
@@ -109,4 +109,4 @@ export function LiveActivityChart({
       </ResponsiveContainer>
     </div>
   );
-}
+});

@@ -2,9 +2,37 @@ import { fmtNum } from "@/utils/format";
 import type {
   AlertEventDetails,
   AlertSeverity,
+  LivePlaybackClock,
   LiveSiteStatus,
   LiveTrailItem,
 } from "../types/live.types";
+
+/** Lightweight external channel pushing playback clock updates without re-rendering map parents. */
+export interface PlaybackClockChannel {
+  get: () => LivePlaybackClock | null;
+  set: (next: LivePlaybackClock) => void;
+  subscribe: (listener: () => void) => () => void;
+}
+
+export function createPlaybackClockChannel(): PlaybackClockChannel {
+  let current: LivePlaybackClock | null = null;
+  const listeners = new Set<() => void>();
+  return {
+    get: () => current,
+    set: (next: LivePlaybackClock) => {
+      current = next;
+      for (const listener of listeners) {
+        listener();
+      }
+    },
+    subscribe: (listener: () => void) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+  };
+}
 
 /** Visual metadata for each live site replication status. */
 export const LIVE_STATUS_META: Record<
@@ -188,6 +216,7 @@ export function buildLivePlaybackFeatureCollections(
   clockEpoch: number,
   tailSeconds = 120,
   hotTrackKeys?: Set<string>,
+  preparedAbsTimes?: number[][],
 ): LivePlaybackCollections {
   const lineFeatures: Array<
     GeoJSON.Feature<GeoJSON.LineString, LiveLineFeatureProperties>
@@ -197,11 +226,12 @@ export function buildLivePlaybackFeatureCollections(
   > = [];
   let activeCount = 0;
 
-  for (const tr of trails) {
+  for (let i = 0; i < trails.length; i += 1) {
+    const tr = trails[i];
     if (!tr.pts?.length || !tr.ts?.length || tr.pts.length !== tr.ts.length) {
       continue;
     }
-    const abs = tr.ts.map((offset) => tr.t0 + offset);
+    const abs = preparedAbsTimes?.[i] ?? tr.ts.map((offset) => tr.t0 + offset);
     const k = lastIndexBefore(abs, clockEpoch);
     if (k < 0) {
       continue;

@@ -20,6 +20,8 @@ export function useHomeOverview() {
       return data;
     },
     refetchInterval: 15_000,
+    gcTime: 2 * 60_000,
+    structuralSharing: false,
   });
 }
 
@@ -33,6 +35,8 @@ export function useRepoCoverage() {
       const busy = Boolean(data?.import?.running || data?.audit?.running);
       return busy ? 8_000 : 60_000;
     },
+    gcTime: 2 * 60_000,
+    structuralSharing: false,
     retry: false,
   });
 }

@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { memo, useMemo } from "react";
 import { Layer, Source } from "react-map-gl";
 import { buildZonesFeatureCollection } from "../libs/geoJsonBuilders";
 import type { GeoJsonExtrusionLayerProps } from "../types";
@@ -63,4 +63,4 @@ const GeoJsonExtrusionLayer: React.FC<GeoJsonExtrusionLayerProps> = ({
   );
 };
 
-export default GeoJsonExtrusionLayer;
+export default memo(GeoJsonExtrusionLayer);

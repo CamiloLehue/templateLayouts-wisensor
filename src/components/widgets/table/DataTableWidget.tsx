@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   IconChevronLeft,
   IconChevronRight,
@@ -50,21 +50,25 @@ export function DataTableWidget<T extends object>({
   const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
 
   // ─── Ordenar ─────────────────────────────────────────────────────────────
-  const sorted = sortKey
-    ? [...data].sort((a, b) => {
-      const av = a[sortKey];
-      const bv = b[sortKey];
-      if (av == null && bv == null) return 0;
-      if (av == null) return 1;
-      if (bv == null) return -1;
-      if (av === bv) return 0;
-      const cmp =
-        typeof av === "number" && typeof bv === "number"
-          ? av - bv
-          : String(av).localeCompare(String(bv), undefined, { numeric: true });
-      return sortDir === "asc" ? cmp : -cmp;
-    })
-    : data;
+  const sorted = useMemo(
+    () =>
+      sortKey
+        ? [...data].sort((a, b) => {
+            const av = a[sortKey];
+            const bv = b[sortKey];
+            if (av == null && bv == null) return 0;
+            if (av == null) return 1;
+            if (bv == null) return -1;
+            if (av === bv) return 0;
+            const cmp =
+              typeof av === "number" && typeof bv === "number"
+                ? av - bv
+                : String(av).localeCompare(String(bv), undefined, { numeric: true });
+            return sortDir === "asc" ? cmp : -cmp;
+          })
+        : data,
+    [data, sortDir, sortKey],
+  );
 
   // ─── Paginar ─────────────────────────────────────────────────────────────
   const total = sorted.length;

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from "react";
+import { memo, useEffect, useMemo, useRef } from "react";
 import { Layer, Source, useMap } from "react-map-gl";
 import type { GeoJSONSource, MapMouseEvent } from "mapbox-gl";
 import { resolveMapInstance } from "@/components/baseMap";
@@ -33,7 +33,7 @@ export interface LiveTracksLayer3DProps {
  * avoiding React re-renders per animation frame while supporting alert
  * highlights, directional bearing badges, and click selection.
  */
-export function LiveTracksLayer3D({
+export const LiveTracksLayer3D = memo(function LiveTracksLayer3D({
   trails,
   latest,
   minDelay = 6,
@@ -54,18 +54,22 @@ export function LiveTracksLayer3D({
 
   const stateRef = useRef<{
     trails: LiveTrailItem[];
+    absTimes: number[][];
     trailsByKey: Map<string, LiveTrailItem>;
     hotKeys: Set<string> | undefined;
     lags: Array<[number, number]>;
     delay: number | null;
     target: number;
+    hadNonEmptyFrame: boolean;
   }>({
     trails: [],
+    absTimes: [],
     trailsByKey: new Map(),
     hotKeys: undefined,
     lags: [],
     delay: null,
     target: Math.max(6, minDelay),
+    hadNonEmptyFrame: false,
   });
 
   const onSelectRef = useRef(onSelectTrack);
@@ -80,10 +84,15 @@ export function LiveTracksLayer3D({
     () => new Map(trails.map((tr) => [tr.track_key, tr])),
     [trails],
   );
+  const preparedAbsTimes = useMemo(
+    () => trails.map((tr) => (tr.ts ?? []).map((offset) => tr.t0 + offset)),
+    [trails],
+  );
 
   useEffect(() => {
     const st = stateRef.current;
     st.trails = trails;
+    st.absTimes = preparedAbsTimes;
     st.trailsByKey = trailsMap;
     st.hotKeys = hotTrackKeys;
 
@@ -104,7 +113,7 @@ export function LiveTracksLayer3D({
     } else if (st.delay == null) {
       st.delay = Math.max(6, minDelay);
     }
-  }, [trails, trailsMap, latest, minDelay, hotTrackKeys]);
+  }, [trails, preparedAbsTimes, trailsMap, latest, minDelay, hotTrackKeys]);
 
   // Imperative GeoJSONSource.setData loop (~110 ms tick)
   useEffect(() => {
@@ -114,6 +123,9 @@ export function LiveTracksLayer3D({
 
     const step = (ts: number) => {
       rafId = window.requestAnimationFrame(step);
+      if (typeof document !== "undefined" && document.hidden) {
+        return;
+      }
       if (ts - lastFrameTs < FRAME_MS) {
         return;
       }
@@ -122,6 +134,23 @@ export function LiveTracksLayer3D({
 
       const st = stateRef.current;
       if (st.delay == null) {
+        return;
+      }
+
+      if (st.trails.length === 0) {
+        if (st.hadNonEmptyFrame && map) {
+          const styleReady =
+            typeof map.isStyleLoaded !== "function" || map.isStyleLoaded();
+          if (styleReady) {
+            try {
+              (map.getSource(lineSourceId) as GeoJSONSource | undefined)?.setData(EMPTY_FC);
+              (map.getSource(headSourceId) as GeoJSONSource | undefined)?.setData(EMPTY_FC);
+              st.hadNonEmptyFrame = false;
+            } catch {
+              // Ignore transient teardown/style-reload errors
+            }
+          }
+        }
         return;
       }
 
@@ -134,6 +163,7 @@ export function LiveTracksLayer3D({
         clockEpoch,
         tailS,
         st.hotKeys,
+        st.absTimes,
       );
 
       if (map) {
@@ -149,6 +179,7 @@ export function LiveTracksLayer3D({
               | undefined;
             lineSrc?.setData(frame.lines);
             headSrc?.setData(frame.heads);
+            st.hadNonEmptyFrame = frame.lines.features.length > 0 || frame.heads.features.length > 0;
           } catch {
             // Ignore transient teardown/style-reload source lookup errors
           }
@@ -279,4 +310,4 @@ export function LiveTracksLayer3D({
       </Source>
     </>
   );
-}
+});

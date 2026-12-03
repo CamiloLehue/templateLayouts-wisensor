@@ -31,6 +31,11 @@ import { AlertCard } from "../components/AlertCard";
 import { AlertRuleModal } from "../components/AlertRuleModal";
 import { AlertsTab } from "../components/AlertsTab";
 import { LiveActivityChart } from "../components/LiveActivityChart";
+import {
+  LiveOverviewPlaybackReadout,
+  LivePollCountdown,
+  LiveRelativeAgo,
+} from "../components/LiveClockText";
 import { LiveSitePanel } from "../components/LiveSitePanel";
 import { LiveTracksLayer3D } from "../components/LiveTracksLayer3D";
 import {
@@ -44,16 +49,16 @@ import {
   ALERT_SEVERITY_META,
   LIVE_STATUS_META,
   beepAlert,
-  formatRelativeAgo,
+  createPlaybackClockChannel,
 } from "../libs/liveHelpers";
 import { LIVE_OVERVIEW_KEY } from "../services/live.service";
 import type {
   AlertEvent,
   LiveLayerVisibility,
   LiveOverviewSite,
-  LivePlaybackClock,
   LiveSiteStatus,
   LiveTracksBBox,
+  LiveTrailItem,
 } from "../types/live.types";
 
 const LAYERS_STORAGE_KEY = "wa.live.layers";
@@ -112,7 +117,7 @@ function TopBar({
   children,
 }: TopBarProps) {
   return (
-    <div className="relative flex flex-wrap items-center justify-between gap-2 w-full bg-linear-to-br from-foreground to-background border-t border-t-accent min-h-13">
+    <div className="relative flex flex-wrap items-center justify-between gap-2 w-full bg-linear-to-l from-foreground to-background  min-h-13">
       <div className="flex flex-col shrink-0 px-5 py-1.5">
         <h2 className="text-brand-200 font-normal text-xs sm:text-sm text-left tracking-[0.21rem] text-nowrap">
           {topTitle}
@@ -128,11 +133,7 @@ function TopBar({
   );
 }
 
-/**
- * Real-time radar operations center (`/live`) combining a Mapbox 3D tactical map,
- * adaptive delayed live track playback, per-site heat/activity inspection, and
- * behavioral alert rules/notifications.
- */
+
 export function LivePage() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -161,7 +162,7 @@ export function LivePage() {
   const [layers, setLayers] = useState<LiveLayerVisibility>(readStoredLayers);
   const [rulesOpen, setRulesOpen] = useState(false);
   const [popupEvent, setPopupEvent] = useState<AlertEvent | null>(null);
-  const [clock, setClock] = useState<LivePlaybackClock | null>(null);
+  const clockChannel = useMemo(() => createPlaybackClockChannel(), []);
   const [view, setView] = useState<{ zoom: number; bbox: LiveTracksBBox | null }>({
     zoom: 6,
     bbox: null,
@@ -178,7 +179,7 @@ export function LivePage() {
     soundEnabledRef.current = layers.sound;
   }, [layers.sound]);
 
-  const now = useNowEpoch(1000);
+  const now = useNowEpoch(15_000);
   const overviewQuery = useLiveOverview();
   const zonesQuery = useLiveZones();
   const alertsQuery = useAlertEvents({ hoursBack: 6, limit: 400 });
@@ -206,7 +207,6 @@ export function LivePage() {
     }
   }
 
-  // Toast & optional Web Audio chime for newly triggered alerts after initial hydration
   useEffect(() => {
     const events = alertsQuery.data?.events;
     if (!events) {
@@ -475,6 +475,13 @@ export function LivePage() {
     [canMutate, queryClient, renameMutation, toast],
   );
 
+  const handleSelectLiveTrack = useCallback(
+    (tr: LiveTrailItem) => {
+      navigate(`/revision?track=${encodeURIComponent(tr.track_key)}`);
+    },
+    [navigate],
+  );
+
   if (overviewQuery.isError && !overview) {
     return (
       <div className="p-4">
@@ -509,110 +516,48 @@ export function LivePage() {
   const fetchedAt = overviewQuery.dataUpdatedAt
     ? overviewQuery.dataUpdatedAt / 1000
     : (overview?.now ?? now);
-  const nextPollSeconds = Math.max(
-    0,
-    Math.round(POLL_INTERVAL_S - (now - fetchedAt)),
-  );
   const zonesVisible =
     layers.zones && view.zoom >= ZONES_MIN_ZOOM && extrusionZones.length > 0;
   const topClass = overview?.classes?.[0];
   const maxGlobalClass = Math.max(1, topClass?.n ?? 1);
 
   return (
-    <div className="relative flex w-full flex-col gap-3 bg-background/80 p-3">
+    <div className="relative flex w-full flex-col gap-3 p-3">
       <AnalyzerSessionBridge />
       <TopBar>
-        <ul className="flex flex-wrap items-center gap-1.5 py-1.5">
-          {(Object.entries(LIVE_STATUS_META) as Array<
-            [LiveSiteStatus, (typeof LIVE_STATUS_META)[LiveSiteStatus]]
-          >).map(([statusKey, meta]) => {
-            const active = siteFilter === statusKey;
-            return (
-              <li key={statusKey}>
-                <button
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => {
-                    setTab("radares");
-                    setSiteFilter(active ? "activos" : statusKey);
-                  }}
-                  className={cn(
-                    "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs transition bg-linear-to-br",
-                    meta.chipClass,
-                    active
-                      ? "ring-2 ring-brand-200/80"
-                      : "opacity-85 hover:opacity-100",
-                  )}
-                >
-                  <span
-                    className="inline-block h-2 w-2 rounded-full"
-                    style={{ backgroundColor: meta.color }}
-                  />
-                  <span>{meta.shortLabel}</span>
-                  <span className="font-bold text-primary">
-                    {fmtNum(byStatus[statusKey] ?? 0)}
-                  </span>
-                </button>
-              </li>
-            );
-          })}
 
-          <li>
-            <button
-              type="button"
-              aria-pressed={tab === "alertas"}
-              onClick={() => setTab("alertas")}
-              className={cn(
-                "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs transition bg-linear-to-br from-purple-500/15 border-purple-500/40 text-purple-200",
-                tab === "alertas" ? "ring-2 ring-purple-400/80" : "",
-              )}
-            >
-              <span
-                className="inline-block h-2 w-2 rounded-full"
-                style={{
-                  backgroundColor: (summary?.new ?? 0) > 0 ? "#ef4444" : "#64748b",
-                }}
-              />
-              <span>Alertas nuevas</span>
-              <span className="font-bold text-primary">
-                {fmtNum(summary?.new ?? 0)}
-              </span>
-            </button>
-          </li>
-        </ul>
-
-        <div className="flex flex-wrap items-center gap-3 px-3 py-1 text-[11px] text-secondary">
+        <div className="flex flex-wrap justify-end w-full items-center gap-3 px-3 py-1 text-[11px] text-secondary">
           <span
             className={cn(
-              "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-semibold",
+              "inline-flex items-center gap-1.5 rounded border px-2.5 py-1 font-semibold",
               syncOk
                 ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
                 : "border-red-500/40 bg-red-500/15 text-red-300",
             )}
           >
-            <span
-              className="inline-block h-2 w-2 rounded-full"
-              style={{ backgroundColor: syncOk ? "#10b981" : "#ef4444" }}
-            />
+
             {syncOk ? "REPLICACIÓN OK" : "REPLICACIÓN CON PROBLEMAS"}
           </span>
 
           <span>
             retraso {fmtNum(sync?.lag_s, 1)} s · último ciclo hace{" "}
-            {formatRelativeAgo(sync?.last_ok, now)}
+            <LiveRelativeAgo epoch={sync?.last_ok} />
           </span>
           <span>
             motor {engine?.running ? "activo" : "detenido"} ·{" "}
             {fmtNum(engine?.rules_active ?? 0)} reglas
           </span>
           <span className="font-mono text-primary">
-            ↻ {nextPollSeconds} s · {fmtNum(overview?.ms ?? 0, 0)} ms
+            <LivePollCountdown
+              fetchedAt={fetchedAt}
+              intervalS={POLL_INTERVAL_S}
+              suffix={` · ${fmtNum(overview?.ms ?? 0, 0)} ms`}
+            />
           </span>
         </div>
       </TopBar>
 
-      {/* Strip KPI global */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+      <div className="grid grid-cols-2 gap-1 lg:grid-cols-12 ">
         {[
           {
             label: "Radares en vivo",
@@ -644,7 +589,7 @@ export function LivePage() {
         ].map((kpi) => (
           <div
             key={kpi.label}
-            className="rounded-xl border border-border bg-foreground p-3 shadow-xs"
+            className=""
           >
             <p className="text-[11px] font-medium uppercase tracking-wide text-secondary">
               {kpi.label}
@@ -658,12 +603,61 @@ export function LivePage() {
             <p className="mt-0.5 text-[11px] text-secondary">{kpi.sub}</p>
           </div>
         ))}
+
+        <ul className="col-span-7 justify-end flex lg:flex-nowrap items-center gap-1.5 py-1.5">
+          {(Object.entries(LIVE_STATUS_META) as Array<
+            [LiveSiteStatus, (typeof LIVE_STATUS_META)[LiveSiteStatus]]
+          >).map(([statusKey, meta]) => {
+            const active = siteFilter === statusKey;
+            return (
+              <li key={statusKey}>
+                <button
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => {
+                    setTab("radares");
+                    setSiteFilter(active ? "activos" : statusKey);
+                  }}
+                  className={cn(
+                    "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs transition bg-linear-to-br",
+                    meta.chipClass,
+                    active
+                      ? "ring-2 ring-brand-200/80"
+                      : "opacity-85 hover:opacity-100",
+                  )}
+                >
+                  <span>{meta.shortLabel}</span>
+                  <span className="font-bold text-primary">
+                    {fmtNum(byStatus[statusKey] ?? 0)}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+
+          <li>
+            <button
+              type="button"
+              aria-pressed={tab === "alertas"}
+              onClick={() => setTab("alertas")}
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs transition bg-linear-to-br from-purple-500/15 border-purple-500/40 text-purple-200",
+                tab === "alertas" ? "ring-2 ring-purple-400/80" : "",
+              )}
+            >
+
+              <span>Alertas nuevas</span>
+              <span className="font-bold text-primary">
+                {fmtNum(summary?.new ?? 0)}
+              </span>
+            </button>
+          </li>
+        </ul>
       </div>
 
-      {/* Main 8/4 Mapbox 3D + Radares/Alertas grid */}
-      <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
-        <div className="relative flex flex-col overflow-hidden rounded-2xl rounded-tl-none border border-accent/50 bg-linear-to-bl from-background to-foreground lg:col-span-8">
-          <div className="relative h-[560px] w-full">
+      <div className="grid grid-cols-1  lg:grid-cols-12">
+        <div className="relative flex flex-col overflow-hidden bg-foreground lg:col-span-8">
+          <div className="relative h-152 w-full">
             <BaseMap
               enable3DTerrain
               onMapRef={handleMapRef}
@@ -691,10 +685,8 @@ export function LivePage() {
                   }
                   hotTrackKeys={hotTrackKeys}
                   sourcePrefix="live-overview-playback"
-                  onSelectTrack={(tr) =>
-                    navigate(`/revision?track=${encodeURIComponent(tr.track_key)}`)
-                  }
-                  onClock={setClock}
+                  onSelectTrack={handleSelectLiveTrack}
+                  onClock={clockChannel.set}
                 />
               )}
 
@@ -702,10 +694,10 @@ export function LivePage() {
                 const st = LIVE_STATUS_META[site.status];
                 const size = Math.round(
                   18 +
-                    16 *
-                      Math.sqrt(
-                        (site.tracks_10m || 0) / Math.max(1, maxSiteTracks10m),
-                      ),
+                  16 *
+                  Math.sqrt(
+                    (site.tracks_10m || 0) / Math.max(1, maxSiteTracks10m),
+                  ),
                 );
                 const alertCount = alertsBySite[site.id] ?? 0;
                 const showLabel =
@@ -797,7 +789,7 @@ export function LivePage() {
             </BaseMap>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-background/70 px-3 py-2 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border  px-3 py-2 text-xs">
             <div className="flex flex-wrap items-center gap-3">
               <label className="inline-flex cursor-pointer items-center gap-1.5 text-secondary select-none">
                 <input
@@ -844,29 +836,10 @@ export function LivePage() {
             <div className="text-[11px] text-secondary">
               {tracksEnabled ? (
                 liveTracksQuery.data ? (
-                  <span>
-                    <strong className="text-primary">
-                      Reproducción en vivo
-                    </strong>
-                    {clock && (
-                      <>
-                        {" · "}
-                        <span className="font-mono">
-                          {new Date(clock.clock * 1000).toLocaleTimeString(
-                            "es-CL",
-                            { hour12: false },
-                          )}
-                        </span>
-                        {" · "}retraso {fmtNum(clock.delay, 0)} s
-                      </>
-                    )}
-                    {" · "}
-                    <strong className="text-primary">
-                      {fmtNum(clock?.active ?? 0)}
-                    </strong>{" "}
-                    moviéndose · {fmtNum(liveTracksQuery.data.trails.length)}{" "}
-                    tracks en 5 min
-                  </span>
+                  <LiveOverviewPlaybackReadout
+                    channel={clockChannel}
+                    trailsCount={liveTracksQuery.data.trails.length}
+                  />
                 ) : (
                   <span>Cargando tracks del recuadro visible…</span>
                 )
@@ -883,7 +856,7 @@ export function LivePage() {
         </div>
 
         {/* Right sidebar: Radares / Alertas + Reglas */}
-        <aside className="flex flex-col gap-3 rounded-2xl border border-border bg-foreground p-3 lg:col-span-4">
+        <aside className="flex flex-col gap-3 rounded-r-2xl bg-foreground p-3 lg:col-span-4">
           <div className="flex items-center gap-2 border-b border-border pb-2">
             <div
               role="group"
@@ -960,7 +933,7 @@ export function LivePage() {
                 </select>
               </div>
 
-              <div className="flex max-h-[520px] flex-col gap-2 overflow-y-auto pr-1">
+              <div className="flex max-h-130 flex-col gap-2 overflow-y-auto pr-1">
                 {shownSites.map((site) => {
                   const st = LIVE_STATUS_META[site.status];
                   const siteAlertCount = alertsBySite[site.id] ?? 0;
@@ -969,7 +942,7 @@ export function LivePage() {
                     <div
                       key={site.id}
                       className={cn(
-                        "flex flex-col gap-2 rounded-xl border bg-background/60 p-3 transition-colors",
+                        "flex flex-col gap-2  border bg-background/60 p-3 transition-colors",
                         isSelected
                           ? "border-brand-200 bg-background"
                           : "border-border hover:border-accent",
@@ -1048,9 +1021,11 @@ export function LivePage() {
                           className="font-mono text-[11px]"
                           style={{ color: st.color }}
                         >
-                          {site.last
-                            ? `hace ${formatRelativeAgo(site.last, now)}`
-                            : st.label}
+                          {site.last ? (
+                            <LiveRelativeAgo epoch={site.last} prefix="hace " intervalMs={5_000} />
+                          ) : (
+                            st.label
+                          )}
                         </span>
                       </div>
 

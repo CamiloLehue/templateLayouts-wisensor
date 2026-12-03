@@ -46,6 +46,8 @@ export function useSite360Overview({
         signal,
       }),
     staleTime: 60_000,
+    gcTime: 2 * 60_000,
+    structuralSharing: false,
     retry: false,
   });
 
@@ -69,6 +71,8 @@ export function useSite360Overview({
         signal,
       }),
     staleTime: 60_000,
+    gcTime: 2 * 60_000,
+    structuralSharing: false,
   });
 
   const data = fullQuery.data ?? (needsProgressive ? liteQuery.data : undefined);
