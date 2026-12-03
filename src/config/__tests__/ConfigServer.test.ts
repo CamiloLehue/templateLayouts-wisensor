@@ -12,6 +12,7 @@ import { PanoramaPage } from "@/features/panorama";
 import { ReviewPage } from "@/features/review";
 import { SiteIntelPage } from "@/features/site-intel";
 import { SitesPage } from "@/features/sites";
+import { SourcesPage } from "@/features/sources";
 import { TracksPage } from "@/features/tracks";
 import { VisionPage } from "@/features/video-analytics";
 import { ZonesPage } from "@/features/zones";
@@ -26,6 +27,7 @@ describe("ConfigServer", () => {
     expect(links).toEqual([
       "/",
       "/sitios",
+      "/repositorio",
       "/verificacion-categorias",
       "/modelo-ml",
       "/zonas",
@@ -50,6 +52,17 @@ describe("ConfigServer", () => {
       name: "Sitios y capas",
       category: "detección",
       component: SitesPage,
+      state: true,
+    });
+
+    const repo = useConfigApp.NAVIGATION_APP.find(
+      (item) => item.link === "/repositorio",
+    );
+    expect(repo).toMatchObject({
+      id: 2,
+      name: "Repositorio en vivo",
+      category: "detección",
+      component: SourcesPage,
       state: true,
     });
 

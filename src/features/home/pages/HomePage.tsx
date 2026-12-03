@@ -18,6 +18,7 @@ import {
   usePermissions,
 } from "@/features/auth";
 import { ALERT_SEVERITY_META } from "@/features/live";
+import { RepoStatusPill } from "@/features/sources/components/RepoStatusPill";
 import { getErrorMessage } from "@/services/analyzerHttp";
 import { fmtNum } from "@/utils/format";
 import { DataCoverageCard } from "../components/DataCoverageCard";
@@ -213,6 +214,7 @@ export function HomePage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <RepoStatusPill />
           <Button
             variant="solid"
             size="md"

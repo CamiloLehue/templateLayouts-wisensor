@@ -12,6 +12,7 @@ import { PanoramaPage } from "@/features/panorama";
 import { ReviewPage } from "@/features/review";
 import { SiteIntelPage } from "@/features/site-intel";
 import { SitesPage } from "@/features/sites";
+import { SourcesPage } from "@/features/sources";
 import { TracksPage } from "@/features/tracks";
 import { VisionPage } from "@/features/video-analytics";
 import { ZonesPage } from "@/features/zones";
@@ -119,9 +120,9 @@ export const NAVIGATION_DATA: NavigationItem[] = [
     link: "/repositorio",
     category: "detección",
     icon: IconPackageImport,
-    component: PendingModulePage,
+    component: SourcesPage,
     target: false,
-    state: false,
+    state: true,
   },
   {
     id: 3,
