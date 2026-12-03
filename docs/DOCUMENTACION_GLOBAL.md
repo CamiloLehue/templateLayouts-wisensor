@@ -2,7 +2,7 @@
 
 > Documento vivo del frontend **Wisensor Analyzer** en React + TypeScript (`/Users/roco/Desktop/SystemsAST/analyzer_pro/analyzer-front`). Se actualiza al cerrar cada fase de [PLAN_MIGRACION_FRONTEND.md](/Users/roco/Desktop/SystemsAST/analyzer/PLAN_MIGRACION_FRONTEND.md).
 
-**Última fase completada:** Fase 5 — Centro Consolidado: Inicio (`src/features/home/`), Panorama (`src/features/panorama/`) y Centro 360 (`src/features/site-intel/`), con retiro definitivo de `src/features/dashboard/`.
+**Última fase completada:** Fase 6 — Forense, Videoanalítica YOLO e Integraciones (`src/features/video-analytics/`, `src/features/cases/`, `src/features/integrations/`, slots en `ReviewPage` y rutas `/videoanalitica`, `/casos`, `/integraciones`).
 
 ---
 
@@ -62,16 +62,18 @@ src/features/<feature>/
 | `live/` | **Completa** (Fase 4) | Centro en tiempo real `/live` (`LivePage`, `LiveSitePanel`, `LiveTracksLayer3D` con `source.setData()`, `AlertsTab`, `AlertRuleModal`), alertas Web Audio y [README.md](src/features/live/README.md). |
 | `tracks/` | **Completa** (Fase 3) | Exploración, trayectorias Mapbox 3D (`TracksMap3D`), construcción de tracks desde dataset, similitud, clustering DBSCAN y [README.md](src/features/tracks/README.md). |
 | `classification/` | **Completa** (Fase 3) | Verificación de pares (`ClassCheckPage`), card embebible (`TrackClassCheck`, `ClassVerdict`, `TrackSignals`), modelo ML y confiabilidad (`ModelPage`, `ModelDetailPanel`) y [README.md](src/features/classification/README.md). |
-| `review/` | **Completa** (Fase 3) | Bandeja de revisión y etiquetado (`ReviewPage`, `ReviewMap3D`, `LabelBar`, `TrackDetail`) con `<TrackClassCheck />`, atajos `1–9`/`↑↓`/`Esc`, slots Fase 6 y [README.md](src/features/review/README.md). |
-| `cases/`, `video-analytics/` | Creadas vacías | Listas para poblar en Fase 6. |
+| `review/` | **Completa** (Fase 3 + Fase 6) | Bandeja de revisión y etiquetado (`ReviewPage`, `ReviewMap3D`, `LabelBar`, `TrackDetail`) con `<TrackClassCheck />`, slots conectados `<EvidencePanel />` y `<AddToCaseModal />`, atajos `1–9`/`↑↓`/`Esc` y [README.md](src/features/review/README.md). |
+| `video-analytics/` | **Completa** (Fase 6) | Módulo `/videoanalitica` (`VisionPage`, `VideoAnalysisPanel`, `DetectionPlayer` con overlay `<canvas>`, `EvidencePanel` NVR/YOLO) y [README.md](src/features/video-analytics/README.md). |
+| `cases/` | **Completa** (Fase 6) | Expedientes `/casos` (`CasesPage`, buscador `/search`, subida multimedia/carpetas SHA-256, `CaseItemViewer` con `VideoAnalysisPanel`, timeline 5 carriles, custodia verificable, PDF forense y `AddToCaseModal`) y [README.md](src/features/cases/README.md). |
+| `integrations/` | **Completa** (Fase 6) | Administración `/integraciones` restringida a `admin`: NVRs Dahua (`/nvrs*`, test y snapshots) + llaves API `/v1` (`/apikeys*`) y [README.md](src/features/integrations/README.md). |
 
 ---
 
 ## 4. Inventario de Módulos Transversales (Fase 0)
 
 ### 4.1 Configuración y Ruteo (`src/config/ConfigServer.tsx`)
-- `NAVIGATION_DATA` define las rutas del Sidebar con `link` único por módulo: activos `/` (`HomePage`, Fase 5), `/sitios` (`SitesPage`, Fase 2), `/verificacion-categorias` (`ClassCheckPage`, Fase 3), `/modelo-ml` (`ModelPage`, Fase 3), `/zonas` (`ZonesPage`, Fase 2) y `/tracks` (`TracksPage`, Fase 3); el resto (`/repositorio`, `/workspace`, `/analisis-zonas`, `/relaciones`, `/informes`) permanecen con `PendingModulePage` (`src/config/PendingModulePage.tsx`) y `state: false` hasta su fase.
-- `NAVIGATION_DATA_HEADER` define el Header (`/live`, `/panorama` con `PanoramaPage`, `/360` con `SiteIntelPage` y `/revision` con `ReviewPage` activos; `/casos`, `/videoanalitica` en `state: false`).
+- `NAVIGATION_DATA` define las rutas del Sidebar con `link` único por módulo: activos `/` (`HomePage`, Fase 5), `/sitios` (`SitesPage`, Fase 2), `/verificacion-categorias` (`ClassCheckPage`, Fase 3), `/modelo-ml` (`ModelPage`, Fase 3), `/zonas` (`ZonesPage`, Fase 2), `/tracks` (`TracksPage`, Fase 3) y `/integraciones` (`IntegrationsPage`, Fase 6); el resto (`/repositorio`, `/workspace`, `/analisis-zonas`, `/relaciones`, `/informes`) permanecen con `PendingModulePage` (`src/config/PendingModulePage.tsx`) y `state: false` hasta Fase 7.
+- `NAVIGATION_DATA_HEADER` define el Header completo activo (`/live`, `/panorama`, `/360`, `/casos` con `CasesPage`, `/revision` con `ReviewPage`, `/videoanalitica` con `VisionPage`).
 - `configServer()` filtra `NAVIGATION_APP` y `NAVIGATION_APP_HEADER` por `item.state`, ya que `Sidebar.tsx` y `Header.tsx` (`Lock`) renderizan todos los ítems recibidos.
 
 ### 4.2 Utilidades de Formato (`src/utils/format.ts`)
@@ -151,9 +153,20 @@ Construida íntegramente sobre `react-map-gl` (`7.1.7`) + `mapbox-gl`:
 - `siteIntelService` / `useSite360.ts`: consume `/site360`, `/site360/{id}` (con carga progresiva `lite=1 -> full`), `/site360/compare/sensors` (`ids`, `period`, `since?`, `until?`), `/reports/site`, `/reports/operational` y `/reports/{id}/download/pdf`.
 - `SiteIntelPage`, `SiteGrid`, `SitePulseTiles`, `Site360Map3D` (alterna Mapbox 3D + hotspots DBSCAN contra `<LiveSitePanel compact />` en modo `vivo`), `SiteAdvancedPanel` (`RadarChart` 16 sectores + cinemática), `SiteScatterPanel` (clics en dispersión hacia `/revision?track=...`), `SensorComparisonPanel` y `PdfBatchModal`.
 
+### 4.16 Videoanalítica YOLO y Evidencia NVR (`src/features/video-analytics/`, Fase 6)
+- `visionService` / `useVision.ts`: consume `/vision`, `/vision/analyses`, `/vision/analyze`, `/vision/analyses/{id}/detections`, `/evidence`, `/evidence/{id}/retry` y `/evidence/{id}/video`.
+- Exporta `<VideoAnalysisPanel />`, `<DetectionPlayer />` (overlay canvas por `requestAnimationFrame`), `<AnalysisSummaryBadge />` y `<EvidencePanel />` conectado en `ReviewPage`.
+
+### 4.17 Casos Forenses y Búsqueda Global (`src/features/cases/`, Fase 6)
+- `casesService` / `useCases.ts`: consume `/cases*`, `/search`, subida `FormData` multipart, `/timeline`, `/custody`, `/verify` y `/cases/{cid}/report`.
+- `CasesPage` (`/casos`) con `CaseFormModal`, `CaseItemsTab`, `CaseItemViewer` (reutiliza `<VideoAnalysisPanel />`), `CaseTimelineTab` (SVG 5 carriles), `CaseCustodyTab` (integridad SHA-256), `CaseReportTab` y `AddToCaseModal` conectado a `ReviewPage`.
+
+### 4.18 Integraciones Admin (`src/features/integrations/`, Fase 6)
+- `integrationsService` / `useIntegrations.ts`: CRUD/test/snapshots de NVR Dahua (`/nvrs*`, sincronizando `NVRS_QUERY_KEY` de `sites/`) y llaves API `/v1` (`/apikeys*`), bloqueado a `role === "admin"` en `IntegrationsPage` (`/integraciones`).
+
 ---
 
-## 5. Flujos Transversales Base (Vigente en Fase 5)
+## 5. Flujos Transversales Base (Vigente en Fase 6)
 
 ```text
 Navegador (React + Vite :3001)
@@ -168,15 +181,18 @@ Navegador (React + Vite :3001)
    │      ├── /panorama ──► PanoramaPage ─► ScopeSummary + TrendCharts + ActivityHeatGrid + BehaviorSummaryPanel + TagCloudCard
    │      └── /360      ──► SiteIntelPage ─┬─► SiteGrid / SitePulseTiles / SiteAdvancedPanel / SiteScatterPanel
    │                                       ├─► Site360Map3D (Histórico 3D ↔ LiveSitePanel en vivo)
-   │                                       └─► SensorComparisonPanel + PdfBatchModal (/site360/report/pdf)
-   ├── Entidades Raíz (Fase 2)
-   │      ├── /zonas  ──► ZoneMap3D (polygon/circle/corridor → GeoJsonExtrusionLayer 2D/3D)
-   │      └── /sitios ──► SitesPage ─► SiteMap3D (capas activas/excluidas + pines radar) ─► /360?site={id}
-   ├── Núcleo Analizador (Fase 3)
+   │                                       └─► SensorComparisonPanel + PdfBatchModal (/reports/site + /reports/operational)
+   ├── Entidades Raíz (Fase 2) & Integraciones (Fase 6)
+   │      ├── /zonas          ──► ZoneMap3D (polygon/circle/corridor → GeoJsonExtrusionLayer 2D/3D)
+   │      ├── /sitios         ──► SitesPage ─► SiteMap3D (capas activas/excluidas + pines radar) ─► /360?site={id}
+   │      └── /integraciones  ──► IntegrationsPage (admin: NVRs Dahua + API keys /api/v1)
+   ├── Núcleo Analizador (Fase 3) + Forense / Videoanalítica (Fase 6)
    │      ├── /tracks                  ──► TracksPage ─► TracksMap3D (similitud + clusters DBSCAN)
    │      ├── /verificacion-categorias ──► ClassCheckPage ─► enlace a /revision?track=...
    │      ├── /modelo-ml               ──► ModelPage (entreno, umbral, confiabilidad)
-   │      └── /revision                ──► ReviewPage ─► TrackDetail (<TrackClassCheck /> + ReviewMap3D + LabelBar)
+   │      ├── /revision                ──► ReviewPage ─► TrackDetail (<TrackClassCheck /> + <EvidencePanel /> + <AddToCaseModal />)
+   │      ├── /videoanalitica          ──► VisionPage ─► VideoAnalysisPanel (DetectionPlayer + keyframes YOLO)
+   │      └── /casos                   ──► CasesPage (/search + Elementos + Timeline 5 carriles + Custodia SHA-256 + PDF)
    ├── Operación en Tiempo Real (Fase 4)
    │      └── /live ──► LivePage ─┬─► LiveTracksLayer3D (GPU setData) + GeoJsonExtrusionLayer + Alert markers
    │                              ├─► LiveSitePanel (HeatmapLayer + Recharts + tracks recientes → /revision?track=...)
