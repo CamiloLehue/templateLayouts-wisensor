@@ -1,6 +1,10 @@
-@import "tailwindcss";
+@import "tailwindcss" source(none);
 @import "tailwind-animations";
-@import url("https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,100..900;1,100..900&display=swap");
+@source "./**/*.{ts,tsx,js,jsx,html}";
+@source "../libs/**/*.{ts,tsx,js,jsx}";
+@source "../index.html";
+@source not "./**/__tests__/**";
+@source not "./**/*.test.*";
 
 :root {
   font-family: "Switzer", sans-serif;
@@ -75,13 +79,13 @@
 
   .dark {
     /* Fondos (Backgrounds) */
-    --background: #060C0C;
-    --foreground: #1B1E24;
-    --card: #e51616;
+    --background: #595959;
+    --foreground: #393939;
+    --card: #656565;
     --contrast: #dce0e4;
 
     /* Interacción */
-    --accent: #282c35;
+    --accent: #f60338;
 
     /* Colores de Marca y Acción */
     --brand-100: #e51616;
@@ -90,15 +94,15 @@
     /* Textos */
     --primary: #f9fafb;
     --secondary: #9ca3af;
-    --foreground-100: #454b59;
-    --contrast-100: #1f2937;
+    --foreground-100: #797979;
+    --contrast-100: #282828;
 
     /* Bordes y Separadores */
-    --border-100: #2a2c37;
-    --border-200: #4e525e;
+    --border-100: #474747;
+    --border-200: #003ffb;
   }
 
-  ˝ body {
+  body {
     background-color: var(--background);
     color: var(--primary) !important;
     transition:
