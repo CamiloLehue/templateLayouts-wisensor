@@ -8,6 +8,7 @@ import { ClassCheckPage, ModelPage } from "@/features/classification";
 import { HomePage } from "@/features/home";
 import { IntegrationsPage } from "@/features/integrations";
 import { PanoramaPage } from "@/features/panorama";
+import { ProfilePage } from "@/features/profile";
 import { ReportsPage } from "@/features/reports";
 import { ReviewPage } from "@/features/review";
 import { SiteIntelPage } from "@/features/site-intel";
@@ -20,7 +21,6 @@ import { ZonesPage } from "@/features/zones";
 
 // Imports del template (rutas base de la plantilla)
 import { AdminPage } from "@/template/admin";
-import { UserProfilePage } from "@/template/user-profile";
 import { CompaniesPage } from "@/template/companies";
 import { ServicesPanelPage } from "@/template/services-panel";
 import { NotificationsPage } from "@/template/notifications";
@@ -304,7 +304,7 @@ export const configServer = () => {
       link: "/template/perfil",
       icon: IconLayoutDashboard,
       category: "system",
-      component: UserProfilePage,
+      component: ProfilePage,
       target: false,
       state: true,
     },
@@ -344,7 +344,7 @@ export const configServer = () => {
       link: "/template/configuracion",
       icon: IconLayoutDashboard,
       category: "system",
-      component: () => <div className="p-6">Configuración del sistema</div>,
+      component: ProfilePage,
       target: false,
       state: true,
     },

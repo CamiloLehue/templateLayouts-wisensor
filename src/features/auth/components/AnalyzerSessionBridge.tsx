@@ -1,7 +1,8 @@
-import { Suspense, lazy, useState } from "react";
+import { Suspense, lazy, useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { IconKey } from "@tabler/icons-react";
 import { Button } from "@/components/ui";
+import { registerServiceWorker } from "@/features/profile/services/pwa";
 import { setAnalyzerSessionRequired } from "../hooks/analyzerSessionStore";
 import { useAuthSession } from "../hooks/useAuthSession";
 import { AnalyzerSessionModal } from "./AnalyzerSessionModal";
@@ -27,6 +28,10 @@ export function AnalyzerSessionBridge() {
     clearAnalyzerSessionRequired,
   } = useAuthSession();
   const [dismissedAfter401, setDismissedAfter401] = useState(false);
+
+  useEffect(() => {
+    registerServiceWorker();
+  }, []);
 
   const [prevRequired, setPrevRequired] = useState(analyzerSessionRequired);
   if (analyzerSessionRequired !== prevRequired) {
