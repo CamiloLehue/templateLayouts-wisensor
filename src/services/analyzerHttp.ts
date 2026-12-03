@@ -331,3 +331,22 @@ export const analyzerHttp = {
     return filename ? { blob, filename } : { blob };
   },
 };
+
+/** Trigger a client-side file download from a fetched `Blob`. */
+export function triggerBlobDownload(
+  blob: Blob,
+  fallbackFilename: string,
+  headerFilename?: string,
+): void {
+  if (typeof window === "undefined" || typeof URL.createObjectURL !== "function") {
+    return;
+  }
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = headerFilename ?? fallbackFilename;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  URL.revokeObjectURL(url);
+}

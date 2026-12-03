@@ -302,10 +302,10 @@ describe("ZonesPage & ZoneMap3D integration", () => {
     const datasetBtn = screen.getByRole("button", {
       name: /desde dataset \/ tabla/i,
     });
-    expect(datasetBtn).toBeDisabled();
+    expect(datasetBtn).not.toBeDisabled();
     expect(datasetBtn).toHaveAttribute(
       "title",
-      "Disponible al integrar Workspace SQL (Fase 7)",
+      "Convertir filas de un dataset del Workspace en zonas",
     );
 
     const filterInput = screen.getByPlaceholderText(/filtrar por nombre/i);

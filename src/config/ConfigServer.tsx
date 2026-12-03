@@ -15,6 +15,7 @@ import { SitesPage } from "@/features/sites";
 import { SourcesPage } from "@/features/sources";
 import { TracksPage } from "@/features/tracks";
 import { VisionPage } from "@/features/video-analytics";
+import { GeoAnalysisPage, RelationsPage, WorkspacePage } from "@/features/workspace";
 import { ZonesPage } from "@/features/zones";
 
 // Imports del template (rutas base de la plantilla)
@@ -151,9 +152,9 @@ export const NAVIGATION_DATA: NavigationItem[] = [
     link: "/workspace",
     category: "análisis y datos",
     icon: IconDatabase,
-    component: PendingModulePage,
+    component: WorkspacePage,
     target: false,
-    state: false,
+    state: true,
   },
   {
     id: 6,
@@ -171,9 +172,9 @@ export const NAVIGATION_DATA: NavigationItem[] = [
     link: "/analisis-zonas",
     category: "análisis y datos",
     icon: IconHexagonLetterA,
-    component: PendingModulePage,
+    component: GeoAnalysisPage,
     target: false,
-    state: false,
+    state: true,
   },
   {
     id: 8,
@@ -191,9 +192,9 @@ export const NAVIGATION_DATA: NavigationItem[] = [
     link: "/relaciones",
     category: "análisis y datos",
     icon: IconCirclesRelation,
-    component: PendingModulePage,
+    component: RelationsPage,
     target: false,
-    state: false,
+    state: true,
   },
   {
     id: 10,

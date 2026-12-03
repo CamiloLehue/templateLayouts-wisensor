@@ -15,6 +15,7 @@ import { SitesPage } from "@/features/sites";
 import { SourcesPage } from "@/features/sources";
 import { TracksPage } from "@/features/tracks";
 import { VisionPage } from "@/features/video-analytics";
+import { GeoAnalysisPage, RelationsPage, WorkspacePage } from "@/features/workspace";
 import { ZonesPage } from "@/features/zones";
 
 describe("ConfigServer", () => {
@@ -30,8 +31,11 @@ describe("ConfigServer", () => {
       "/repositorio",
       "/verificacion-categorias",
       "/modelo-ml",
+      "/workspace",
       "/zonas",
+      "/analisis-zonas",
       "/tracks",
+      "/relaciones",
       "/integraciones",
     ]);
 
@@ -109,6 +113,18 @@ describe("ConfigServer", () => {
       component: TracksPage,
       state: true,
     });
+
+    expect(
+      useConfigApp.NAVIGATION_APP.find((item) => item.link === "/workspace"),
+    ).toMatchObject({ id: 5, component: WorkspacePage, state: true });
+
+    expect(
+      useConfigApp.NAVIGATION_APP.find((item) => item.link === "/analisis-zonas"),
+    ).toMatchObject({ id: 7, component: GeoAnalysisPage, state: true });
+
+    expect(
+      useConfigApp.NAVIGATION_APP.find((item) => item.link === "/relaciones"),
+    ).toMatchObject({ id: 9, component: RelationsPage, state: true });
 
     const integrations = useConfigApp.NAVIGATION_APP.find(
       (item) => item.link === "/integraciones",

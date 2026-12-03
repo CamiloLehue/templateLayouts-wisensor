@@ -8,6 +8,7 @@ import {
 } from "@tabler/icons-react";
 import { Alert, Button, Input, Label } from "@/components/ui";
 import { AnalyzerSessionBridge, usePermissions } from "@/features/auth";
+import { ZonesFromDatasetModal } from "@/features/workspace/components/ZonesFromDatasetModal";
 import { useToast } from "@/libs/sonner";
 import { PALETTE } from "@/utils/format";
 import { ZoneEditorCard } from "../components/ZoneEditorCard";
@@ -83,6 +84,16 @@ export function ZonesPage() {
   const [draftBufferM, setDraftBufferM] = useState("300");
   const [draftColor, setDraftColor] = useState<string>(PALETTE[0]);
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
+  const [isDatasetModalOpen, setIsDatasetModalOpen] = useState(
+    () =>
+      typeof window !== "undefined" &&
+      Boolean(new URLSearchParams(window.location.search).get("fromDataset")),
+  );
+  const [initialFromDataset] = useState(() =>
+    typeof window !== "undefined"
+      ? new URLSearchParams(window.location.search).get("fromDataset") ?? ""
+      : "",
+  );
   const [fitKey, setFitKey] = useState(0);
   const [is3D, setIs3D] = useState(true);
 
@@ -324,8 +335,9 @@ export function ZonesPage() {
             variant="outline"
             size="sm"
             leftIcon={<IconDatabase size={15} />}
-            disabled
-            title="Disponible al integrar Workspace SQL (Fase 7)"
+            disabled={!canMutate}
+            onClick={() => setIsDatasetModalOpen(true)}
+            title="Convertir filas de un dataset del Workspace en zonas"
           >
             Desde dataset / tabla
           </Button>
@@ -643,6 +655,15 @@ export function ZonesPage() {
         isImporting={importJsonMutation.isPending}
         onImport={handleImportJson}
       />
+
+      {isDatasetModalOpen && (
+        <ZonesFromDatasetModal
+          open
+          initialDataset={initialFromDataset}
+          onClose={() => setIsDatasetModalOpen(false)}
+          onImported={() => setFitKey((prev) => prev + 1)}
+        />
+      )}
     </div>
   );
 }
