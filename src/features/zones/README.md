@@ -13,7 +13,7 @@ Sus responsabilidades concretas son:
 - Proyectar cualquier geometría de zona (`Polygon`, `MultiPolygon`, `Point + radius_m`, `LineString / MultiLineString + buffer_m`) hacia `GeoJsonExtrusionLayer` para visualización 2D/3D en Mapbox GL.
 - Respetar el control de permisos (`usePermissions()`): los usuarios con rol de solo lectura (`isReadOnly: true`, `canMutate: false`) pueden consultar, filtrar y exportar zonas sin ejecutar mutaciones.
 
-*(Nota: el flujo de creación desde datasets SQL del workspace permanece bloqueado en el botón `"Desde dataset / tabla"` hasta completar Fase 7.)*
+*(Integración Fase 7 completada: el botón `"Desde dataset / tabla"` abre `ZonesFromDatasetModal` conectado a `/zones/detect/{dataset}` y `/zones/from-dataset`.)*
 
 ---
 

@@ -2,7 +2,7 @@
 
 > Documento vivo del frontend **Wisensor Analyzer** en React + TypeScript (`/Users/roco/Desktop/SystemsAST/analyzer_pro/analyzer-front`). Se actualiza al cerrar cada fase de [PLAN_MIGRACION_FRONTEND.md](/Users/roco/Desktop/SystemsAST/analyzer/PLAN_MIGRACION_FRONTEND.md).
 
-**Última fase completada:** Fase 6 — Forense, Videoanalítica YOLO e Integraciones (`src/features/video-analytics/`, `src/features/cases/`, `src/features/integrations/`, slots en `ReviewPage` y rutas `/videoanalitica`, `/casos`, `/integraciones`).
+**Última fase completada (Cierre Total):** Fase 7 — Fuentes, Workspace SQL, GeoAnalysis 3D, Relaciones, Reportería Asíncrona y Perfil/Biometría/PWA (`src/features/sources/`, `src/features/workspace/`, `src/features/reports/`, `src/features/profile/`, `public/` y rutas `/repositorio`, `/workspace`, `/analisis-zonas`, `/relaciones`, `/informes`, `/template/perfil`, `/template/configuracion`).
 
 ---
 
@@ -66,14 +66,19 @@ src/features/<feature>/
 | `video-analytics/` | **Completa** (Fase 6) | Módulo `/videoanalitica` (`VisionPage`, `VideoAnalysisPanel`, `DetectionPlayer` con overlay `<canvas>`, `EvidencePanel` NVR/YOLO) y [README.md](src/features/video-analytics/README.md). |
 | `cases/` | **Completa** (Fase 6) | Expedientes `/casos` (`CasesPage`, buscador `/search`, subida multimedia/carpetas SHA-256, `CaseItemViewer` con `VideoAnalysisPanel`, timeline 5 carriles, custodia verificable, PDF forense y `AddToCaseModal`) y [README.md](src/features/cases/README.md). |
 | `integrations/` | **Completa** (Fase 6) | Administración `/integraciones` restringida a `admin`: NVRs Dahua (`/nvrs*`, test y snapshots) + llaves API `/v1` (`/apikeys*`) y [README.md](src/features/integrations/README.md). |
+| `sources/` | **Completa** (Fase 7) | Centro `/repositorio` (`SourcesPage`): réplica en vivo `/repo` + `/zonesync` + `DataCoverageCard`, conexiones SQL/MongoDB, explorador, jobs (`/jobs*`) e indicador `<RepoStatusPill />` ([README.md](src/features/sources/README.md)). |
+| `workspace/` | **Completa** (Fase 7) | Analítica DuckDB local: `/workspace` (`WorkspacePage`), `/analisis-zonas` (`GeoAnalysisPage` con Mapbox 3D `HeatmapLayer` + celdas extruidas), `/relaciones` (`RelationsPage`) y `<ZonesFromDatasetModal />` conectado en `ZonesPage` ([README.md](src/features/workspace/README.md)). |
+| `reports/` | **Completa** (Fase 7) | Reportería `/informes` (`ReportsPage`, `OperationalReportForm`, `GlobalReportForm`, `BatchReportForm`, `DatasetReportForm`), descargas `Blob` y bandeja flotante `<ReportJobsTray />` ([README.md](src/features/reports/README.md)). |
+| `profile/` | **Completa** (Fase 7) | Perfil, biometría facial/voz (`@vladmandic/face-api` + MFCC), dispositivos vinculados, usuarios/umbrales admin (`/template/perfil`, `/template/configuracion` integrando `UserProfilePanel`), y PWA `public/` ([README.md](src/features/profile/README.md)). |
 
 ---
 
 ## 4. Inventario de Módulos Transversales (Fase 0)
 
 ### 4.1 Configuración y Ruteo (`src/config/ConfigServer.tsx`)
-- `NAVIGATION_DATA` define las rutas del Sidebar con `link` único por módulo: activos `/` (`HomePage`, Fase 5), `/sitios` (`SitesPage`, Fase 2), `/verificacion-categorias` (`ClassCheckPage`, Fase 3), `/modelo-ml` (`ModelPage`, Fase 3), `/zonas` (`ZonesPage`, Fase 2), `/tracks` (`TracksPage`, Fase 3) y `/integraciones` (`IntegrationsPage`, Fase 6); el resto (`/repositorio`, `/workspace`, `/analisis-zonas`, `/relaciones`, `/informes`) permanecen con `PendingModulePage` (`src/config/PendingModulePage.tsx`) y `state: false` hasta Fase 7.
+- `NAVIGATION_DATA` define las 12 rutas del Sidebar **100% activas** (`state: true`, sin módulos pendientes): `/` (`HomePage`), `/sitios` (`SitesPage`), `/repositorio` (`SourcesPage`), `/verificacion-categorias` (`ClassCheckPage`), `/modelo-ml` (`ModelPage`), `/workspace` (`WorkspacePage`), `/zonas` (`ZonesPage`), `/analisis-zonas` (`GeoAnalysisPage`), `/tracks` (`TracksPage`), `/relaciones` (`RelationsPage`), `/informes` (`ReportsPage`) y `/integraciones` (`IntegrationsPage`).
 - `NAVIGATION_DATA_HEADER` define el Header completo activo (`/live`, `/panorama`, `/360`, `/casos` con `CasesPage`, `/revision` con `ReviewPage`, `/videoanalitica` con `VisionPage`).
+- `TEMPLATE_ROUTES` en Header/UserMenu conecta `/template/perfil` y `/template/configuracion` a `ProfilePage` (con `<UserProfilePanel />` integrado).
 - `configServer()` filtra `NAVIGATION_APP` y `NAVIGATION_APP_HEADER` por `item.state`, ya que `Sidebar.tsx` y `Header.tsx` (`Lock`) renderizan todos los ítems recibidos.
 
 ### 4.2 Utilidades de Formato (`src/utils/format.ts`)
@@ -164,9 +169,25 @@ Construida íntegramente sobre `react-map-gl` (`7.1.7`) + `mapbox-gl`:
 ### 4.18 Integraciones Admin (`src/features/integrations/`, Fase 6)
 - `integrationsService` / `useIntegrations.ts`: CRUD/test/snapshots de NVR Dahua (`/nvrs*`, sincronizando `NVRS_QUERY_KEY` de `sites/`) y llaves API `/v1` (`/apikeys*`), bloqueado a `role === "admin"` en `IntegrationsPage` (`/integraciones`).
 
+### 4.19 Fuentes, Conexiones y Réplica `/repo` (`src/features/sources/`, Fase 7)
+- `sourcesService` / `useSources.ts`: consume `/engines`, `/connections*`, `/jobs*`, `/repo*`, `/zonesync*` y `/workspace/datasets`.
+- `SourcesPage` (`/repositorio`): pestañas `Repositorio en vivo` (`LiveRepoTab` con `<DataCoverageCard />`), `Conexiones y perfiles`, `Explorador`, `Jobs` y `Resumen fuentes`, más `<RepoStatusPill />` en `SourcesPage` y `HomePage`.
+
+### 4.20 Workspace DuckDB SQL, GeoAnalysis 3D y Relaciones (`src/features/workspace/`, Fase 7)
+- `workspaceService` / `useWorkspace.ts`: consume `/workspace/*`, `/geo/density`, `/geo/sample`, `/geo/zones-analysis`, `/relations/*` y `/zones/detect|from-dataset`.
+- `WorkspacePage` (`/workspace`), `GeoAnalysisPage` (`/analisis-zonas` con `DensityMap3D` Mapbox `HeatmapLayer` + celdas 3D `GeoJsonExtrusionLayer`), `RelationsPage` (`/relaciones` con `RelationsGraphSvg`) y `<ZonesFromDatasetModal />` habilitado en `ZonesPage`.
+
+### 4.21 Reportería Asíncrona (`src/features/reports/`, Fase 7)
+- `reportsService` / `useReports.ts`: consume `/reports*`, `/reports/jobs*`, `/reports/{id}/download/{fmt}` vía `downloadBlob` + `triggerBlobDownload` y `/system`.
+- `ReportsPage` (`/informes`) y `<ReportJobsTray />` global montado en `AnalyzerSessionBridge` cuando hay sesión activa.
+
+### 4.22 Perfil, Biometría y PWA (`src/features/profile/`, Fase 7)
+- `biometrics.ts` + `useBiometricCapture.ts`: carga dinámica de `@vladmandic/face-api` (`/models/*`), landmarks/vivacidad MAR, analizador vocal MFCC/pitch y Speech API.
+- `ProfilePage` (`/template/perfil` y `/template/configuracion`): biometría, cuenta/dispositivos, administración de seguridad (`admin`), `<UserProfilePanel />`, registro `/sw.js` e `<InstallPromptBanner />`.
+
 ---
 
-## 5. Flujos Transversales Base (Vigente en Fase 6)
+## 5. Flujos Transversales Base (Cierre Total — Fase 7)
 
 ```text
 Navegador (React + Vite :3001)
