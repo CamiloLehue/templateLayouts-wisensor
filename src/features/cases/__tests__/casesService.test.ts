@@ -93,6 +93,12 @@ describe("casesService & useCases hooks", () => {
     const file = new File(["hello"], "nota.txt", { type: "text/plain" });
     await casesService.uploadFile("c1", { file, rel_path: "docs/nota.txt" });
     expect(upSpy).toHaveBeenCalledWith("/cases/c1/files", expect.any(FormData));
+
+    const postBlobSpy = vi
+      .spyOn(analyzerHttp, "postBlob")
+      .mockResolvedValue({ blob: new Blob(["pdf"]), filename: "CASO-001.pdf" });
+    await casesService.downloadCasePdf("c1", "CASO-001");
+    expect(postBlobSpy).toHaveBeenCalledWith("/cases/c1/report");
   });
 
   it("loads cases list and awaits detail & list invalidations on mutations", async () => {

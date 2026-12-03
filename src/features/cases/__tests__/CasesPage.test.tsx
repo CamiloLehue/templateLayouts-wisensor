@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { casesService } from "../services/cases.service";
 import CasesPage from "../pages/CasesPage";
 import { AddToCaseModal } from "../components/AddToCaseModal";
+import { CaseFormModal } from "../components/CaseFormModal";
 import type { CaseDetail, CaseListResponse } from "../types/cases.types";
 
 const mockNavigate = vi.fn();
@@ -242,5 +243,32 @@ describe("CasesPage & AddToCaseModal integration", () => {
       expect(addSpy).toHaveBeenCalledWith("c1", ["10-555"]);
     });
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it("preserves null dates when editing undated cases, disables PDF export for read-only, and renders timeline errors", async () => {
+    wrap(
+      <CaseFormModal
+        open
+        initial={{ ...sampleDetail, since: null, until: null }}
+        onClose={() => {}}
+        onSubmit={async () => {}}
+      />,
+    );
+    expect(screen.getByLabelText(/Desde/i)).toHaveValue("");
+    expect(screen.getByLabelText(/Hasta/i)).toHaveValue("");
+    cleanup();
+
+    mockPerms.canMutate = false;
+    vi.spyOn(casesService, "getTimeline").mockRejectedValue(new Error("Fallo timeline"));
+    wrap(<CasesPage />, "/casos?id=c1");
+    await screen.findByText(/CASO-001 · Intrusión nocturna Muelle/i);
+
+    fireEvent.click(screen.getByRole("button", { name: /Línea de tiempo/i }));
+    expect(await screen.findByText(/Fallo timeline/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /^Informe$/i }));
+    expect(
+      await screen.findByRole("button", { name: /Generar PDF/i }),
+    ).toBeDisabled();
   });
 });

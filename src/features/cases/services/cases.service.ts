@@ -148,32 +148,14 @@ export const casesService = {
   },
 
   async downloadCasePdf(cid: string, code: string): Promise<void> {
-    const token =
-      typeof localStorage !== "undefined" ? localStorage.getItem("auth_token") : null;
-    const headers: Record<string, string> = {};
-    if (token) headers.Authorization = `Bearer ${token}`;
-
-    const res = await fetch(`/api/cases/${encodeURIComponent(cid)}/report`, {
-      method: "POST",
-      credentials: "include",
-      headers,
-    });
-    if (!res.ok) {
-      let detail = `HTTP ${res.status}`;
-      try {
-        const body = (await res.json()) as { detail?: string };
-        if (body.detail) detail = body.detail;
-      } catch {
-        // fallback status
-      }
-      throw new Error(detail);
-    }
-    const blob = await res.blob();
+    const { blob, filename } = await analyzerHttp.postBlob(
+      `/cases/${encodeURIComponent(cid)}/report`,
+    );
     if (typeof window !== "undefined" && typeof URL.createObjectURL === "function") {
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
       anchor.href = url;
-      anchor.download = `${code || cid}.pdf`;
+      anchor.download = filename ?? `${code || cid}.pdf`;
       document.body.appendChild(anchor);
       anchor.click();
       anchor.remove();

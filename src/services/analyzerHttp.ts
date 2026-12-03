@@ -319,4 +319,15 @@ export const analyzerHttp = {
     const filename = extractFilename(res.headers.get("Content-Disposition"));
     return filename ? { blob, filename } : { blob };
   },
+
+  async postBlob(
+    path: string,
+    body?: unknown,
+    opts?: HttpRequestOptions,
+  ): Promise<{ blob: Blob; filename?: string }> {
+    const res = await performFetch("POST", path, body, opts);
+    const blob = await res.blob();
+    const filename = extractFilename(res.headers.get("Content-Disposition"));
+    return filename ? { blob, filename } : { blob };
+  },
 };

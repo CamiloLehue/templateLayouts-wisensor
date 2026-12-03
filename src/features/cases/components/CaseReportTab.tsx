@@ -8,14 +8,16 @@ import type { CaseDetail } from "../types/cases.types";
 
 interface CaseReportTabProps {
   detail: CaseDetail;
+  canMutate?: boolean;
 }
 
 /** Forensic case dossier PDF generator (`POST /cases/{cid}/report`). */
-export function CaseReportTab({ detail }: CaseReportTabProps) {
+export function CaseReportTab({ detail, canMutate = false }: CaseReportTabProps) {
   const toast = useToast();
   const [busy, setBusy] = useState(false);
 
   const handleGenerate = async () => {
+    if (!canMutate) return;
     setBusy(true);
     try {
       await casesService.downloadCasePdf(detail.id, detail.code);
@@ -43,6 +45,7 @@ export function CaseReportTab({ detail }: CaseReportTabProps) {
           type="button"
           size="sm"
           variant="solid"
+          disabled={!canMutate}
           isLoading={busy}
           leftIcon={<IconFileTypePdf size={15} />}
           onClick={() => void handleGenerate()}

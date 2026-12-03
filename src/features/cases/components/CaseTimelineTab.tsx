@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
-import { Button } from "@/components/ui";
+import { Alert, Button } from "@/components/ui";
+import { getErrorMessage } from "@/services/analyzerHttp";
 import { fmtDate, fmtDur } from "@/utils/format";
 import { useCaseTimeline } from "../hooks/useCases";
 import type { CaseTimelineEvent } from "../types/cases.types";
@@ -64,6 +65,15 @@ export function CaseTimelineTab({ caseId, onOpenItem }: CaseTimelineTabProps) {
     const ticks = Array.from({ length: 7 }, (_, i) => lo + (span * i) / 6);
     return { lanes, ticks, mapX, width, height: y + 6, left, lo, span };
   }, [d, zoomRange]);
+
+  if (timelineQuery.isError) {
+    return (
+      <Alert variant="error">
+        <strong>No se pudo construir la línea de tiempo:</strong>{" "}
+        {getErrorMessage(timelineQuery.error)}
+      </Alert>
+    );
+  }
 
   if (timelineQuery.isLoading) {
     return (
@@ -145,13 +155,16 @@ export function CaseTimelineTab({ caseId, onOpenItem }: CaseTimelineTabProps) {
                 y={lane.y}
                 width={layout.width}
                 height={lane.h}
-                fill="rgba(15, 23, 42, 0.35)"
+                fill="currentColor"
+                fillOpacity={0.07}
+                className="text-secondary"
                 rx={4}
               />
               <text
                 x={8}
                 y={lane.y + 16}
-                fill="#e2e8f0"
+                fill="currentColor"
+                className="text-primary"
                 fontSize="11"
                 fontWeight="600"
               >

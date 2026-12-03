@@ -36,7 +36,15 @@ export default function VisionPage() {
   const saveConfigMutation = useSaveVisionConfig();
 
   const [draftOverride, setDraftOverride] = useState<VisionConfig | null>(null);
-  const [openedAnalysis, setOpenedAnalysis] = useState<VisionAnalysis | null>(null);
+  const [openedAnalysisId, setOpenedAnalysisId] = useState<string | null>(null);
+
+  const openedAnalysis = useMemo(
+    () =>
+      openedAnalysisId
+        ? (analysesQuery.data ?? []).find((a) => a.id === openedAnalysisId) ?? null
+        : null,
+    [analysesQuery.data, openedAnalysisId],
+  );
 
   const s = statusQuery.data;
   const cfg = draftOverride ?? s?.config ?? null;
@@ -415,7 +423,7 @@ export default function VisionPage() {
                 rowKey={(row) => row.id}
                 onRowClick={(row) => {
                   if (row.status === "ok") {
-                    setOpenedAnalysis(row);
+                    setOpenedAnalysisId(row.id);
                   }
                 }}
               />
@@ -427,7 +435,7 @@ export default function VisionPage() {
       {openedAnalysis && (
         <Modal
           open
-          onClose={() => setOpenedAnalysis(null)}
+          onClose={() => setOpenedAnalysisId(null)}
           size="xl"
           title={`Análisis YOLO${
             openedAnalysis.track_key ? ` · track ${openedAnalysis.track_key}` : ""

@@ -1,7 +1,8 @@
 import { useMemo } from "react";
 import { IconShieldCheck } from "@tabler/icons-react";
-import { Button } from "@/components/ui";
+import { Alert, Button } from "@/components/ui";
 import { DataTableWidget, type TableColumn } from "@/components/widgets";
+import { getErrorMessage } from "@/services/analyzerHttp";
 import { fmtDate } from "@/utils/format";
 import { useCaseCustody } from "../hooks/useCases";
 import { CASE_ACTION_NAMES } from "../libs/caseFormat";
@@ -61,7 +62,9 @@ export function CaseCustodyTab({
       {
         key: "ip",
         header: "IP",
-        render: (val) => <span className="font-mono text-xs">{String(val)}</span>,
+        render: (val) => (
+          <span className="font-mono text-xs">{val ? String(val) : "—"}</span>
+        ),
       },
       {
         key: "hash",
@@ -130,6 +133,13 @@ export function CaseCustodyTab({
           </div>
         )}
       </div>
+
+      {custodyQuery.isError && (
+        <Alert variant="error">
+          <strong>Error cargando cadena de custodia:</strong>{" "}
+          {getErrorMessage(custodyQuery.error)}
+        </Alert>
+      )}
 
       <DataTableWidget
         title="Registro inmutable de custodia"

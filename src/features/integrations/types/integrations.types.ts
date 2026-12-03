@@ -58,7 +58,7 @@ export interface ApiKeySummary {
   scopes: string[];
   created_at?: number;
   last_used_at?: number | null;
-  revoked?: boolean;
+  revoked?: boolean | number;
 }
 
 export interface ApiKeysResponse {

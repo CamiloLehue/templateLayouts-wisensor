@@ -30,10 +30,12 @@ export function CaseFormModal({
   const [tagsText, setTagsText] = useState((initial?.tags ?? []).join(", "));
   const [siteIds, setSiteIds] = useState<number[]>(initial?.site_ids ?? []);
   const [sinceInput, setSinceInput] = useState(() =>
-    toLocalInput(initial?.since ?? Math.floor(Date.now() / 1000) - 6 * 3600),
+    toLocalInput(
+      initial ? initial.since : Math.floor(Date.now() / 1000) - 6 * 3600,
+    ),
   );
   const [untilInput, setUntilInput] = useState(() =>
-    toLocalInput(initial?.until ?? Math.floor(Date.now() / 1000)),
+    toLocalInput(initial ? initial.until : Math.floor(Date.now() / 1000)),
   );
   const [importRadar, setImportRadar] = useState(true);
 

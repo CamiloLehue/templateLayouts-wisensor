@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router";
 import {
   IconChevronDown,
@@ -16,6 +17,7 @@ import { getErrorMessage } from "@/services/analyzerHttp";
 import { fmtDur, fmtNum } from "@/utils/format";
 import { TrackDetail } from "../components/TrackDetail";
 import {
+  REVIEW_DETAIL_QUERY_KEY,
   useBatchLabelTracks,
   useLabelTrack,
   useReviewTracks,
@@ -73,6 +75,7 @@ function isEditableEventTarget(target: EventTarget | null): boolean {
  * Prioritized track review and ground-truth labeling page (`/revision`).
  */
 export function ReviewPage() {
+  const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
   const trackParam = searchParams.get("track")?.trim() || null;
   const initialQueryParam = searchParams.get("q")?.trim() || "";
@@ -765,6 +768,7 @@ export function ReviewPage() {
 
       {selectedKey ? (
         <TrackDetail
+          key={selectedKey}
           trackKey={selectedKey}
           labels={labels}
           canMutate={canMutate}
@@ -777,8 +781,13 @@ export function ReviewPage() {
           }
           renderEvidenceSlot={(detail) => (
             <EvidencePanel
+              key={detail.track_key}
               detail={detail}
-              onReloadTrack={() => void tracksQuery.refetch()}
+              onReloadTrack={() =>
+                void queryClient.invalidateQueries({
+                  queryKey: [...REVIEW_DETAIL_QUERY_KEY, detail.track_key],
+                })
+              }
             />
           )}
         />

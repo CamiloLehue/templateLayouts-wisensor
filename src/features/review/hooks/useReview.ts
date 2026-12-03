@@ -13,6 +13,7 @@ import {
   TAXONOMY_QUERY_KEY,
   reviewService,
 } from "../services/review.service";
+export { REVIEW_DETAIL_QUERY_KEY };
 import type {
   ReviewDeleteLabelResponse,
   ReviewSetLabelResponse,
@@ -94,12 +95,21 @@ export function useReviewTracks(params: ReviewTracksQuery, enabled = true) {
   });
 }
 
-/** Query hook fetching full telemetry and assessment context for the selected track. */
+/** Query hook fetching full telemetry and assessment context for the selected track, polling pending NVR evidence. */
 export function useReviewTrackDetail(trackKey: string | null) {
   return useQuery<ReviewTrackDetail>({
     queryKey: [...REVIEW_DETAIL_QUERY_KEY, trackKey ?? ""],
     queryFn: ({ signal }) => reviewService.getTrackDetail(trackKey!, signal),
     enabled: Boolean(trackKey),
+    refetchInterval: (query) => {
+      const evs = query.state.data?.evidence ?? [];
+      const hasPending = evs.some((ev) =>
+        ["queued", "running", "downloading", "converting", "retry"].includes(
+          ev.status,
+        ),
+      );
+      return hasPending ? 3_000 : false;
+    },
   });
 }
 

@@ -1,7 +1,11 @@
 import { Button } from "@/components/ui";
 import { usePermissions } from "@/features/auth";
 import { fmtDur } from "@/utils/format";
-import { useAnalyzeVideo, useVisionAnalyses } from "../hooks/useVision";
+import {
+  useAnalyzeVideo,
+  useVisionAnalyses,
+  useVisionAnalysis,
+} from "../hooks/useVision";
 import type { VisionAnalysis } from "../types/vision.types";
 import { DetectionPlayer } from "./DetectionPlayer";
 import { AnalysisSummaryBadge } from "./VerdictBadge";
@@ -27,18 +31,18 @@ export function VideoAnalysisPanel({
   const { canMutate } = usePermissions();
   const analyzeMutation = useAnalyzeVideo();
 
-  const shouldPollList =
-    initialAnalysis === undefined ||
-    initialAnalysis === null ||
-    initialAnalysis.status === "queued" ||
-    initialAnalysis.status === "running";
-
   const listQuery = useVisionAnalyses(
     { source_type: sourceType, source_id: sourceId },
-    shouldPollList,
+    initialAnalysis === undefined ||
+      initialAnalysis === null ||
+      initialAnalysis.status === "queued" ||
+      initialAnalysis.status === "running",
   );
 
+  const triggeredJobQuery = useVisionAnalysis(analyzeMutation.data?.id ?? null);
+
   const analysis =
+    triggeredJobQuery.data ??
     analyzeMutation.data ??
     listQuery.data?.[0] ??
     initialAnalysis ??

@@ -180,7 +180,10 @@ export function useCaseDetailActions(cid: string) {
   const verify = useMutation({
     mutationFn: () => casesService.verifyCase(cid),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: caseCustodyKey(cid) });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: caseCustodyKey(cid) }),
+        queryClient.invalidateQueries({ queryKey: caseDetailKey(cid) }),
+      ]);
     },
     onError: (error) => {
       toast.error(getErrorMessage(error, "No se pudo verificar la custodia."));

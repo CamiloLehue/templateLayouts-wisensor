@@ -40,6 +40,20 @@ export function useVisionAnalyses(params?: ListAnalysesParams, enabled = true) {
   });
 }
 
+/** Queries `/vision/analyses/{aid}` with live polling while job is queued/running. */
+export function useVisionAnalysis(aid?: string | null) {
+  return useQuery({
+    queryKey: [...VISION_ANALYSES_QUERY_KEY, "item", aid ?? null],
+    enabled: Boolean(aid),
+    queryFn: ({ signal }) => visionService.getAnalysis(aid as string, signal),
+    refetchInterval: (query) => {
+      const status = query.state.data?.status;
+      return !status || status === "queued" || status === "running" ? 2_500 : false;
+    },
+    staleTime: 0,
+  });
+}
+
 /** Queries bounding boxes for a completed analysis (`status === "ok"`). */
 export function useVisionDetections(analysisId?: string | null) {
   return useQuery({

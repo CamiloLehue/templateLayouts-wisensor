@@ -57,8 +57,13 @@ export const visionService = {
     );
   },
 
-  requestEvidence(input: RequestEvidenceInput): Promise<{ id: string; status: string }> {
-    return analyzerHttp.post<{ id: string; status: string }>("/evidence", input);
+  requestEvidence(
+    input: RequestEvidenceInput,
+  ): Promise<Array<{ id: string; status: string }>> {
+    return analyzerHttp.post<Array<{ id: string; status: string }>>(
+      "/evidence",
+      input,
+    );
   },
 
   retryEvidence(eid: string): Promise<unknown> {

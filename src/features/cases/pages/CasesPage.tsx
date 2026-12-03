@@ -268,7 +268,7 @@ function CaseDetailView({
         />
       )}
 
-      {tab === "report" && <CaseReportTab detail={d} />}
+      {tab === "report" && <CaseReportTab detail={d} canMutate={canMutate} />}
 
       {editing && (
         <CaseFormModal
@@ -502,7 +502,12 @@ export default function CasesPage() {
             )}
 
             {showingSearch ? (
-              searchHits.length === 0 ? (
+              searchQuery.isError ? (
+                <Alert variant="error">
+                  <strong>Error en búsqueda global:</strong>{" "}
+                  {getErrorMessage(searchQuery.error)}
+                </Alert>
+              ) : searchHits.length === 0 ? (
                 <p className="py-6 text-center text-xs text-secondary">
                   {searchQuery.isLoading ? "Buscando…" : "Sin coincidencias."}
                 </p>

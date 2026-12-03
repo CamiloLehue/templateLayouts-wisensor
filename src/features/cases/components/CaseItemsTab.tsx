@@ -88,8 +88,11 @@ export function CaseItemsTab({
   const groupedByFolder = useMemo(() => {
     const map: Record<string, CaseItem[]> = {};
     for (const item of filteredItems) {
+      const metaFolder =
+        typeof item.meta?.folder === "string" ? item.meta.folder : "";
       const parts = (item.rel_path ?? "").split("/");
-      const folder = parts.length > 3 ? parts.slice(2, -1).join("/") : "";
+      const pathFolder = parts.length > 3 ? parts.slice(2, -1).join("/") : "";
+      const folder = metaFolder || pathFolder;
       if (!map[folder]) map[folder] = [];
       map[folder].push(item);
     }
@@ -119,6 +122,8 @@ export function CaseItemsTab({
       })),
     ]);
 
+    let okCount = 0;
+    let errCount = 0;
     for (let i = 0; i < entries.length; i += 1) {
       const idx = base + i;
       setQueue((prev) =>
@@ -129,10 +134,12 @@ export function CaseItemsTab({
           file: entries[i].file,
           rel_path: entries[i].rel,
         });
+        okCount += 1;
         setQueue((prev) =>
           prev.map((row, j) => (j === idx ? { ...row, status: "ok" } : row)),
         );
       } catch (error) {
+        errCount += 1;
         setQueue((prev) =>
           prev.map((row, j) =>
             j === idx
@@ -143,7 +150,13 @@ export function CaseItemsTab({
       }
     }
     await onReloadCase();
-    toast.success(`${entries.length} archivo(s) procesados`);
+    if (okCount > 0 && errCount === 0) {
+      toast.success(`${okCount} archivo(s) subidos correctamente`);
+    } else if (okCount > 0) {
+      toast.info(`${okCount} subido(s), ${errCount} con error`);
+    } else {
+      toast.error(`No se pudieron subir los ${errCount} archivo(s)`);
+    }
   };
 
   const handleSaveNote = async () => {

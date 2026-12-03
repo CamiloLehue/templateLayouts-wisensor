@@ -3,7 +3,7 @@
 ## 1. Propósito y alcance
 Módulo encargado de la cola priorizada de revisión humana y etiquetado (*ground-truth*) de tracks de radar en Wisensor Analyzer (`/revision`). Permite filtrar detecciones por centro, ventana horaria, clase fuente, criterio de prioridad (recientes, incertidumbre, desacuerdo fuente ≠ modelo, alertas, largos, confiables) o búsqueda por ID; inspeccionar la trayectoria en Mapbox 3D junto con zonas del sitio, perfil de velocidad SVG con reproducción temporal, verificación de firma de señal (`TrackClassCheck`), búsqueda de tracks similares sin etiquetar y asignación/eliminación de etiquetas individuales o en lote.
 
-Incluye además dos puntos de extensión preparados para Fase 6 (`renderEvidenceSlot` y `onOpenAddToCase` en `TrackDetail`) sin alterar el flujo actual.
+Incluye además los dos puntos de extensión ya conectados en Fase 6 (`renderEvidenceSlot` → `<EvidencePanel />` y `onOpenAddToCase` → `<AddToCaseModal />` en `TrackDetail` y selección por lote en `ReviewPage`).
 
 ## 2. Analogía origen → destino
 | Prototipo origen (`analyzer/frontend/`) | Destino migrado (`analyzer-front/src/features/review/`) | Cambios arquitectónicos principales |

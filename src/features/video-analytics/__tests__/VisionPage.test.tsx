@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { visionService } from "../services/vision.service";
 import VisionPage from "../pages/VisionPage";
 import { EvidencePanel } from "../components/EvidencePanel";
+import { VideoAnalysisPanel } from "../components/VideoAnalysisPanel";
 import type { VisionAnalysis, VisionStatusResponse } from "../types/vision.types";
 import type { ReviewTrackDetail } from "@/features/review";
 
@@ -153,7 +154,7 @@ describe("VisionPage & EvidencePanel integration", () => {
   it("renders EvidencePanel in Review track slot, requests rescue, and opens YOLO analysis modal", async () => {
     const reqSpy = vi
       .spyOn(visionService, "requestEvidence")
-      .mockResolvedValue({ id: "ev-2", status: "queued" });
+      .mockResolvedValue([{ id: "ev-2", status: "queued" }]);
     const onReload = vi.fn();
 
     const detail = {
@@ -193,5 +194,41 @@ describe("VisionPage & EvidencePanel integration", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /YOLO/i }));
     expect(await screen.findByText(/Evidencia con videoanalítica/i)).toBeInTheDocument();
+  });
+
+  it("transitions VideoAnalysisPanel cleanly from queued re-run job to completed ok result", async () => {
+    const queuedJob: VisionAnalysis = {
+      id: "an-new",
+      source_type: "evidence",
+      source_id: "ev-1",
+      status: "queued",
+    };
+    const completedJob: VisionAnalysis = {
+      ...sampleAnalyses[0],
+      id: "an-new",
+      status: "ok",
+    };
+
+    vi.spyOn(visionService, "analyzeVideo").mockResolvedValue(queuedJob);
+    const getAnalysisSpy = vi
+      .spyOn(visionService, "getAnalysis")
+      .mockResolvedValue(completedJob);
+
+    wrap(
+      <VideoAnalysisPanel
+        sourceType="evidence"
+        sourceId="ev-1"
+        src="/api/evidence/ev-1/video"
+        analysis={sampleAnalyses[0]}
+      />,
+    );
+
+    const rerunBtn = await screen.findByRole("button", { name: /Reanalizar con YOLO/i });
+    fireEvent.click(rerunBtn);
+
+    await waitFor(() => {
+      expect(getAnalysisSpy).toHaveBeenCalledWith("an-new", expect.any(AbortSignal));
+    });
+    expect(await screen.findByText(/video confirma/i)).toBeInTheDocument();
   });
 });

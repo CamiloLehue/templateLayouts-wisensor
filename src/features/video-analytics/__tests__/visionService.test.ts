@@ -95,7 +95,9 @@ describe("visionService & useVision hooks", () => {
       force: true,
     });
 
-    await visionService.requestEvidence({ track_key: "10-55", pre_s: 12, post_s: 15 });
+    postSpy.mockResolvedValueOnce([{ id: "ev-1", status: "queued" }]);
+    const evList = await visionService.requestEvidence({ track_key: "10-55", pre_s: 12, post_s: 15 });
+    expect(Array.isArray(evList)).toBe(true);
     expect(postSpy).toHaveBeenLastCalledWith("/evidence", {
       track_key: "10-55",
       pre_s: 12,
