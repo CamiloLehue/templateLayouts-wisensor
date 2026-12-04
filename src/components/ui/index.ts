@@ -20,6 +20,7 @@ export {
 } from "./ConfirmDialog";
 export {
   BentoTile,
+  type BentoDensity,
   type BentoTileProps,
   type BentoVariant,
 } from "./BentoTile";

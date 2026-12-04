@@ -43,25 +43,25 @@ export const LIVE_STATUS_META: Record<
     label: "EN VIVO",
     shortLabel: "En operación",
     color: "#10b981",
-    chipClass: "from-emerald-500/15 border-emerald-500/40 text-emerald-300",
+    chipClass: "from-emerald-500/15 border-emerald-500/40 text-emerald-700 dark:text-emerald-300",
   },
   retrasado: {
     label: "RETRASADO",
     shortLabel: "Retrasado",
     color: "#f59e0b",
-    chipClass: "from-amber-500/15 border-amber-500/40 text-amber-300",
+    chipClass: "from-amber-500/15 border-amber-500/40 text-amber-700 dark:text-amber-300",
   },
   detenido: {
     label: "DETENIDO",
     shortLabel: "Detenido",
     color: "#ef4444",
-    chipClass: "from-red-500/15 border-red-500/40 text-red-300",
+    chipClass: "from-red-500/15 border-red-500/40 text-red-700 dark:text-red-300",
   },
   sin_datos: {
     label: "SIN DATOS",
     shortLabel: "Sin datos",
     color: "#64748b",
-    chipClass: "from-slate-500/15 border-slate-500/40 text-slate-300",
+    chipClass: "from-slate-500/15 border-slate-500/40 text-slate-700 dark:text-slate-300",
   },
 };
 

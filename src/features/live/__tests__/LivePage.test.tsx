@@ -523,6 +523,9 @@ describe("LivePage integration with Mapbox 3D, LiveSitePanel & Alerts", () => {
     expect(
       articles.some((el) => el.className.includes("lg:col-span-4")),
     ).toBe(true);
+    const kpiTile = screen.getByRole("article", { name: "Radares en vivo" });
+    expect(kpiTile).toHaveClass("p-3");
+    expect(kpiTile).not.toHaveClass("p-4");
     expect(
       screen.getByText(/Sin clases registradas en la última hora/i),
     ).toBeInTheDocument();

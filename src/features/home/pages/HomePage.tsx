@@ -102,7 +102,7 @@ function DeltaLabel({
   const ratio = ((current - previous) / previous) * 100;
   const up = ratio >= 0;
   return (
-    <span className={up ? "text-emerald-400" : "text-rose-400"}>
+    <span className={up ? "text-emerald-700 dark:text-emerald-400" : "text-rose-700 dark:text-rose-400"}>
       {up ? "▲" : "▼"} {fmtNum(Math.abs(ratio), 0)}% vs ayer a esta hora
     </span>
   );
@@ -261,8 +261,8 @@ export function HomePage() {
                     onClick={() => navigate("/modelo-ml")}
                     className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition hover:border-accent ${
                       modelReady
-                        ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
-                        : "border-amber-500/40 bg-amber-500/10 text-amber-300"
+                        ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                        : "border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300"
                     }`}
                   >
                     {modelReady ? <IconCheck size={14} /> : <IconBrain size={14} />}
@@ -308,7 +308,7 @@ export function HomePage() {
                 {alertsNew > 0 ? (
                   <>
                     , y hay{" "}
-                    <strong className="text-rose-400">{fmtNum(alertsNew)}</strong>{" "}
+                    <strong className="text-rose-600 dark:text-rose-400">{fmtNum(alertsNew)}</strong>{" "}
                     alerta{alertsNew === 1 ? "" : "s"} esperando revisión.
                   </>
                 ) : (
@@ -344,6 +344,7 @@ export function HomePage() {
           aria-label="Últimas alertas de hoy"
           title="Últimas alertas de hoy"
           subtitle="Acceso directo a validación en vivo"
+          headingLevel="h2"
           action={
             <button
               type="button"
@@ -406,6 +407,7 @@ export function HomePage() {
           aria-label="Indicadores del día"
           title="Pulso operativo de hoy"
           subtitle="Clic en cada indicador para profundizar"
+          headingLevel="h2"
           className="lg:col-span-5"
         >
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -435,11 +437,11 @@ export function HomePage() {
               onClick={() => navigate("/verificacion-categorias")}
               className="flex flex-col items-start gap-1 rounded-xl border border-border/80 bg-background/60 p-3.5 text-left transition hover:border-accent"
             >
-              <span className="flex items-center gap-1.5 text-xs text-rose-400">
+              <span className="flex items-center gap-1.5 text-xs text-rose-600 dark:text-rose-400">
                 <IconUser size={15} />
                 <span className="font-medium text-secondary">Personas</span>
               </span>
-              <span className="text-2xl font-bold text-rose-400">
+              <span className="text-2xl font-bold text-rose-700 dark:text-rose-400">
                 {fmtNum(cls.persona ?? 0)}
               </span>
               <span className="text-[11px] text-secondary">
@@ -453,11 +455,11 @@ export function HomePage() {
               onClick={() => navigate("/panorama")}
               className="flex flex-col items-start gap-1 rounded-xl border border-border/80 bg-background/60 p-3.5 text-left transition hover:border-accent"
             >
-              <span className="flex items-center gap-1.5 text-xs text-cyan-400">
+              <span className="flex items-center gap-1.5 text-xs text-cyan-700 dark:text-cyan-400">
                 <IconShip size={15} />
                 <span className="font-medium text-secondary">Embarcaciones</span>
               </span>
-              <span className="text-2xl font-bold text-cyan-400">
+              <span className="text-2xl font-bold text-cyan-700 dark:text-cyan-400">
                 {fmtNum(cls.embarcacion ?? 0)}
               </span>
               <span className="text-[11px] text-secondary">
@@ -475,7 +477,7 @@ export function HomePage() {
               className="flex flex-col items-start gap-1 rounded-xl border border-border/80 bg-background/60 p-3.5 text-left transition hover:border-accent"
             >
               <span
-                className={`flex items-center gap-1.5 text-xs ${alertsNew > 0 ? "text-rose-400" : "text-emerald-400"}`}
+                className={`flex items-center gap-1.5 text-xs ${alertsNew > 0 ? "text-rose-600 dark:text-rose-400" : "text-emerald-700 dark:text-emerald-400"}`}
               >
                 <IconAlertTriangle size={15} />
                 <span className="font-medium text-secondary">
@@ -515,13 +517,13 @@ export function HomePage() {
                 onClick={() => navigate("/360?period=vida")}
                 className="flex flex-col items-start gap-1 rounded-xl border border-border/80 bg-background/60 p-3.5 text-left transition hover:border-accent"
               >
-                <span className="flex items-center gap-1.5 text-xs text-emerald-400">
+                <span className="flex items-center gap-1.5 text-xs text-emerald-700 dark:text-emerald-400">
                   <IconHistory size={15} />
                   <span className="font-medium text-secondary">
                     Historia guardada
                   </span>
                 </span>
-                <span className="text-2xl font-bold text-emerald-400">
+                <span className="text-2xl font-bold text-emerald-700 dark:text-emerald-400">
                   {fmtNum(d.history.days, 0)} días
                 </span>
                 <span className="text-[11px] text-secondary">
@@ -537,6 +539,7 @@ export function HomePage() {
           aria-label="Actividad horaria de hoy"
           title="Actividad de hoy, hora a hora"
           subtitle="Distribución por categoría detectada"
+          headingLevel="h2"
           badge={
             <span className="rounded-full border border-border bg-background px-2.5 py-0.5 text-[11px] font-medium text-secondary">
               {fmtNum(d.tracks_last_hour)} tracks última h
@@ -555,6 +558,7 @@ export function HomePage() {
           aria-label="Siguientes pasos recomendados"
           title="Siguientes pasos recomendados"
           subtitle="Flujo anti-robo: monitorear → validar → modelo → API"
+          headingLevel="h2"
           badge={<IconApi size={16} className="text-brand-200" />}
           className={d.history ? "xl:col-span-4" : "xl:col-span-6"}
         >
@@ -590,6 +594,7 @@ export function HomePage() {
           aria-label="Centros con más movimiento"
           title="Centros con más movimiento"
           subtitle="Ranking diario por volumen de tracks"
+          headingLevel="h2"
           action={
             <button
               type="button"
@@ -640,12 +645,13 @@ export function HomePage() {
           <BentoTile
             aria-label="Todo lo guardado en este equipo"
             title="Todo lo guardado en este equipo"
+            headingLevel="h2"
             badge={
               <span
                 className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
                   repOk
-                    ? "bg-emerald-500/15 text-emerald-300"
-                    : "bg-red-500/15 text-red-300"
+                    ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                    : "bg-red-500/15 text-red-700 dark:text-red-300"
                 }`}
               >
                 {repOk
@@ -677,12 +683,12 @@ export function HomePage() {
                   {
                     val: fmtNum(d.history.persona),
                     lbl: "personas",
-                    cls: "text-rose-400",
+                    cls: "text-rose-700 dark:text-rose-400",
                   },
                   {
                     val: fmtNum(d.history.embarcacion),
                     lbl: "embarcaciones",
-                    cls: "text-cyan-400",
+                    cls: "text-cyan-700 dark:text-cyan-400",
                   },
                 ].map((stat) => (
                   <div
@@ -733,6 +739,7 @@ export function HomePage() {
           aria-label="Accesos rápidos"
           title="¿Qué quieres hacer?"
           subtitle="Atajos operativos del sistema"
+          headingLevel="h2"
           className="xl:col-span-5"
         >
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">

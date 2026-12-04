@@ -531,8 +531,8 @@ export function LivePage() {
             className={cn(
               "inline-flex items-center gap-1.5 rounded border px-2.5 py-1 font-semibold",
               syncOk
-                ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
-                : "border-red-500/40 bg-red-500/15 text-red-300",
+                ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                : "border-red-500/40 bg-red-500/15 text-red-700 dark:text-red-300",
             )}
           >
 
@@ -558,8 +558,8 @@ export function LivePage() {
       </TopBar>
 
       {/* Fila 1 Bento: 5 KPI Bento cards + Filtros rápidos de estado */}
-      <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
-        <div className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3 lg:col-span-7 lg:grid-cols-5">
+      <div className="grid grid-cols-1 gap-3 xl:grid-cols-12">
+        <div className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5 xl:col-span-7">
           {[
             {
               label: "Radares en vivo",
@@ -596,8 +596,9 @@ export function LivePage() {
           ].map((kpi) => (
             <BentoTile
               key={kpi.label}
+              aria-label={kpi.label}
+              density="compact"
               variant={kpi.spotlight ? "spotlight" : "default"}
-              className="gap-1 p-3.5"
             >
               <p className="text-[11px] font-medium uppercase tracking-wide text-secondary">
                 {kpi.label}
@@ -617,10 +618,11 @@ export function LivePage() {
 
         <BentoTile
           variant="subtle"
+          density="compact"
           aria-label="Filtros por estado y alertas"
-          className="justify-center p-3 lg:col-span-5"
+          className="justify-center xl:col-span-5"
         >
-          <ul className="flex flex-wrap items-center justify-start gap-1.5 lg:justify-end">
+          <ul className="flex flex-wrap items-center justify-start gap-1.5 xl:justify-end">
             {(Object.entries(LIVE_STATUS_META) as Array<
               [LiveSiteStatus, (typeof LIVE_STATUS_META)[LiveSiteStatus]]
             >).map(([statusKey, meta]) => {
@@ -657,7 +659,7 @@ export function LivePage() {
                 aria-pressed={tab === "alertas"}
                 onClick={() => setTab("alertas")}
                 className={cn(
-                  "inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs transition bg-linear-to-br from-purple-500/15 border-purple-500/40 text-purple-200",
+                  "inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs transition bg-linear-to-br from-purple-500/15 border-purple-500/40 text-purple-700 dark:text-purple-200",
                   tab === "alertas" ? "ring-2 ring-purple-400/80" : "",
                 )}
               >
@@ -993,7 +995,7 @@ export function LivePage() {
                         <div className="flex shrink-0 items-center gap-1.5">
                           {siteAlertCount > 0 && (
                             <span
-                              className="rounded-full bg-red-600/20 px-2 py-0.5 text-[10px] font-bold text-red-300"
+                              className="rounded-full bg-red-600/20 px-2 py-0.5 text-[10px] font-bold text-red-700 dark:text-red-300"
                               title="Alertas nuevas"
                             >
                               {siteAlertCount} alertas
@@ -1136,12 +1138,12 @@ export function LivePage() {
                 key={cls.clase}
                 className="flex items-center gap-3 text-xs"
               >
-                <span className="flex w-32 shrink-0 items-center gap-2 truncate text-primary">
+                <span className="flex w-32 shrink-0 items-center gap-2 text-primary">
                   <span
-                    className="inline-block h-2.5 w-2.5 rounded-full"
+                    className="inline-block h-2.5 w-2.5 shrink-0 rounded-full"
                     style={{ backgroundColor: cls.color }}
                   />
-                  {cls.label}
+                  <span className="truncate">{cls.label}</span>
                 </span>
                 <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-background">
                   <div
@@ -1167,10 +1169,10 @@ export function LivePage() {
       </div>
 
       {/* Selected Site Detail Bento Spotlight */}
-      <article
+      <BentoTile
         ref={detailSectionRef}
+        variant="spotlight"
         aria-label="Detalle de actividad en vivo por radar"
-        className="rounded-2xl border border-border bg-linear-to-br from-foreground via-foreground to-brand-100/8 p-4 shadow-sm"
       >
         {selectedSite ? (
           <div className="flex flex-col gap-3">
@@ -1217,7 +1219,7 @@ export function LivePage() {
             activos y su mapa de calor 3D en vivo.
           </div>
         )}
-      </article>
+      </BentoTile>
 
       <AlertRuleModal
         open={rulesOpen}

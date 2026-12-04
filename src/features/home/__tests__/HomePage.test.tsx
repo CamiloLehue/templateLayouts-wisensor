@@ -313,6 +313,9 @@ describe("HomePage integration", () => {
       articles.some((el) => el.className.includes("lg:col-span-7")),
     ).toBe(true);
     expect(
+      screen.getByRole("heading", { level: 2, name: /Pulso operativo de hoy/i }),
+    ).toBeInTheDocument();
+    expect(
       screen.queryByText("Todo lo guardado en este equipo"),
     ).not.toBeInTheDocument();
   });
