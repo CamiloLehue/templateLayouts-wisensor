@@ -449,383 +449,392 @@ export function ReviewPage() {
     tracksQuery.error ?? taxonomyQuery.error ?? sitesQuery.error;
 
   return (
-    <div className="flex flex-col gap-4 p-4 lg:p-6">
-      <AnalyzerSessionBridge />
-      <WorkflowContextBar
-        title="Flujo de categorización API"
-        currentStep="review"
-        siteId={filters.site_id}
-        trackKey={selectedKey ?? trackParam}
-        nextStep={{ label: "Entrenar modelo ML", to: "/modelo-ml" }}
-      />
-      <header className="flex flex-col gap-3 rounded-xl border border-border bg-foreground p-4 shadow-xs">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-lg font-semibold text-primary">
-              Revisión y etiquetado
-            </h1>
-            <HelpHint
-              label="¿Para qué sirve etiquetar?"
-              description="Cada etiqueta confirmada entrena el modelo ML de /api/v1/classify para que el sistema reconozca automáticamente embarcaciones, personas o boyas sin intervención humana."
-            />
-            {isReadOnly && (
-              <span className="rounded-full border border-border bg-background px-2.5 py-0.5 text-xs font-medium text-secondary">
-                Solo lectura
-              </span>
-            )}
-            {summary && (
-              <div className="flex flex-wrap items-center gap-1.5">
-                {Object.entries(summary.by_source ?? {}).map(([cls, count]) => (
-                  <span
-                    key={cls}
-                    className="inline-flex items-center gap-1 rounded-full border border-border bg-background px-2 py-0.5 text-xs text-primary"
-                  >
-                    <span
-                      className="inline-block h-2 w-2 rounded-full"
-                      style={{ backgroundColor: colorOf[cls] || "#64748b" }}
-                    />
-                    {cls} {fmtNum(count)}
-                  </span>
-                ))}
-                <span className="rounded-full bg-purple-500/15 px-2.5 py-0.5 text-xs font-medium text-purple-300">
-                  etiquetados {fmtNum(summary.labeled)}
-                </span>
-              </div>
-            )}
-          </div>
+    <div className="flex h-[calc(100vh-3.5rem)] flex-col gap-4 overflow-hidden p-4 lg:p-6">
 
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="hidden text-xs text-secondary sm:inline">
-              <kbd className="rounded border border-border bg-background px-1">
-                ↑
-              </kbd>{" "}
-              <kbd className="rounded border border-border bg-background px-1">
-                ↓
-              </kbd>{" "}
-              navegar ·{" "}
-              <kbd className="rounded border border-border bg-background px-1">
-                1
-              </kbd>
-              –
-              <kbd className="rounded border border-border bg-background px-1">
-                9
-              </kbd>{" "}
-              etiquetar ·{" "}
-              <kbd className="rounded border border-border bg-background px-1">
-                Esc
-              </kbd>{" "}
-              limpiar
-            </span>
-
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              leftIcon={
-                listOpen ? (
-                  <IconChevronUp size={14} />
-                ) : (
-                  <IconChevronDown size={14} />
-                )
-              }
-              onClick={() => setListOpen((prev) => !prev)}
-            >
-              {listOpen ? "Contraer lista" : `Mostrar lista (${rows.length})`}
-            </Button>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <select
-            aria-label="Filtrar por sitio"
-            value={filters.site_id ?? ""}
-            onChange={(event) => {
-              const raw = event.target.value;
-              const nextSite = raw ? Number(raw) : null;
-              setFilters((prev) => ({
-                ...prev,
-                site_id: nextSite,
-                hours: !nextSite && (prev.hours ?? 24) > 168 ? 168 : prev.hours,
-              }));
-            }}
-            className="rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs text-primary focus:border-blue-500 focus:outline-none"
-          >
-            <option value="">Todos los centros</option>
-            {sites.map((site) => (
-              <option key={site.id} value={site.id}>
-                {site.name} ({fmtNum(site.tracks_24h ?? 0)})
-              </option>
-            ))}
-          </select>
-
-          <select
-            aria-label="Ventana horaria"
-            value={filters.hours ?? 24}
-            onChange={(event) =>
-              setFilters((prev) => ({
-                ...prev,
-                hours: Number(event.target.value),
-              }))
-            }
-            className="rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs text-primary focus:border-blue-500 focus:outline-none"
-          >
-            {HOUR_WINDOWS.map((h) => {
-              const disabled = h > 168 && !filters.site_id;
-              return (
-                <option key={h} value={h} disabled={disabled}>
-                  {h < 24 ? `${h} h` : `${h / 24} día(s)`}
-                  {disabled ? " · elija centro" : ""}
-                </option>
-              );
-            })}
-          </select>
-
-          <select
-            aria-label="Filtrar por clase fuente"
-            value={filters.source_class ?? ""}
-            onChange={(event) =>
-              setFilters((prev) => ({
-                ...prev,
-                source_class: event.target.value,
-              }))
-            }
-            className="rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs text-primary focus:border-blue-500 focus:outline-none"
-          >
-            <option value="">Toda clase de fuente</option>
-            {labels.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.label}
-              </option>
-            ))}
-            <option value="desconocido">Desconocido</option>
-          </select>
-
-          <select
-            aria-label="Ordenar cola de revisión"
-            value={filters.sort ?? "recientes"}
-            onChange={(event) =>
-              setFilters((prev) => ({
-                ...prev,
-                sort: event.target.value,
-              }))
-            }
-            className="rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs text-primary focus:border-blue-500 focus:outline-none"
-          >
-            {SORT_LABELS.map((item) => (
-              <option key={item.key} value={item.key}>
-                {item.label}
-              </option>
-            ))}
-          </select>
-
-          <Checkbox
-            id="review-unlabeled-filter"
-            checked={Boolean(filters.unlabeled)}
-            onChange={(event) =>
-              setFilters((prev) => ({
-                ...prev,
-                unlabeled: event.target.checked,
-              }))
-            }
-            label="Solo sin etiquetar"
-          />
-
-          <Input
-            aria-label="Mínimo de puntos"
-            type="number"
-            min={1}
-            fullWidth={false}
-            value={minPointsInput}
-            onChange={(event) => {
-              const raw = event.target.value;
-              setMinPointsInput(raw);
-              if (raw.trim() !== "") {
-                const parsed = Math.floor(Number(raw));
-                if (Number.isFinite(parsed) && parsed >= 1) {
-                  setFilters((prev) => ({ ...prev, min_points: parsed }));
+      <div className="flex min-h-0 flex-1 flex-row gap-1">
+        <div className="h-full shrink-0 overflow-y-auto">
+          {listOpen && (
+            <section aria-label="Cola de tracks para revisión" className="h-full">
+              <DataTableWidget<ReviewTrackRow>
+                key={JSON.stringify(filters)}
+                title="Cola de tracks"
+                className="h-full"
+                headerActions={
+                  rows.length > 0 ? (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      onClick={toggleSelectAll}
+                    >
+                      {allSelected ? "Deseleccionar todos" : "Seleccionar todos"}
+                    </Button>
+                  ) : undefined
                 }
-              }
-            }}
-            onBlur={() => {
-              const parsed = Math.floor(Number(minPointsInput));
-              const clamped =
-                minPointsInput.trim() !== "" && Number.isFinite(parsed)
-                  ? Math.max(1, parsed)
-                  : Math.max(1, filters.min_points ?? 10);
-              setMinPointsInput(String(clamped));
-              setFilters((prev) => ({ ...prev, min_points: clamped }));
-            }}
-            className="w-20 py-1 text-xs"
-            title="Mínimo de puntos"
-          />
-
-          <Input
-            aria-label="Buscar track por ID"
-            placeholder="Buscar track…"
-            fullWidth={false}
-            value={searchInput}
-            onChange={(event) => setSearchInput(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") {
-                setFilters((prev) => ({ ...prev, search: searchInput }));
-              }
-            }}
-            className="w-40 py-1 text-xs"
-          />
-
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            leftIcon={<IconRefresh size={14} />}
-            isLoading={tracksQuery.isFetching}
-            onClick={() => {
-              if ((filters.search ?? "") !== searchInput) {
-                setFilters((prev) => ({ ...prev, search: searchInput }));
-                return;
-              }
-              void tracksQuery.refetch();
-            }}
-          >
-            Recargar
-          </Button>
-
-          {tracksQuery.data && (
-            <span className="ml-auto text-xs text-secondary">
-              {fmtNum(tracksQuery.data.total)} tracks · mostrando{" "}
-              {fmtNum(rows.length)}
-            </span>
+                data={rows}
+                columns={columns}
+                rowKey={(row) => row.track_key}
+                selectedKey={selectedKey}
+                onRowClick={(row) => selectTrack(row.track_key)}
+                compact
+                pageSize={10}
+              />
+            </section>
           )}
         </div>
 
-        {selectedBatchKeys.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2 rounded-lg border border-blue-500/40 bg-blue-500/10 px-3 py-2">
-            <span className="text-xs font-medium text-primary">
-              {selectedBatchKeys.length} seleccionados
-            </span>
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-1 overflow-y-auto pr-1">
+          <AnalyzerSessionBridge />
+          <WorkflowContextBar
+            title="Flujo de categorización API"
+            currentStep="review"
+            siteId={filters.site_id}
+            trackKey={selectedKey ?? trackParam}
+            nextStep={{ label: "Entrenar modelo ML", to: "/modelo-ml" }}
+          />
 
-            <select
-              aria-label="Etiqueta para lote"
-              value={batchLabelId}
-              onChange={(event) => setBatchLabelId(event.target.value)}
-              disabled={!canMutate || batchMutation.isPending}
-              className="rounded-lg border border-border bg-background px-2.5 py-1 text-xs text-primary"
-            >
-              {labels.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.label}
-                </option>
-              ))}
-            </select>
 
-            <Button
-              type="button"
-              size="sm"
-              disabled={!canMutate || !batchLabelId || batchMutation.isPending}
-              isLoading={batchMutation.isPending}
-              leftIcon={<IconTag size={14} />}
-              onClick={() => void handleBatchSubmit()}
-            >
-              Etiquetar seleccionados
-            </Button>
+          {loadError && (
+            <Alert variant="error">
+              {getErrorMessage(loadError, "No se pudo cargar la cola de revisión.")}
+            </Alert>
+          )}
 
-            {canMutate && (
+          <header className="flex flex-col gap-3 rounded-xl border border-border bg-foreground p-4 shadow-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="text-lg font-semibold text-primary">
+                  Revisión y etiquetado
+                </h1>
+                <HelpHint
+                  label="¿Para qué sirve etiquetar?"
+                  description="Cada etiqueta confirmada entrena el modelo ML de /api/v1/classify para que el sistema reconozca automáticamente embarcaciones, personas o boyas sin intervención humana."
+                />
+                {isReadOnly && (
+                  <span className="rounded-full border border-border bg-background px-2.5 py-0.5 text-xs font-medium text-secondary">
+                    Solo lectura
+                  </span>
+                )}
+                {summary && (
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {Object.entries(summary.by_source ?? {}).map(([cls, count]) => (
+                      <span
+                        key={cls}
+                        className="inline-flex items-center gap-1 rounded-full border border-border bg-background px-2 py-0.5 text-xs text-primary"
+                      >
+                        <span
+                          className="inline-block h-2 w-2 rounded-full"
+                          style={{ backgroundColor: colorOf[cls] || "#64748b" }}
+                        />
+                        {cls} {fmtNum(count)}
+                      </span>
+                    ))}
+                    <span className="rounded-full bg-purple-500/15 px-2.5 py-0.5 text-xs font-medium text-purple-300">
+                      etiquetados {fmtNum(summary.labeled)}
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="hidden text-xs text-secondary sm:inline">
+                  <kbd className="rounded border border-border bg-background px-1">
+                    ↑
+                  </kbd>{" "}
+                  <kbd className="rounded border border-border bg-background px-1">
+                    ↓
+                  </kbd>{" "}
+                  navegar ·{" "}
+                  <kbd className="rounded border border-border bg-background px-1">
+                    1
+                  </kbd>
+                  –
+                  <kbd className="rounded border border-border bg-background px-1">
+                    9
+                  </kbd>{" "}
+                  etiquetar ·{" "}
+                  <kbd className="rounded border border-border bg-background px-1">
+                    Esc
+                  </kbd>{" "}
+                  limpiar
+                </span>
+
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="danger"
+                  leftIcon={
+                    listOpen ? (
+                      <IconChevronUp size={14} />
+                    ) : (
+                      <IconChevronDown size={14} />
+                    )
+                  }
+                  onClick={() => setListOpen((prev) => !prev)}
+                >
+                  {listOpen ? "Contraer lista" : `Mostrar lista (${rows.length})`}
+                </Button>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <select
+                aria-label="Filtrar por sitio"
+                value={filters.site_id ?? ""}
+                onChange={(event) => {
+                  const raw = event.target.value;
+                  const nextSite = raw ? Number(raw) : null;
+                  setFilters((prev) => ({
+                    ...prev,
+                    site_id: nextSite,
+                    hours: !nextSite && (prev.hours ?? 24) > 168 ? 168 : prev.hours,
+                  }));
+                }}
+                className="rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs text-primary focus:border-blue-500 focus:outline-none"
+              >
+                <option value="">Todos los centros</option>
+                {sites.map((site) => (
+                  <option key={site.id} value={site.id}>
+                    {site.name} ({fmtNum(site.tracks_24h ?? 0)})
+                  </option>
+                ))}
+              </select>
+
+              <select
+                aria-label="Ventana horaria"
+                value={filters.hours ?? 24}
+                onChange={(event) =>
+                  setFilters((prev) => ({
+                    ...prev,
+                    hours: Number(event.target.value),
+                  }))
+                }
+                className="rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs text-primary focus:border-blue-500 focus:outline-none"
+              >
+                {HOUR_WINDOWS.map((h) => {
+                  const disabled = h > 168 && !filters.site_id;
+                  return (
+                    <option key={h} value={h} disabled={disabled}>
+                      {h < 24 ? `${h} h` : `${h / 24} día(s)`}
+                      {disabled ? " · elija centro" : ""}
+                    </option>
+                  );
+                })}
+              </select>
+
+              <select
+                aria-label="Filtrar por clase fuente"
+                value={filters.source_class ?? ""}
+                onChange={(event) =>
+                  setFilters((prev) => ({
+                    ...prev,
+                    source_class: event.target.value,
+                  }))
+                }
+                className="rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs text-primary focus:border-blue-500 focus:outline-none"
+              >
+                <option value="">Toda clase de fuente</option>
+                {labels.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.label}
+                  </option>
+                ))}
+                <option value="desconocido">Desconocido</option>
+              </select>
+
+              <select
+                aria-label="Ordenar cola de revisión"
+                value={filters.sort ?? "recientes"}
+                onChange={(event) =>
+                  setFilters((prev) => ({
+                    ...prev,
+                    sort: event.target.value,
+                  }))
+                }
+                className="rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs text-primary focus:border-blue-500 focus:outline-none"
+              >
+                {SORT_LABELS.map((item) => (
+                  <option key={item.key} value={item.key}>
+                    {item.label}
+                  </option>
+                ))}
+              </select>
+
+              <Checkbox
+                id="review-unlabeled-filter"
+                checked={Boolean(filters.unlabeled)}
+                onChange={(event) =>
+                  setFilters((prev) => ({
+                    ...prev,
+                    unlabeled: event.target.checked,
+                  }))
+                }
+                label="Solo sin etiquetar"
+              />
+
+              <Input
+                aria-label="Mínimo de puntos"
+                type="number"
+                min={1}
+                fullWidth={false}
+                value={minPointsInput}
+                onChange={(event) => {
+                  const raw = event.target.value;
+                  setMinPointsInput(raw);
+                  if (raw.trim() !== "") {
+                    const parsed = Math.floor(Number(raw));
+                    if (Number.isFinite(parsed) && parsed >= 1) {
+                      setFilters((prev) => ({ ...prev, min_points: parsed }));
+                    }
+                  }
+                }}
+                onBlur={() => {
+                  const parsed = Math.floor(Number(minPointsInput));
+                  const clamped =
+                    minPointsInput.trim() !== "" && Number.isFinite(parsed)
+                      ? Math.max(1, parsed)
+                      : Math.max(1, filters.min_points ?? 10);
+                  setMinPointsInput(String(clamped));
+                  setFilters((prev) => ({ ...prev, min_points: clamped }));
+                }}
+                className="w-20 py-1 text-xs"
+                title="Mínimo de puntos"
+              />
+
+              <Input
+                aria-label="Buscar track por ID"
+                placeholder="Buscar track…"
+                fullWidth={false}
+                value={searchInput}
+                onChange={(event) => setSearchInput(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") {
+                    setFilters((prev) => ({ ...prev, search: searchInput }));
+                  }
+                }}
+                className="max-w-100 w-full py-1 text-xs"
+              />
+
               <Button
                 type="button"
-                size="sm"
+                size="md"
                 variant="outline"
-                onClick={() => setAddToCaseKeys(selectedBatchKeys)}
+                leftIcon={<IconRefresh size={14} />}
+                isLoading={tracksQuery.isFetching}
+                onClick={() => {
+                  if ((filters.search ?? "") !== searchInput) {
+                    setFilters((prev) => ({ ...prev, search: searchInput }));
+                    return;
+                  }
+                  void tracksQuery.refetch();
+                }}
               >
-                Agregar a caso
+                Recargar
               </Button>
-            )}
 
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              onClick={() => setSelectedBatchKeys([])}
-            >
-              Limpiar selección
-            </Button>
-          </div>
-        )}
-      </header>
+              {tracksQuery.data && (
+                <span className="ml-auto text-xs text-secondary">
+                  {fmtNum(tracksQuery.data.total)} tracks · mostrando{" "}
+                  {fmtNum(rows.length)}
+                </span>
+              )}
+            </div>
 
-      {loadError && (
-        <Alert variant="error">
-          {getErrorMessage(loadError, "No se pudo cargar la cola de revisión.")}
-        </Alert>
-      )}
+            {selectedBatchKeys.length > 0 && (
+              <div className="flex flex-wrap items-center gap-2 rounded-lg border border-blue-500/40 bg-blue-500/10 px-3 py-2">
+                <span className="text-xs font-medium text-primary">
+                  {selectedBatchKeys.length} seleccionados
+                </span>
 
-      {listOpen && (
-        <section aria-label="Cola de tracks para revisión">
-          <DataTableWidget<ReviewTrackRow>
-            key={JSON.stringify(filters)}
-            title="Cola de tracks"
-            headerActions={
-              rows.length > 0 ? (
+                <select
+                  aria-label="Etiqueta para lote"
+                  value={batchLabelId}
+                  onChange={(event) => setBatchLabelId(event.target.value)}
+                  disabled={!canMutate || batchMutation.isPending}
+                  className="rounded-lg border border-border bg-background px-2.5 py-1 text-xs text-primary"
+                >
+                  {labels.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.label}
+                    </option>
+                  ))}
+                </select>
+
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={!canMutate || !batchLabelId || batchMutation.isPending}
+                  isLoading={batchMutation.isPending}
+                  leftIcon={<IconTag size={14} />}
+                  onClick={() => void handleBatchSubmit()}
+                >
+                  Etiquetar seleccionados
+                </Button>
+
+                {canMutate && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setAddToCaseKeys(selectedBatchKeys)}
+                  >
+                    Agregar a caso
+                  </Button>
+                )}
+
                 <Button
                   type="button"
                   size="sm"
                   variant="ghost"
-                  onClick={toggleSelectAll}
+                  onClick={() => setSelectedBatchKeys([])}
                 >
-                  {allSelected ? "Deseleccionar todos" : "Seleccionar todos"}
+                  Limpiar selección
                 </Button>
-              ) : undefined
-            }
-            data={rows}
-            columns={columns}
-            rowKey={(row) => row.track_key}
-            selectedKey={selectedKey}
-            onRowClick={(row) => selectTrack(row.track_key)}
-            compact
-            pageSize={10}
-          />
-        </section>
-      )}
-
-      {selectedKey ? (
-        <TrackDetail
-          key={selectedKey}
-          trackKey={selectedKey}
-          labels={labels}
-          canMutate={canMutate}
-          isLabeling={labelMutation.isPending || unlabelMutation.isPending}
-          onLabel={(labelId) => void handleLabelSelected(labelId)}
-          onRemoveLabel={() => void handleUnlabelSelected()}
-          onSelectTrack={(key) => selectTrack(key)}
-          onOpenAddToCase={
-            canMutate ? (key) => setAddToCaseKeys([key]) : undefined
-          }
-          renderEvidenceSlot={(detail) => (
-            <EvidencePanel
-              key={detail.track_key}
-              detail={detail}
-              onReloadTrack={() =>
-                void queryClient.invalidateQueries({
-                  queryKey: [...REVIEW_DETAIL_QUERY_KEY, detail.track_key],
-                })
+              </div>
+            )}
+          </header>
+          {selectedKey ? (
+            <TrackDetail
+              key={selectedKey}
+              trackKey={selectedKey}
+              labels={labels}
+              canMutate={canMutate}
+              isLabeling={labelMutation.isPending || unlabelMutation.isPending}
+              onLabel={(labelId) => void handleLabelSelected(labelId)}
+              onRemoveLabel={() => void handleUnlabelSelected()}
+              onSelectTrack={(key) => selectTrack(key)}
+              onOpenAddToCase={
+                canMutate ? (key) => setAddToCaseKeys([key]) : undefined
               }
+              renderEvidenceSlot={(detail) => (
+                <EvidencePanel
+                  key={detail.track_key}
+                  detail={detail}
+                  onReloadTrack={() =>
+                    void queryClient.invalidateQueries({
+                      queryKey: [...REVIEW_DETAIL_QUERY_KEY, detail.track_key],
+                    })
+                  }
+                />
+              )}
+            />
+          ) : (
+            <div className="rounded-xl border border-dashed border-border bg-foreground p-8 text-center text-sm text-secondary">
+              {tracksQuery.isLoading
+                ? "Buscando tracks…"
+                : "Seleccione un track de la lista o ajuste los filtros para iniciar la revisión."}
+            </div>
+          )}
+
+          {addToCaseKeys.length > 0 && (
+            <AddToCaseModal
+              open
+              trackKeys={addToCaseKeys}
+              onClose={() => setAddToCaseKeys([])}
             />
           )}
-        />
-      ) : (
-        <div className="rounded-xl border border-dashed border-border bg-foreground p-8 text-center text-sm text-secondary">
-          {tracksQuery.isLoading
-            ? "Buscando tracks…"
-            : "Seleccione un track de la lista o ajuste los filtros para iniciar la revisión."}
         </div>
-      )}
-
-      {addToCaseKeys.length > 0 && (
-        <AddToCaseModal
-          open
-          trackKeys={addToCaseKeys}
-          onClose={() => setAddToCaseKeys([])}
-        />
-      )}
+      </div>
     </div>
   );
 }

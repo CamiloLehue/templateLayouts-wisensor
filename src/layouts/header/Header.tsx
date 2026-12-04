@@ -125,7 +125,7 @@ function Header({
       <div className="w-full flex items-center justify-between  ">
         <div className="relative border-t border-red-500 shadow px-5 flex gap-1 bg-linear-to-bl from-card to-card/10 rounded-tr-none py-1 rounded-full">
           <h4 className="font-bold text-contrast">
-            <span className="text-card">
+            <span className="text-accent">
               {useConfigApp.PROVIDER_APP.slice(0, 2)}
             </span>
             {useConfigApp.PROVIDER_APP.slice(2)}

@@ -27,14 +27,12 @@ export function WidgetContainer({
   children,
   onPositionChange,
 }: WidgetContainerProps) {
-  // ─── Estado de posición para modo absoluto ────────────────────────────────
   const [pos, setPos] = useState<WidgetAbsolutePosition>(
     absolutePosition ?? { x: 0, y: 0 }
   );
   const dragOffset = useRef<{ dx: number; dy: number } | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // ─── Drag handlers (sólo en modo absoluto + draggable) ───────────────────
   const handleMouseDown = useCallback(
     (e: MouseEvent<HTMLDivElement>) => {
       if (!absolutePosition || !draggable) return;
@@ -69,7 +67,6 @@ export function WidgetContainer({
     [absolutePosition, draggable, pos, onPositionChange]
   );
 
-  // ─── Estilos dinámicos ────────────────────────────────────────────────────
   const containerStyle: CSSProperties = absolutePosition
     ? {
       position: "absolute",
@@ -101,14 +98,13 @@ export function WidgetContainer({
       ref={containerRef}
       style={containerStyle}
       className={[
-        "flex flex-col rounded-xl border border-border-200 bg-foreground shadow-sm overflow-hidden",
+        "flex flex-col rounded-xl  bg-foreground shadow-sm overflow-hidden",
         isDraggable ? "cursor-grab active:cursor-grabbing select-none" : "",
         className,
       ]
         .filter(Boolean)
         .join(" ")}
     >
-      {/* ── Cabecera ─────────────────────────────────────────────────────── */}
       {(title || headerActions || isDraggable) && (
         <div
           className="flex items-center justify-between gap-3 px-4 pt-4 pb-3 border-b border-border"

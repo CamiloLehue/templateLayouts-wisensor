@@ -54,18 +54,18 @@ export function DataTableWidget<T extends object>({
     () =>
       sortKey
         ? [...data].sort((a, b) => {
-            const av = a[sortKey];
-            const bv = b[sortKey];
-            if (av == null && bv == null) return 0;
-            if (av == null) return 1;
-            if (bv == null) return -1;
-            if (av === bv) return 0;
-            const cmp =
-              typeof av === "number" && typeof bv === "number"
-                ? av - bv
-                : String(av).localeCompare(String(bv), undefined, { numeric: true });
-            return sortDir === "asc" ? cmp : -cmp;
-          })
+          const av = a[sortKey];
+          const bv = b[sortKey];
+          if (av == null && bv == null) return 0;
+          if (av == null) return 1;
+          if (bv == null) return -1;
+          if (av === bv) return 0;
+          const cmp =
+            typeof av === "number" && typeof bv === "number"
+              ? av - bv
+              : String(av).localeCompare(String(bv), undefined, { numeric: true });
+          return sortDir === "asc" ? cmp : -cmp;
+        })
         : data,
     [data, sortDir, sortKey],
   );
@@ -89,7 +89,7 @@ export function DataTableWidget<T extends object>({
     setPage(0);
   };
 
-  const cellPad = compact ? "px-3 py-1.5" : "px-4 py-2.5";
+  const cellPad = compact ? "px-3 py-3" : "px-4 py-4";
 
   return (
     <WidgetContainer
@@ -105,15 +105,14 @@ export function DataTableWidget<T extends object>({
     >
       <div className="overflow-x-auto -mx-4 -my-4">
         <table className="w-full text-sm text-left">
-          {/* ── Head ──────────────────────────────────────────────────── */}
           <thead>
-            <tr className="border-b border-border bg-card">
+            <tr className="border-b border-border bg-background">
               {columns.map((col) => (
                 <th
                   key={String(col.key)}
                   className={[
                     cellPad,
-                    "text-xs font-semibold text-foreground-100 uppercase tracking-wide whitespace-nowrap",
+                    "text-xs font-semibold text-primary uppercase tracking-wide whitespace-nowrap",
                     "cursor-pointer select-none hover:text-primary transition-colors",
                   ].join(" ")}
                   style={{ width: col.width }}
@@ -133,8 +132,6 @@ export function DataTableWidget<T extends object>({
               ))}
             </tr>
           </thead>
-
-          {/* ── Body ──────────────────────────────────────────────────── */}
           <tbody>
             {visible.length === 0 ? (
               <tr>
@@ -161,21 +158,21 @@ export function DataTableWidget<T extends object>({
                     onKeyDown={
                       onRowClick
                         ? (event) => {
-                            if (event.key === "Enter") {
-                              event.preventDefault();
-                              onRowClick(row);
-                            }
+                          if (event.key === "Enter") {
+                            event.preventDefault();
+                            onRowClick(row);
                           }
+                        }
                         : undefined
                     }
                     className={[
                       "border-b border-border/50 transition-colors",
                       isSelected
-                        ? "bg-accent/70"
+                        ? "bg-card"
                         : striped && ri % 2 === 1
-                          ? "bg-card/40"
+                          ? "bg-background"
                           : "",
-                      hoverable ? "hover:bg-accent" : "",
+                      hoverable ? "hover:bg-card" : "",
                       onRowClick ? "cursor-pointer" : "",
                     ]
                       .filter(Boolean)

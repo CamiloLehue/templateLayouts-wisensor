@@ -63,7 +63,7 @@
     --accent: #e2e8f0;
 
     /* Colores de Marca y Acción */
-    --brand-100: #e02c2c;
+    --brand-100: #c2e02c;
     --brand-200: #ff4b4b;
 
     /* Textos */
@@ -79,22 +79,22 @@
 
   .dark {
     /* Fondos (Backgrounds) */
-    --background: #393939;
-    --foreground: #565555;
-    --card: #9a9a9a;
+    --background: #323638;
+    --foreground: #292c2b;
+    --card: #121212;
     --contrast: #dce0e4;
 
     /* Interacción */
-    --accent: #f60338;
+    --accent: #e83a51;
     --accent-100: #03c1f6;
 
     --chart-100: #48e7ff;
     --chart-200: #f6ff00;
     --chart-300: #9c9c9c;
 
-
+    /* sssssssss */
     /* Colores de Marca y Acción */
-    --brand-100: #e51616;
+    --brand-100: #44efff;
     --brand-200: #a1a4a7;
     --brand-300: #373737;
     /* Textos */
@@ -104,8 +104,8 @@
     --contrast-100: #282828;
 
     /* Bordes y Separadores */
-    --border-100: #474747;
-    --border-200: #003ffb;
+    --border-100: #3b4140;
+    --border-200: #a0cad4;
   }
 
   body {
@@ -164,7 +164,7 @@
   }
 
   section:not([aria-label]) {
-    @apply w-full min-w-screen min-h-150;
+    @apply w-full min-h-150;
   }
 }
 

@@ -185,49 +185,49 @@ export function HomePage() {
   const guidedSteps: GuidedStep[] = [
     ...(!repOk
       ? [
-          {
-            title: "Revisar sincronización con la fuente",
-            detail:
-              "La réplica presenta retraso o error. Verifica el estado en el Repositorio en vivo.",
-            cta: "Revisar repositorio",
-            to: "/repositorio",
-            tone: "warn" as const,
-          },
-        ]
+        {
+          title: "Revisar sincronización con la fuente",
+          detail:
+            "La réplica presenta retraso o error. Verifica el estado en el Repositorio en vivo.",
+          cta: "Revisar repositorio",
+          to: "/repositorio",
+          tone: "warn" as const,
+        },
+      ]
       : []),
     ...(alertsNew > 0
       ? [
-          {
-            title: `Validar ${fmtNum(alertsNew)} alertas pendientes`,
-            detail:
-              "Confirma si corresponden a personas o embarcaciones en zona protegida para mejorar el modelo.",
-            cta: "Ir a Revisión",
-            to: "/revision",
-            tone: "warn" as const,
-          },
-        ]
+        {
+          title: `Validar ${fmtNum(alertsNew)} alertas pendientes`,
+          detail:
+            "Confirma si corresponden a personas o embarcaciones en zona protegida para mejorar el modelo.",
+          cta: "Ir a Revisión",
+          to: "/revision",
+          tone: "warn" as const,
+        },
+      ]
       : []),
     ...(analyzerUser && !modelsQuery.isLoading && !modelReady
       ? [
-          {
-            title: "Activar clasificador para la API",
-            detail:
-              "No hay un modelo ML activo. Entrena o activa uno para que /api/v1/classify categorice tracks.",
-            cta: "Activar o entrenar modelo",
-            to: "/modelo-ml",
-            tone: "warn" as const,
-          },
-        ]
+        {
+          title: "Activar clasificador para la API",
+          detail:
+            "No hay un modelo ML activo. Entrena o activa uno para que /api/v1/classify categorice tracks.",
+          cta: "Activar o entrenar modelo",
+          to: "/modelo-ml",
+          tone: "warn" as const,
+        },
+      ]
       : [
-          {
-            title: "Probar categorización vía API",
-            detail:
-              "Envía un JSON de tracks al sandbox /api/v1/classify y revisa la categoría devuelta.",
-            cta: "Probar API /v1/classify",
-            to: "/integraciones",
-            tone: modelReady ? ("ok" as const) : ("neutral" as const),
-          },
-        ]),
+        {
+          title: "Probar categorización vía API",
+          detail:
+            "Envía un JSON de tracks al sandbox /api/v1/classify y revisa la categoría devuelta.",
+          cta: "Probar API /v1/classify",
+          to: "/integraciones",
+          tone: modelReady ? ("ok" as const) : ("neutral" as const),
+        },
+      ]),
     {
       title: "Etiquetar y verificar categorías",
       detail:
@@ -259,11 +259,10 @@ export function HomePage() {
                   <button
                     type="button"
                     onClick={() => navigate("/modelo-ml")}
-                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition hover:border-accent ${
-                      modelReady
-                        ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
-                        : "border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300"
-                    }`}
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition hover:border-accent ${modelReady
+                      ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                      : "border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300"
+                      }`}
                   >
                     {modelReady ? <IconCheck size={14} /> : <IconBrain size={14} />}
                     <span>
@@ -278,7 +277,7 @@ export function HomePage() {
             </div>
 
             <div className="max-w-3xl">
-              <h1 className="text-2xl font-bold tracking-tight text-primary sm:text-3xl">
+              <h1 className="text-2xl font-bold tracking-tight text-primary sm:text-5xl">
                 {getGreeting()}
                 {firstName ? `, ${firstName}` : ""}.
               </h1>
@@ -317,7 +316,7 @@ export function HomePage() {
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 pt-1">
+            <div className="flex flex-wrap items-center gap-2 pt-10">
               <Button
                 variant="solid"
                 size="md"
@@ -401,7 +400,6 @@ export function HomePage() {
         </BentoTile>
       </div>
 
-      {/* Fila 2 Bento: 5 cols Mosaico KPI + 7 cols Gráfico horario protagonista */}
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
         <BentoTile
           aria-label="Indicadores del día"
@@ -414,9 +412,8 @@ export function HomePage() {
             <button
               type="button"
               onClick={() => navigate("/panorama")}
-              className={`flex flex-col items-start gap-1 rounded-xl border border-border/80 bg-background/60 p-3.5 text-left transition hover:border-accent ${
-                d.history ? "" : "sm:col-span-2"
-              }`}
+              className={`flex flex-col items-start gap-1 rounded-xl border border-border/80 bg-background/60 p-3.5 text-left transition hover:border-accent ${d.history ? "" : "sm:col-span-2"
+                }`}
             >
               <span className="flex items-center gap-1.5 text-xs text-sky-400">
                 <IconActivity size={15} />
@@ -551,7 +548,6 @@ export function HomePage() {
         </BentoTile>
       </div>
 
-      {/* Fila 3 Bento: 4+4+4 (o 6+6 sin historia) Siguientes pasos · Centros · Equipo */}
       <div className="grid grid-cols-1 gap-3 xl:grid-cols-12">
         <BentoTile
           variant="subtle"
@@ -648,11 +644,10 @@ export function HomePage() {
             headingLevel="h2"
             badge={
               <span
-                className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-                  repOk
-                    ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
-                    : "bg-red-500/15 text-red-700 dark:text-red-300"
-                }`}
+                className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${repOk
+                  ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                  : "bg-red-500/15 text-red-700 dark:text-red-300"
+                  }`}
               >
                 {repOk
                   ? `copiando · ${fmtNum(rep?.lag_s ?? 0)} s`
@@ -733,7 +728,6 @@ export function HomePage() {
         )}
       </div>
 
-      {/* Fila 4 Bento: 5 cols Accesos rápidos + 7 cols Cobertura fuente */}
       <div className="grid grid-cols-1 gap-3 xl:grid-cols-12">
         <BentoTile
           aria-label="Accesos rápidos"
