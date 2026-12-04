@@ -10,7 +10,7 @@ function Template() {
   const [isOpenSidebar, setOpenSidebar] = useState(false);
   return (
     <DropdownProvider>
-      <div className="min-h-screen w-screen flex overflow-hidden bg-linear-to-tr from-background via-foreground-100 to-background">
+      <div className="min-h-screen w-screen flex overflow-hidden bg-background">
         <Sidebar
           useCompany={useCompany}
           useConfigApp={useConfigApp}

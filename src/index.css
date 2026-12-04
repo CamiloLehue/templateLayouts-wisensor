@@ -79,22 +79,28 @@
 
   .dark {
     /* Fondos (Backgrounds) */
-    --background: #595959;
-    --foreground: #393939;
-    --card: #656565;
+    --background: #393939;
+    --foreground: #565555;
+    --card: #9a9a9a;
     --contrast: #dce0e4;
 
     /* Interacción */
     --accent: #f60338;
+    --accent-100: #03c1f6;
+
+    --chart-100: #48e7ff;
+    --chart-200: #f6ff00;
+    --chart-300: #9c9c9c;
+
 
     /* Colores de Marca y Acción */
     --brand-100: #e51616;
     --brand-200: #a1a4a7;
-
+    --brand-300: #373737;
     /* Textos */
     --primary: #f9fafb;
-    --secondary: #9ca3af;
-    --foreground-100: #797979;
+    --secondary: #bdbdbd;
+    --foreground-100: #9b9b9b;
     --contrast-100: #282828;
 
     /* Bordes y Separadores */

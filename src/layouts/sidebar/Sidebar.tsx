@@ -32,7 +32,7 @@ function Sidebar({
   }, [isCollapsed, isHovered, setCollapsed]);
 
   return !isMobile ? (
-    <aside className={`relative bg-foreground min-h-screen w-19 z-10 `}>
+    <aside className={`relative  min-h-screen w-19 z-10 `}>
       <div
         className={`absolute top-0 left-0 h-full rounded-e-2xl    ${isCollapsed
           ? "w-19 animate-slide-in-left"
@@ -52,7 +52,7 @@ function Sidebar({
           )}
         </button>
         <div className="w-full h-full ">
-          <div className="bg-background ">
+          <div className=" ">
             <TopSidebar
               isCollapsed={isCollapsed}
               useCompany={useCompany}
@@ -93,7 +93,7 @@ function Sidebar({
 const BottomSidebar = ({ isCollapsed }: { isCollapsed: boolean }) => {
   return (
     <div
-      className={`border-t border-border bg-foreground flex items-center p-3 ${isCollapsed ? "justify-center" : "justify-start"
+      className={`border-t border-border  flex items-center p-3 ${isCollapsed ? "justify-center" : "justify-start"
         } `}
     >
       <span className={`text-xs text-secondary text-center`}>
@@ -125,7 +125,7 @@ const MenuNavigation = ({
 
   return (
     <div
-      className={` ${_isCollapsed ? "mt-4 p-1 space-y-2" : "mt-4 p-1 mx-1 bg-background rounded-lg space-y-3"} `}
+      className={` ${_isCollapsed ? "mt-4 p-1 space-y-2" : "mt-4 p-1 mx-1  rounded-lg space-y-3"} `}
     >
       {categories.map(([category, items], groupIndex) => (
         <div key={category}>
@@ -145,9 +145,9 @@ const MenuNavigation = ({
                   key={item.id}
                   to={item.link}
                   className={({ isActive }: { isActive: boolean }) => `
-                    flex items-center bg-foreground text-contrast p-3 rounded hover:bg-card hover:text-contrast transition-all duration-300
+                    flex items-center border-e-2 border-transparent  text-contrast p-3  hover:border-e-lime-400 hover:text-lime-400 transition-all duration-300
                     ${_isCollapsed ? "justify-center" : "justify-start"}
-                    ${isActive ? "bg-contrast hover:bg-card" : "text-contrast"}
+                    ${isActive ? "border-e-2 border-e-lime-400 text-lime-500 " : "text-contrast"}
                   `}
                   target={item.target ? "_blank" : "_self"}
                   rel="noreferrer"

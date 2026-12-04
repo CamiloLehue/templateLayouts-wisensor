@@ -18,7 +18,7 @@ function Header({
   const { isMobile } = useBreakpoint();
   return (
     <header className=" text-primary w-full z-60 flex items-center relative ">
-      <div className="flex items-center gap-1 bg-background rounded-lg py-1 px-1.5">
+      <div className="flex items-center gap-1 bg-foreground rounded-lg rounded-s-none py-1 px-1.5">
         {useConfigApp.NAVIGATION_APP_HEADER.map((item) => {
           const Icon = item.icon;
           return (

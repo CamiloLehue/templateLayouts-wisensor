@@ -163,12 +163,12 @@ export function HomePage() {
   const recentAlerts = d.alerts_today?.recent ?? [];
 
   return (
-    <div className="flex flex-col gap-4 p-4 lg:p-6">
+    <div className="flex flex-col gap-1 p-4 lg:p-6">
       <AnalyzerSessionBridge />
 
       <section
         aria-label="Resumen operativo del día"
-        className="flex flex-col justify-between gap-4 rounded-xl border border-border bg-foreground p-5 shadow-xs lg:flex-row lg:items-center"
+        className="flex flex-col justify-between gap-1 pb-5 shadow-xs lg:flex-row lg:items-center"
       >
         <div className="max-w-3xl">
           <p className="text-xs font-medium uppercase tracking-wider text-brand-200">
@@ -213,7 +213,7 @@ export function HomePage() {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-1 shrink-0">
           <RepoStatusPill />
           <Button
             variant="solid"
@@ -225,7 +225,7 @@ export function HomePage() {
           </Button>
           {alertsNew > 0 && (
             <Button
-              variant="outline"
+              variant="ghost"
               size="md"
               leftIcon={<IconAlertTriangle size={16} />}
               onClick={() => navigate("/live?tab=alertas")}
@@ -238,7 +238,7 @@ export function HomePage() {
 
       <section
         aria-label="Indicadores del día"
-        className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6"
+        className="grid grid-cols-1 gap-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6"
       >
         <button
           type="button"
@@ -304,9 +304,8 @@ export function HomePage() {
           className="flex flex-col items-start gap-1 rounded-xl border border-border bg-foreground p-3.5 text-left transition hover:border-accent"
         >
           <span
-            className={`flex items-center gap-1.5 text-xs ${
-              alertsNew > 0 ? "text-rose-400" : "text-emerald-400"
-            }`}
+            className={`flex items-center gap-1.5 text-xs ${alertsNew > 0 ? "text-rose-400" : "text-emerald-400"
+              }`}
           >
             <IconAlertTriangle size={15} />
             <span className="font-medium text-secondary">
@@ -365,7 +364,7 @@ export function HomePage() {
 
       <section
         aria-label="Actividad horaria, centros más activos e historia"
-        className="grid grid-cols-1 gap-4 xl:grid-cols-3"
+        className="grid grid-cols-1 gap-1 xl:grid-cols-3"
       >
         <div className="rounded-xl border border-border bg-foreground p-4 shadow-xs">
           <div className="mb-2 flex items-center justify-between gap-2">
@@ -376,7 +375,7 @@ export function HomePage() {
               {fmtNum(d.tracks_last_hour)} tracks en la última hora
             </span>
           </div>
-          <HomeActivityChart buckets={d.by_hour} height={230} />
+          <HomeActivityChart buckets={d.by_hour} height={450} />
         </div>
 
         <div className="rounded-xl border border-border bg-foreground p-4 shadow-xs">
@@ -435,11 +434,10 @@ export function HomePage() {
                   Todo lo guardado en este equipo
                 </h3>
                 <span
-                  className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-                    repOk
-                      ? "bg-emerald-500/15 text-emerald-300"
-                      : "bg-red-500/15 text-red-300"
-                  }`}
+                  className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${repOk
+                    ? "bg-emerald-500/15 text-emerald-300"
+                    : "bg-red-500/15 text-red-300"
+                    }`}
                 >
                   {repOk
                     ? `copiando · ${fmtNum(rep?.lag_s ?? 0)} s`
@@ -521,7 +519,7 @@ export function HomePage() {
         <h3 className="text-sm font-semibold text-primary">
           ¿Qué quieres hacer?
         </h3>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-1 sm:grid-cols-2 lg:grid-cols-3">
           {QUICK_ACTIONS.map((action) => (
             <button
               key={action.title}
@@ -543,7 +541,7 @@ export function HomePage() {
         </div>
       </section>
 
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-1 xl:grid-cols-2">
         <section
           aria-label="Últimas alertas de hoy"
           className="rounded-xl border border-border bg-foreground p-4 shadow-xs"

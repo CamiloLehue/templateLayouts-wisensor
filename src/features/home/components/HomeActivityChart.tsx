@@ -69,21 +69,21 @@ export function HomeActivityChart({
             dataKey="persona"
             name="Personas"
             stackId="a"
-            fill="#fb7185"
+            fill="#f6ff00"
             isAnimationActive={false}
           />
           <Bar
             dataKey="embarcacion"
             name="Embarcaciones"
             stackId="a"
-            fill="#22d3ee"
+            fill="#48e7ff"
             isAnimationActive={false}
           />
           <Bar
             dataKey="otros"
             name="Otros"
             stackId="a"
-            fill="#475569"
+            fill="#9c9c9c"
             radius={[3, 3, 0, 0]}
             isAnimationActive={false}
           />
