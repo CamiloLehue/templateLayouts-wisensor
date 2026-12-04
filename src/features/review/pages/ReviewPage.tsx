@@ -85,6 +85,8 @@ export function ReviewPage() {
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
   const trackParam = searchParams.get("track")?.trim() || null;
+  const siteParamRaw = searchParams.get("site")?.trim() || "";
+  const initialSiteParam = /^\d+$/.test(siteParamRaw) ? Number(siteParamRaw) : null;
   const initialQueryParam = searchParams.get("q")?.trim() || "";
 
   const { canMutate, isReadOnly } = usePermissions();
@@ -92,7 +94,7 @@ export function ReviewPage() {
   const taxonomyQuery = useTaxonomy();
 
   const [filters, setFilters] = useState<ReviewTracksQuery>({
-    site_id: null,
+    site_id: initialSiteParam,
     hours: 24,
     source_class: "",
     sort: "recientes",

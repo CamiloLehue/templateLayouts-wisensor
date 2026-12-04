@@ -339,9 +339,9 @@ const sampleProvenance: SiteProvenance = {
   sync: { enabled: true, lag_s: 1.4, last_ok: 1700003600, last_error: null },
 };
 
-function renderSitesPage(queryClient: QueryClient) {
+function renderSitesPage(queryClient: QueryClient, initialEntry = "/sitios") {
   return render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[initialEntry]}>
       <QueryClientProvider client={queryClient}>
         <SitesPage />
       </QueryClientProvider>
@@ -710,11 +710,14 @@ describe("SitesPage integration", () => {
     expect(inputAfterError.value).toBe("Centro Alpha Borrador");
   });
 
-  it("renders WorkflowContextBar linking Sites, Zones and 360 views plus HelpHint", async () => {
+  it("renders WorkflowContextBar linking Sites, Zones and 360 views plus HelpHint and honors ?site= deep-link", async () => {
     vi.spyOn(sitesService, "list").mockResolvedValue([siteAlpha]);
     vi.spyOn(sitesService, "listNvrs").mockResolvedValue(sampleNvrs);
+    const getByIdSpy = vi
+      .spyOn(sitesService, "getById")
+      .mockResolvedValue(detailAlpha);
 
-    renderSitesPage(queryClient);
+    renderSitesPage(queryClient, "/sitios?site=101");
 
     expect(
       await screen.findByText(/Configuración de centros/i),
@@ -727,5 +730,8 @@ describe("SitesPage integration", () => {
         name: /¿Cómo se vinculan centros, zonas y NVR\?/i,
       }),
     ).toBeInTheDocument();
+    await waitFor(() => {
+      expect(getByIdSpy).toHaveBeenCalledWith(101, expect.any(AbortSignal));
+    });
   });
 });

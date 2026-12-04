@@ -1,6 +1,12 @@
 import { useMemo, useState } from "react";
-import { useNavigate } from "react-router";
-import { Alert, Button, HelpHint, Input, WorkflowContextBar } from "@/components/ui";
+import { useNavigate, useSearchParams } from "react-router";
+import {
+  Alert,
+  Button,
+  HelpHint,
+  Input,
+  WorkflowContextBar,
+} from "@/components/ui";
 import { AnalyzerSessionBridge, usePermissions } from "@/features/auth";
 import { useToast } from "@/libs/sonner";
 import { fmtDate, fmtNum } from "@/utils/format";
@@ -18,6 +24,7 @@ function extractErrorMessage(err: unknown, fallback: string): string {
  */
 export function SitesPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { canMutate, isReadOnly } = usePermissions();
   const toast = useToast();
 
@@ -25,7 +32,15 @@ export function SitesPage() {
   const nvrsQuery = useNvrsList();
   const renameMutation = useRenameSite();
 
-  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const siteParamRaw = searchParams.get("site");
+  const siteFromUrl =
+    siteParamRaw && /^\d+$/.test(siteParamRaw.trim())
+      ? Number(siteParamRaw.trim())
+      : null;
+
+  const [manualSelectedId, setManualSelectedId] = useState<number | null>(null);
+  const selectedId = manualSelectedId ?? siteFromUrl;
+  const setSelectedId = (id: number | null) => setManualSelectedId(id);
   const [query, setQuery] = useState("");
 
   const allSites = useMemo(() => sitesQuery.data ?? [], [sitesQuery.data]);
@@ -66,12 +81,8 @@ export function SitesPage() {
       <WorkflowContextBar
         title="Configuración de centros"
         currentStep="sites"
+        preset="sites"
         siteId={selectedId}
-        steps={[
-          { id: "sites", label: "1. Centros y NVR", to: "/sitios" },
-          { id: "zones", label: "2. Zonas geográficas", to: "/zonas" },
-          { id: "site360", label: "3. Vista 360", to: "/360", preserveSite: true },
-        ]}
         nextStep={{ label: "Dibujar / importar zonas", to: "/zonas" }}
       />
       <header className="flex flex-col gap-3 rounded-xl border border-border bg-foreground p-4 shadow-xs lg:flex-row lg:items-center lg:justify-between">

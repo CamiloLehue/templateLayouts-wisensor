@@ -196,8 +196,12 @@ export function ModelPage() {
   );
 
   const runConfirmedModelAction = async () => {
-    if (!confirmAction || !canMutate) {
-      setConfirmAction(null);
+    if (
+      !confirmAction ||
+      !canMutate ||
+      activateMutation.isPending ||
+      removeMutation.isPending
+    ) {
       return;
     }
     const action = confirmAction;

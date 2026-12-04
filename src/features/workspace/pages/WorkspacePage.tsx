@@ -217,7 +217,7 @@ export default function WorkspacePage() {
                     sql: "SELECT codigo_centro, COUNT(*) AS tracks FROM rt_tracks GROUP BY codigo_centro ORDER BY tracks DESC LIMIT 20",
                   },
                   {
-                    label: "Alertas recientes",
+                    label: "Últimos tracks detectados",
                     sql: "SELECT * FROM rt_tracks ORDER BY fechaDate DESC LIMIT 50",
                   },
                   {

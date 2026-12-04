@@ -9,7 +9,7 @@ import {
 import { useNavigate } from "react-router";
 import type { NavigationItem } from "@/config/ConfigServer";
 import { Modal } from "@/components/ui";
-import { SITES_QUERY_KEY, sitesService, type SiteSummary } from "@/features/sites";
+import { sitesService, type SiteSummary } from "@/features/sites";
 
 const ROUTE_KEYWORDS: Record<string, string> = {
   "/": "inicio resumen estado replica api modelo siguientes pasos",
@@ -32,7 +32,8 @@ const ROUTE_KEYWORDS: Record<string, string> = {
   "/relaciones": "relaciones correlaciones embarcaciones",
 };
 
-const TRACK_KEY_REGEX = /^\d+:\d+$/;
+const TRACK_KEY_REGEX = /^\d+-[A-Za-z0-9_.-]+$/;
+const QUICK_COMMAND_SITES_KEY = ["quick-command", "sites"] as const;
 
 export interface QuickCommandModalProps {
   open: boolean;
@@ -76,14 +77,8 @@ function QuickCommandModalContent({
   }, []);
 
   const sitesQuery = useQuery<SiteSummary[]>({
-    queryKey: SITES_QUERY_KEY,
-    queryFn: async ({ signal }) => {
-      try {
-        return await sitesService.list(signal);
-      } catch {
-        return [];
-      }
-    },
+    queryKey: QUICK_COMMAND_SITES_KEY,
+    queryFn: ({ signal }) => sitesService.list(signal),
     retry: false,
     staleTime: 60_000,
   });
@@ -149,7 +144,7 @@ function QuickCommandModalContent({
       open
       onClose={onClose}
       title="Ir rápido a una vista, centro o track"
-      subtitle="Atajo global (Ctrl/⌘K). Pega un track_key (ej. 3:511103), busca un centro o abre cualquier pantalla."
+      subtitle="Atajo global (Ctrl/⌘K). Pega un track_key (ej. 265-208287), busca un centro o abre cualquier pantalla."
       size="lg"
     >
       <div className="space-y-4">
@@ -164,7 +159,7 @@ function QuickCommandModalContent({
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             onKeyDown={handleInputKeyDown}
-            placeholder="Buscar vista, centro o pegar track_key (ej. 3:511103)..."
+            placeholder="Buscar vista, centro o pegar track_key (ej. 265-208287)..."
             aria-label="Buscar vista, centro o track_key"
             className="w-full rounded-lg border border-border bg-background py-2.5 pr-3 pl-9 text-sm text-primary outline-none focus:border-brand-100"
           />
@@ -285,7 +280,7 @@ function QuickCommandModalContent({
             filteredSites.length === 0 && (
               <p className="py-6 text-center text-sm text-secondary">
                 Sin coincidencias para "{trimmedQuery}". Prueba con un nombre de
-                centro, pantalla (API, Modelo, Casos) o un track_key (`sitio:id`).
+                centro, pantalla (API, Modelo, Casos) o un track_key (sitio-id).
               </p>
             )}
         </div>

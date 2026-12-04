@@ -65,7 +65,8 @@ export const integrationsService = {
     apiKey: string,
     payload: ClassifyV1Request,
   ): Promise<ClassifyV1Response> {
-    const response = await fetch("/api/v1/classify", {
+    const apiBase = (import.meta.env.VITE_API_BASE_URL || "/api").replace(/\/+$/, "");
+    const response = await fetch(`${apiBase}/v1/classify`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

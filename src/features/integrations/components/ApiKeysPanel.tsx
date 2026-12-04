@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { IconCopy, IconKey, IconTrash } from "@tabler/icons-react";
 import { Button, ConfirmDialog } from "@/components/ui";
 import { DataTableWidget, type TableColumn } from "@/components/widgets";
+import { usePermissions } from "@/features/auth";
 import { useToast } from "@/libs/sonner";
 import { fmtDate } from "@/utils/format";
 import { useApiKeyActions, useApiKeysList } from "../hooks/useIntegrations";
@@ -13,6 +14,7 @@ export interface ApiKeysPanelProps {
 
 /** Admin-only `/v1` API key generator, scope selector, and revocation panel. */
 export function ApiKeysPanel({ onKeyCreated }: ApiKeysPanelProps) {
+  const { canMutate } = usePermissions();
   const toast = useToast();
   const keysQuery = useApiKeysList(true);
   const { create, revoke, remove } = useApiKeyActions();
@@ -47,8 +49,12 @@ export function ApiKeysPanel({ onKeyCreated }: ApiKeysPanelProps) {
 
   const handleCopy = async () => {
     if (!freshKey?.key) return;
-    await navigator.clipboard?.writeText(freshKey.key);
-    toast.success("Llave copiada al portapapeles");
+    try {
+      await navigator.clipboard?.writeText(freshKey.key);
+      toast.success("Llave copiada al portapapeles");
+    } catch {
+      toast.error("No se pudo copiar la llave al portapapeles.");
+    }
   };
 
   const columns = useMemo<TableColumn<ApiKeySummary>[]>(
@@ -243,15 +249,19 @@ export function ApiKeysPanel({ onKeyCreated }: ApiKeysPanelProps) {
         isConfirming={revoke.isPending || remove.isPending}
         onCancel={() => setPendingAction(null)}
         onConfirm={() => {
-          if (!pendingAction) return;
+          if (!pendingAction || !canMutate) return;
           const target = pendingAction;
           void (async () => {
-            if (target.type === "revoke") {
-              await revoke.mutateAsync(target.row.id);
-            } else {
-              await remove.mutateAsync(target.row.id);
+            try {
+              if (target.type === "revoke") {
+                await revoke.mutateAsync(target.row.id);
+              } else {
+                await remove.mutateAsync(target.row.id);
+              }
+              setPendingAction(null);
+            } catch {
+              // Toast already handled by hook onError; keep dialog open so operator can retry
             }
-            setPendingAction(null);
           })();
         }}
       />

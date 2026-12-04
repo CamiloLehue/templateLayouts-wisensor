@@ -148,11 +148,23 @@ describe("IntegrationsPage admin RBAC & flows", () => {
           },
         ],
       })
+      .mockResolvedValueOnce({
+        results: [
+          {
+            track_key: "265-90001",
+            class: "persona",
+            confidence: 0.89,
+            reliable: true,
+            probs: { persona: 0.89, embarcacion: 0.08, boya: 0.03 },
+          },
+        ],
+      })
       .mockRejectedValueOnce(new Error("No hay un modelo activo (409)"));
 
     const revokeKeySpy = vi
       .spyOn(integrationsService, "revokeApiKey")
-      .mockResolvedValue({ ok: true });
+      .mockRejectedValueOnce(new Error("Fallo de red revocando"))
+      .mockResolvedValueOnce({ ok: true });
     const deleteNvrSpy = vi
       .spyOn(integrationsService, "deleteNvr")
       .mockResolvedValue({ ok: true });
@@ -166,16 +178,23 @@ describe("IntegrationsPage admin RBAC & flows", () => {
     const payloadArea = screen.getByLabelText(/Payload JSON para \/v1\/classify/i);
     const runBtn = screen.getByRole("button", { name: /Probar \/v1\/classify/i });
 
-    // Rejects invalid JSON locally without calling API
+    // Rejects invalid JSON and non-array tracks locally without calling API
     fireEvent.change(sandboxKeyInput, { target: { value: "wsa_test_secret" } });
     fireEvent.change(payloadArea, { target: { value: "{invalid json" } });
     fireEvent.click(runBtn);
     expect(
       await screen.findByText(/JSON válido/i),
     ).toBeInTheDocument();
+    fireEvent.change(payloadArea, {
+      target: { value: '{"tracks": "265-208287"}' },
+    });
+    fireEvent.click(runBtn);
+    expect(
+      await screen.findByText(/lista .*tracks.* o .*points/i),
+    ).toBeInTheDocument();
     expect(classifySpy).not.toHaveBeenCalled();
 
-    // Sends valid payload and renders classified category
+    // Sends valid 'tracks' payload and renders classified category
     fireEvent.change(payloadArea, {
       target: { value: '{"tracks": ["265-208287"]}' },
     });
@@ -189,18 +208,29 @@ describe("IntegrationsPage admin RBAC & flows", () => {
     expect(await screen.findByText(/^embarcacion$/i)).toBeInTheDocument();
     expect(screen.getByText(/96%/)).toBeInTheDocument();
 
+    // Switches to 'points' preset and renders fallback 'class' response
+    fireEvent.click(screen.getByRole("button", { name: /Por puntos crudos/i }));
+    fireEvent.click(runBtn);
+    expect(await screen.findByText(/^persona$/i)).toBeInTheDocument();
+    expect(screen.getByText(/89%/)).toBeInTheDocument();
+
     // Surfaces backend 409 error clearly
     fireEvent.click(runBtn);
     expect(
       await screen.findByText(/No hay un modelo activo \(409\)/i),
     ).toBeInTheDocument();
 
-    // Uses ConfirmDialog instead of window.confirm before revoking key or deleting NVR
+    // Uses ConfirmDialog and catches rejected mutations cleanly without throwing
     fireEvent.click(screen.getByRole("button", { name: /^Revocar$/i }));
     expect(revokeKeySpy).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: /Sí, revocar/i }));
     await waitFor(() => {
-      expect(revokeKeySpy).toHaveBeenCalledWith("k1");
+      expect(revokeKeySpy).toHaveBeenCalledTimes(1);
+    });
+    // Retry succeeds cleanly and closes ConfirmDialog
+    fireEvent.click(screen.getByRole("button", { name: /Sí, revocar/i }));
+    await waitFor(() => {
+      expect(revokeKeySpy).toHaveBeenCalledTimes(2);
     });
 
     fireEvent.click(screen.getByRole("button", { name: /Eliminar NVR NVR Muelle/i }));

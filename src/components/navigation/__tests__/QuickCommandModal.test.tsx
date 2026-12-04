@@ -124,10 +124,10 @@ describe("QuickCommandModal, Header & Sidebar UX Navigation", () => {
     fireEvent.change(searchInput, { target: { value: "Chiloé" } });
     expect(await screen.findByText(/centro chiloé norte/i)).toBeInTheDocument();
 
-    // Direct track jump option appears for site:track format
-    fireEvent.change(searchInput, { target: { value: "3:511103" } });
+    // Direct track jump option appears for site-track format
+    fireEvent.change(searchInput, { target: { value: "265-208287" } });
     expect(
-      screen.getByRole("button", { name: /abrir track 3:511103 en revisión/i }),
+      screen.getByRole("button", { name: /abrir track 265-208287 en revisión/i }),
     ).toBeInTheDocument();
 
     // Escape closes and reopen clears query
@@ -143,19 +143,33 @@ describe("QuickCommandModal, Header & Sidebar UX Navigation", () => {
     expect((reopenedInput as HTMLInputElement).value).toBe("");
   });
 
-  it("handles sitesService failure silently inside QuickCommandModal without crashing", async () => {
+  it("handles sitesService failure silently inside QuickCommandModal without poisoning shared SITES_QUERY_KEY cache", async () => {
     const { useConfigApp } = configServer();
     mockListSites.mockRejectedValue(new Error("401 unauthorized"));
 
-    renderWithQuery(
-      <QuickCommandModal
-        open
-        onClose={vi.fn()}
-        navigationItems={[
-          ...useConfigApp.NAVIGATION_APP,
-          ...useConfigApp.NAVIGATION_APP_HEADER,
-        ]}
-      />,
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter>
+          <Routes>
+            <Route
+              path="*"
+              element={
+                <QuickCommandModal
+                  open
+                  onClose={vi.fn()}
+                  navigationItems={[
+                    ...useConfigApp.NAVIGATION_APP,
+                    ...useConfigApp.NAVIGATION_APP_HEADER,
+                  ]}
+                />
+              }
+            />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
     );
 
     const searchInput = await screen.findByPlaceholderText(
@@ -163,6 +177,11 @@ describe("QuickCommandModal, Header & Sidebar UX Navigation", () => {
     );
     fireEvent.change(searchInput, { target: { value: "integraciones" } });
     expect(await screen.findByText(/api e integraciones/i)).toBeInTheDocument();
+
+    await waitFor(() => {
+      expect(mockListSites).toHaveBeenCalledTimes(1);
+    });
+    expect(queryClient.getQueryData(["sites"])).toBeUndefined();
   });
 
   it("collapses Sidebar 'laboratorio' group by default, toggles on click, and auto-expands when visiting a lab route", () => {

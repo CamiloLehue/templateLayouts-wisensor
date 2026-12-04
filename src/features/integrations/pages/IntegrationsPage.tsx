@@ -216,8 +216,12 @@ export default function IntegrationsPage() {
           if (!nvrToDelete) return;
           const targetId = nvrToDelete.id;
           void (async () => {
-            await remove.mutateAsync(targetId);
-            setNvrToDelete(null);
+            try {
+              await remove.mutateAsync(targetId);
+              setNvrToDelete(null);
+            } catch {
+              // Error toast handled by hook onError
+            }
           })();
         }}
       />

@@ -42,7 +42,10 @@ describe("Workflow UX Primitives", () => {
     const verifyLink = screen.getByRole("link", {
       name: /verificación categorías/i,
     });
-    expect(verifyLink).toHaveAttribute("href", "/verificacion-categorias");
+    expect(verifyLink).toHaveAttribute(
+      "href",
+      "/verificacion-categorias?track=7%3A4401",
+    );
 
     const nextCta = screen.getByRole("link", {
       name: /probar en api \/v1\/classify/i,
@@ -112,6 +115,7 @@ describe("Workflow UX Primitives", () => {
         title="Revocar API Key"
         description="Confirmando..."
         confirmLabel="Sí, revocar"
+        cancelLabel="Cancelar"
         isConfirming
         onConfirm={onConfirm}
         onCancel={onCancel}
@@ -119,5 +123,9 @@ describe("Workflow UX Primitives", () => {
     );
 
     expect(screen.getByRole("button", { name: /procesando/i })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Cancelar" })).toBeDisabled();
+    onCancel.mockClear();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(onCancel).not.toHaveBeenCalled();
   });
 });

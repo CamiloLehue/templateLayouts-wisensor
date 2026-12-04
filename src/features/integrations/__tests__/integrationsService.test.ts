@@ -2,7 +2,7 @@ import { createElement, type ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { analyzerHttp } from "@/services/analyzerHttp";
+import { analyzerHttp, onUnauthorized } from "@/services/analyzerHttp";
 import {
   INTEGRATIONS_APIKEYS_QUERY_KEY,
   INTEGRATIONS_NVRS_QUERY_KEY,
@@ -102,5 +102,54 @@ describe("integrationsService & hooks", () => {
     expect(invalidateSpy).toHaveBeenCalledWith({
       queryKey: INTEGRATIONS_APIKEYS_QUERY_KEY,
     });
+  });
+
+  it("calls public POST /api/v1/classify with X-API-Key and isolates 401 from internal onUnauthorized", async () => {
+    const unauthorizedListener = vi.fn();
+    const unsubscribe = onUnauthorized(unauthorizedListener);
+
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            results: [{ track_key: "265-208287", final_class: "embarcacion" }],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ detail: "API key inválida o ausente (cabecera X-API-Key)" }),
+          { status: 401, headers: { "Content-Type": "application/json" } },
+        ),
+      );
+    vi.stubGlobal("fetch", fetchMock);
+
+    try {
+      const ok = await integrationsService.testClassifyV1("wsa_secret_key", {
+        tracks: ["265-208287"],
+      });
+      expect(ok.results[0].final_class).toBe("embarcacion");
+      expect(fetchMock).toHaveBeenNthCalledWith(
+        1,
+        "/api/v1/classify",
+        expect.objectContaining({
+          method: "POST",
+          headers: expect.objectContaining({
+            "Content-Type": "application/json",
+            "X-API-Key": "wsa_secret_key",
+          }),
+        }),
+      );
+
+      await expect(
+        integrationsService.testClassifyV1("bad_key", { tracks: ["265-208287"] }),
+      ).rejects.toThrow(/API key inválida/i);
+      expect(unauthorizedListener).not.toHaveBeenCalled();
+    } finally {
+      unsubscribe();
+      vi.unstubAllGlobals();
+    }
   });
 });

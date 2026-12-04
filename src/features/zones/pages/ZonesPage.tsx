@@ -300,11 +300,7 @@ export function ZonesPage() {
       <WorkflowContextBar
         title="Configuración de centros"
         currentStep="zones"
-        steps={[
-          { id: "sites", label: "1. Centros y NVR", to: "/sitios" },
-          { id: "zones", label: "2. Zonas geográficas", to: "/zonas" },
-          { id: "site360", label: "3. Vista 360", to: "/360" },
-        ]}
+        preset="sites"
         nextStep={{ label: "Asignar zonas en Centros", to: "/sitios" }}
       />
       <header className="flex flex-col gap-3 rounded-xl border border-border bg-foreground p-4 shadow-xs lg:flex-row lg:items-center lg:justify-between">

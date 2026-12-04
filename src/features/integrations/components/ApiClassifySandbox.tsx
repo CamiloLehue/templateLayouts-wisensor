@@ -113,8 +113,12 @@ export function ApiClassifySandbox({
       return;
     }
 
-    if (!parsed.tracks?.length && !parsed.points?.length) {
-      setErrorMsg("Incluye al menos un elemento en 'tracks' o 'points'.");
+    const validTracks =
+      Array.isArray(parsed.tracks) && parsed.tracks.length > 0;
+    const validPoints =
+      Array.isArray(parsed.points) && parsed.points.length > 0;
+    if (!validTracks && !validPoints) {
+      setErrorMsg("Incluye una lista no vacía en 'tracks' o 'points'.");
       return;
     }
 
@@ -136,8 +140,12 @@ export function ApiClassifySandbox({
   };
 
   const handleCopyCurl = async () => {
-    await navigator.clipboard?.writeText(curlSnippet);
-    toast.success("Comando curl copiado");
+    try {
+      await navigator.clipboard?.writeText(curlSnippet);
+      toast.success("Comando curl copiado");
+    } catch {
+      toast.error("No se pudo copiar al portapapeles.");
+    }
   };
 
   return (
@@ -150,11 +158,11 @@ export function ApiClassifySandbox({
           <IconApi size={18} className="mt-0.5 text-brand-200" />
           <div>
             <h2 className="text-sm font-semibold text-primary">
-              Probar endpoint de categorización (`POST /api/v1/classify`)
+              Probar endpoint de categorización (POST /api/v1/classify)
             </h2>
             <p className="text-xs text-secondary">
               Valida cómo un sistema externo envía tracks o detecciones y recibe
-              la categoría operativa (`embarcacion`, `persona`, `boya`) activa en tu modelo.
+              la categoría operativa (embarcación, persona o boya) activa en tu modelo.
             </p>
           </div>
         </div>
@@ -258,14 +266,14 @@ export function ApiClassifySandbox({
                 {result.results.length === 1 ? "" : "s"})
               </p>
               <div className="space-y-1.5">
-                {result.results.map((item) => {
+                {result.results.map((item, idx) => {
                   const category = resolveDisplayClass(item);
                   const conf = resolveDisplayConfidence(item);
                   const status =
                     item.status ?? (item.reliable ? "confiable" : "clasificado");
                   return (
                     <div
-                      key={item.track_key}
+                      key={`${item.track_key}-${idx}`}
                       className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-foreground px-2.5 py-2 text-xs"
                     >
                       <code className="font-mono text-primary">
@@ -299,7 +307,7 @@ export function ApiClassifySandbox({
                   Vista previa de respuesta JSON
                 </p>
                 <p className="mt-1 leading-relaxed">
-                  Al ejecutar una prueba verás la categoría devuelta (`final_class` / `class`), la confianza del modelo activo y el JSON completo listo para integrar en tus sistemas externos.
+                  Al ejecutar una prueba verás la categoría devuelta (final_class / class), la confianza del modelo activo y el JSON completo listo para integrar en tus sistemas externos.
                 </p>
               </div>
               <pre className="overflow-auto rounded-md border border-border bg-foreground p-2 font-mono text-[11px] text-secondary">

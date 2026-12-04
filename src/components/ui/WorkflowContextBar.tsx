@@ -14,9 +14,12 @@ export interface WorkflowNextStep {
   to: string;
 }
 
+export type WorkflowPreset = "api" | "sites";
+
 export interface WorkflowContextBarProps {
   title?: string;
   currentStep: string;
+  preset?: WorkflowPreset;
   steps?: WorkflowStepItem[];
   siteId?: string | number | null;
   trackKey?: string | null;
@@ -36,6 +39,7 @@ const DEFAULT_API_PIPELINE_STEPS: WorkflowStepItem[] = [
     id: "classcheck",
     label: "2. Verificación Categorías",
     to: "/verificacion-categorias",
+    preserveTrack: true,
   },
   {
     id: "model",
@@ -47,6 +51,12 @@ const DEFAULT_API_PIPELINE_STEPS: WorkflowStepItem[] = [
     label: "4. API /v1/classify",
     to: "/integraciones",
   },
+];
+
+const SITE_SETUP_STEPS: WorkflowStepItem[] = [
+  { id: "sites", label: "1. Centros y NVR", to: "/sitios" },
+  { id: "zones", label: "2. Zonas geográficas", to: "/zonas" },
+  { id: "site360", label: "3. Vista 360", to: "/360", preserveSite: true },
 ];
 
 function buildStepHref(
@@ -72,21 +82,25 @@ function buildStepHref(
 export function WorkflowContextBar({
   title = "Flujo operativo",
   currentStep,
-  steps = DEFAULT_API_PIPELINE_STEPS,
+  preset = "api",
+  steps,
   siteId,
   trackKey,
   nextStep,
   className = "",
 }: WorkflowContextBarProps) {
+  const resolvedSteps =
+    steps ?? (preset === "sites" ? SITE_SETUP_STEPS : DEFAULT_API_PIPELINE_STEPS);
   return (
-    <div
+    <nav
+      aria-label={title}
       className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-foreground px-3.5 py-2.5 text-xs ${className}`}
     >
       <div className="flex flex-wrap items-center gap-1.5">
         <span className="mr-1 font-semibold uppercase tracking-wide text-secondary">
           {title}:
         </span>
-        {steps.map((step, index) => {
+        {resolvedSteps.map((step, index) => {
           const isCurrent = step.id === currentStep;
           const href = buildStepHref(step, siteId, trackKey);
           return (
@@ -119,6 +133,6 @@ export function WorkflowContextBar({
           <IconArrowRight size={13} />
         </Link>
       )}
-    </div>
+    </nav>
   );
 }

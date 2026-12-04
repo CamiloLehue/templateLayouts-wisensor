@@ -186,7 +186,7 @@ export function HomePage() {
     ...(!repOk
       ? [
           {
-            title: "1. Revisar sincronización con la fuente",
+            title: "Revisar sincronización con la fuente",
             detail:
               "La réplica presenta retraso o error. Verifica el estado en el Repositorio en vivo.",
             cta: "Revisar repositorio",
