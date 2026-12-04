@@ -1,0 +1,249 @@
+import type { ReactNode } from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { mlModelService } from "@/features/classification";
+import { integrationsService } from "@/features/integrations";
+import { reviewService } from "@/features/review";
+import { TrackOutputPage } from "../pages/TrackOutputPage";
+import * as trackOutputService from "../services/trackOutput.service";
+
+const mockToast = vi.hoisted(() => ({
+  success: vi.fn(),
+  error: vi.fn(),
+  info: vi.fn(),
+}));
+
+const mockPerms = vi.hoisted(() => ({
+  isAdmin: true,
+  canMutate: true,
+  isReadOnly: false,
+  analyzerUser: { id: 1, name: "J. Garrido", email: "jgarrido@wisensor.cl", role: "admin" } as unknown,
+}));
+
+vi.mock("@/libs/sonner", () => ({
+  useToast: () => mockToast,
+}));
+
+vi.mock("@/features/auth", () => ({
+  AnalyzerSessionBridge: () => null,
+  useAuthSession: () => ({ analyzerUser: mockPerms.analyzerUser }),
+  usePermissions: () => ({
+    isAdmin: mockPerms.isAdmin,
+    canMutate: mockPerms.canMutate,
+    isReadOnly: mockPerms.isReadOnly,
+  }),
+}));
+
+function wrap(ui: ReactNode) {
+  const qc = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
+  return render(
+    <MemoryRouter initialEntries={["/salida-tracks"]}>
+      <QueryClientProvider client={qc}>{ui}</QueryClientProvider>
+    </MemoryRouter>,
+  );
+}
+
+describe("TrackOutputPage integration", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    mockPerms.isAdmin = true;
+    mockPerms.canMutate = true;
+    mockPerms.isReadOnly = false;
+    mockPerms.analyzerUser = { id: 1, name: "J. Garrido", role: "admin" };
+
+    vi.spyOn(mlModelService, "listModels").mockResolvedValue({
+      active: "rf-prod-12",
+      models: [
+        {
+          id: "rf-prod-12",
+          created_at: 1700000000,
+          active: true,
+          n_samples: 520,
+          classes: ["persona", "embarcacion", "boya"],
+          accuracy: 0.94,
+          macro_f1: 0.91,
+        },
+      ],
+    });
+    vi.spyOn(reviewService, "queryTracks").mockResolvedValue({
+      rows: [
+        {
+          track_key: "265-208287",
+          site_id: 265,
+          site: "Centro Quellón",
+          clase_fuente: "boatSmall",
+          n: 30,
+          dur: 120,
+          vel_med: 2.1,
+          label: null,
+          pred: "embarcacion",
+          conf: 0.94,
+          t_start: 1700000000,
+          t_end: 1700000120,
+        },
+      ],
+      total: 1,
+      summary: { total: 1, labeled: 0, by_source: {} },
+    } as never);
+    vi.spyOn(integrationsService, "listApiKeys").mockResolvedValue({
+      keys: [
+        {
+          id: "k1",
+          name: "Sistema Vigilancia",
+          prefix: "wsa_vig1",
+          scopes: ["read", "ingest"],
+          revoked: false,
+        },
+      ],
+      scopes: { read: "Lectura", ingest: "Ingesta" },
+    });
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+    mockToast.success.mockReset();
+    mockToast.error.mockReset();
+    mockToast.info.mockReset();
+  });
+
+  it("renders visual pipeline first, 5-step WorkflowContextBar, runs demo simulation, and updates Option A alert rule reactively", async () => {
+    wrap(<TrackOutputPage />);
+
+    expect(
+      await screen.findByRole("article", {
+        name: /Diagrama visual de flujo API de tracks/i,
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("tablist")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /5\. Salidas API/i })).toHaveAttribute(
+      "aria-current",
+      "step",
+    );
+
+    // Run visual demo simulation without an API key
+    fireEvent.click(
+      screen.getByRole("button", { name: /Simular flujo visual \(demo\)/i }),
+    );
+
+    expect(
+      await screen.findByText(/estos valores ilustran el flujo visual/i),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText(/Resultado simulado \(demo\)/i).length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText(/1 alerta sugerida/i)).toBeInTheDocument();
+
+    // Open Output JSON tab and toggle embarcacion category off to confirm reactive Option A update
+    fireEvent.click(screen.getByRole("tab", { name: /Output JSON/i }));
+    const jsonPreview = await screen.findByTestId("track-output-json-preview");
+    expect(jsonPreview.textContent).toContain('"alerta_robo_sugerida": true');
+
+    // Go back to Entrada tab, disable embarcacion rule checkbox, check Output JSON updates to false
+    fireEvent.click(screen.getByRole("tab", { name: /Entrada y API Key/i }));
+    const embCheckbox = screen.getByLabelText(/Alertar categoría embarcacion/i);
+    fireEvent.click(embCheckbox);
+
+    fireEvent.click(screen.getByRole("tab", { name: /Output JSON/i }));
+    expect(screen.getByTestId("track-output-json-preview").textContent).toContain(
+      '"alerta_robo_sugerida": false',
+    );
+  });
+
+  it("executes real classify, requires ConfirmDialog for detections, shows Verificación & Código tabs, and keeps localStorage empty", async () => {
+    const classifySpy = vi
+      .spyOn(trackOutputService, "executeClassifyV1")
+      .mockResolvedValue({
+        results: [
+          {
+            track_key: "265-208287",
+            final_class: "persona",
+            status: "validado",
+            prediction: {
+              class: "persona",
+              confidence: 0.96,
+              margin: 0.71,
+              reliable: true,
+              probs: { persona: 0.96, embarcacion: 0.03, boya: 0.01 },
+              model_id: "rf-prod-12",
+            },
+            source: { raw: "unknown", normalized: "desconocido" },
+          },
+        ],
+      });
+    const detSpy = vi
+      .spyOn(trackOutputService, "executeDetectionsV1")
+      .mockResolvedValue({
+        received: 2,
+        inserted: 2,
+        tracks: 1,
+        results: [],
+      });
+
+    wrap(<TrackOutputPage />);
+
+    const apiKeyInput = await screen.findByLabelText(/X-API-Key de acceso/i);
+    fireEvent.change(apiKeyInput, { target: { value: "wsa_live_secret_key" } });
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /Ejecutar contra API real/i }),
+    );
+
+    await waitFor(() => {
+      expect(classifySpy).toHaveBeenCalledTimes(1);
+    });
+    expect(localStorage.length).toBe(0);
+
+    // Check Verificación Analyzer tab renders source vs final_class inside its accessible tabpanel
+    fireEvent.click(
+      screen.getByRole("tab", { name: /Verificación Analyzer/i }),
+    );
+    const verificationPanel = await screen.findByRole("tabpanel", {
+      name: /Verificación Analyzer/i,
+    });
+    expect(
+      await within(verificationPanel).findByText(/desconocido/i),
+    ).toBeInTheDocument();
+    expect(within(verificationPanel).getByText(/rf-prod-12/i)).toBeInTheDocument();
+
+    // Check Código de integración tab renders dynamic curl
+    fireEvent.click(
+      screen.getByRole("tab", { name: /Código de integración/i }),
+    );
+    expect(await screen.findByText(/curl -X POST/i)).toBeInTheDocument();
+
+    // Switch to Ingesta en vivo (/v1/detections) via diagram node -> requires ConfirmDialog before execution
+    fireEvent.click(screen.getByRole("tab", { name: /Entrada y API Key/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Ingesta en vivo/i }));
+    fireEvent.click(
+      screen.getByRole("button", { name: /Ejecutar contra API real/i }),
+    );
+    expect(detSpy).not.toHaveBeenCalled();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /Sí, ingerir y clasificar/i }),
+    );
+    await waitFor(() => {
+      expect(detSpy).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it("blocks /apikeys query for non-admin users while allowing demo simulation and manual API key input", async () => {
+    mockPerms.isAdmin = false;
+    mockPerms.canMutate = false;
+    mockPerms.isReadOnly = true;
+    const keysSpy = vi.spyOn(integrationsService, "listApiKeys");
+
+    wrap(<TrackOutputPage />);
+
+    expect(
+      await screen.findByLabelText(/X-API-Key de acceso/i),
+    ).toBeInTheDocument();
+    expect(keysSpy).not.toHaveBeenCalled();
+    expect(
+      screen.queryByRole("button", { name: /Generar llave rápida/i }),
+    ).not.toBeInTheDocument();
+  });
+});
