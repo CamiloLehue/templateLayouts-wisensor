@@ -298,4 +298,29 @@ describe("Workspace, GeoAnalysis 3D & Relations", () => {
     );
     expect(mockToast.success).toHaveBeenCalledWith("Zonas creadas: 2");
   });
+
+  it("provides DuckDB quick-query presets on WorkspacePage and collapsible Opciones avanzadas on GeoAnalysisPage", async () => {
+    vi.spyOn(workspaceService, "geoDensity").mockResolvedValue({
+      points: 10,
+      cell_deg: 0.001,
+      cells: [[-43.1, -73.6, 5]],
+    });
+    vi.spyOn(workspaceService, "geoSample").mockResolvedValue({ points: [] });
+
+    const { unmount } = renderWithProviders(<WorkspacePage />, "/workspace");
+    expect(await screen.findByText(/Consultas rápidas/i)).toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole("button", { name: /Últimos tracks por centro/i }),
+    );
+    const textarea = screen.getByPlaceholderText(
+      /SELECT \* FROM rt_tracks LIMIT 100/i,
+    ) as HTMLTextAreaElement;
+    expect(textarea.value).toContain("GROUP BY");
+    unmount();
+
+    renderWithProviders(<GeoAnalysisPage />, "/analisis-zonas?dataset=rt_tracks");
+    expect(await screen.findByText(/Opciones avanzadas/i)).toBeInTheDocument();
+    const gapInput = screen.getByLabelText(/Corte de visita \(s\)/i);
+    expect(gapInput.closest("details")).not.toHaveAttribute("open");
+  });
 });

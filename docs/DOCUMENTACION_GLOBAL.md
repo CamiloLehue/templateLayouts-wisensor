@@ -227,7 +227,24 @@ Navegador (React + Vite :3001)
 
 ---
 
-## 6. Plantilla Obligatoria para Documentación de cada Feature (`src/features/<feature>/README.md`)
+## 6. Experiencia Operativa, Flujo API `/v1/classify` y Simplificación UX
+
+- **Arquitectura de navegación simplificada (`src/config/ConfigServer.tsx`, `Header.tsx`, `Sidebar.tsx`, `QuickCommandModal.tsx`):**
+  - Header operativo con las 5 vistas de monitoreo anti-robo (`Live`, `Panorama`, `360`, `Casos`, `Revisión`) y acceso directo `Buscar (Ctrl/⌘K)` mediante `QuickCommandModal` (salto a pantallas, centros y búsqueda directa `sitio:track_id`).
+  - Sidebar agrupado por flujo operativo (`vigilancia`, `api y modelo`, `centros y datos` y grupo colapsable `laboratorio` que se expande automáticamente en rutas avanzadas).
+  - Conservación estricta de la escala de colores original definida en `src/index.css` y compatibilidad del 100% de las rutas existentes.
+- **Primitivas UX compartidas (`src/components/ui/`):**
+  - `WorkflowContextBar`: conecta el pipeline `Revisión → Verificación Categorías → Modelo ML → API /v1/classify` y `Centros ↔ Zonas ↔ 360` preservando parámetros `site`/`track`.
+  - `HelpHint`: explicaciones contextuales no intrusivas en español operativo.
+  - `ConfirmDialog`: reemplazo accesible de `window.confirm` para revocación/eliminación de API keys, NVRs y activación/eliminación de modelos ML.
+- **Inicio guiado + Sandbox API (`/`, `/integraciones`):**
+  - `HomePage` muestra estado de disponibilidad del modelo ML para la API `/api/v1/classify` y tarjetas dinámicas **Siguientes pasos recomendados**.
+  - `IntegrationsPage` incluye `<ApiClassifySandbox />` para validar en vivo `POST /api/v1/classify` con cabecera `X-API-Key` (relleno en memoria al emitir una llave, sin guardar secretos en `localStorage`) y presets de payload (`tracks` / `points`).
+- **Divulgación progresiva (`Opciones avanzadas`):** aplicada en formularios densos de calibración (`GeoAnalysisPage`, `OperationalReportForm`) junto a **Consultas rápidas** SQL en `WorkspacePage`.
+
+---
+
+## 7. Plantilla Obligatoria para Documentación de cada Feature (`src/features/<feature>/README.md`)
 
 Toda feature creada o poblada desde la Fase 1 debe incluir su `README.md` con estas secciones:
 1. **Propósito y alcance** (qué resuelve dentro del analizador de tracks).

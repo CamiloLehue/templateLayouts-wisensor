@@ -8,6 +8,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AuthPermissions } from "@/features/auth";
 import type {
@@ -172,9 +173,13 @@ vi.mock("react-map-gl", () => {
 
 const mockNavigate = vi.hoisted(() => vi.fn());
 
-vi.mock("react-router", () => ({
-  useNavigate: () => mockNavigate,
-}));
+vi.mock("react-router", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("react-router")>();
+  return {
+    ...actual,
+    useNavigate: () => mockNavigate,
+  };
+});
 
 const mockPermissionsState = vi.hoisted<{ current: AuthPermissions }>(() => ({
   current: {
@@ -336,9 +341,11 @@ const sampleProvenance: SiteProvenance = {
 
 function renderSitesPage(queryClient: QueryClient) {
   return render(
-    <QueryClientProvider client={queryClient}>
-      <SitesPage />
-    </QueryClientProvider>,
+    <MemoryRouter>
+      <QueryClientProvider client={queryClient}>
+        <SitesPage />
+      </QueryClientProvider>
+    </MemoryRouter>,
   );
 }
 
@@ -701,5 +708,24 @@ describe("SitesPage integration", () => {
     ) as HTMLInputElement;
     expect(inputAfterError).toBeInTheDocument();
     expect(inputAfterError.value).toBe("Centro Alpha Borrador");
+  });
+
+  it("renders WorkflowContextBar linking Sites, Zones and 360 views plus HelpHint", async () => {
+    vi.spyOn(sitesService, "list").mockResolvedValue([siteAlpha]);
+    vi.spyOn(sitesService, "listNvrs").mockResolvedValue(sampleNvrs);
+
+    renderSitesPage(queryClient);
+
+    expect(
+      await screen.findByText(/Configuración de centros/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: /2\. Zonas geográficas/i }),
+    ).toHaveAttribute("href", "/zonas");
+    expect(
+      screen.getByRole("button", {
+        name: /¿Cómo se vinculan centros, zonas y NVR\?/i,
+      }),
+    ).toBeInTheDocument();
   });
 });

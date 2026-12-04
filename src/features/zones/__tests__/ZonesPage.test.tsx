@@ -8,6 +8,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AuthPermissions } from "@/features/auth";
 import type { Zone } from "../types/zone.types";
@@ -247,9 +248,11 @@ const zoneCorridor: Zone = {
 
 function renderZonesPage(queryClient: QueryClient) {
   return render(
-    <QueryClientProvider client={queryClient}>
-      <ZonesPage />
-    </QueryClientProvider>,
+    <MemoryRouter>
+      <QueryClientProvider client={queryClient}>
+        <ZonesPage />
+      </QueryClientProvider>
+    </MemoryRouter>,
   );
 }
 

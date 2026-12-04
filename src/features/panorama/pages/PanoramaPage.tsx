@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import { IconAlertTriangle, IconRadar } from "@tabler/icons-react";
-import { Alert } from "@/components/ui";
+import { Alert, Button, HelpHint } from "@/components/ui";
 import { DataTableWidget, type TableColumn } from "@/components/widgets";
 import { AnalyzerSessionBridge } from "@/features/auth";
 import { useSitesList } from "@/features/sites";
@@ -167,6 +167,12 @@ export default function PanoramaPage() {
           <p className="text-xs text-secondary">
             Qué está pasando en el conjunto de centros y por qué · ventana móvil sobre réplica DuckDB.
           </p>
+          <div className="mt-2">
+            <HelpHint
+              label="¿Qué muestra Panorama?"
+              description="Compara el tráfico entre centros respecto a su línea base habitual para detectar picos de intrusión nocturna o cambios bruscos en el clasificador fuente."
+            />
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -231,13 +237,23 @@ export default function PanoramaPage() {
           <p className="max-w-lg text-xs text-secondary">
             El panel consolidado necesita al menos datos en vivo o una importación histórica desde MongoDB.
           </p>
-          <button
-            type="button"
-            onClick={() => navigate("/live")}
-            className="rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-white transition hover:opacity-90"
-          >
-            Ir a En vivo
-          </button>
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <button
+              type="button"
+              onClick={() => navigate("/live")}
+              className="rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-white transition hover:opacity-90"
+            >
+              Ir a En vivo
+            </button>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => navigate("/repositorio")}
+            >
+              Revisar repositorio
+            </Button>
+          </div>
         </section>
       )}
 

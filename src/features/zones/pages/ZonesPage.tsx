@@ -6,7 +6,14 @@ import {
   IconTrash,
   IconUpload,
 } from "@tabler/icons-react";
-import { Alert, Button, Input, Label } from "@/components/ui";
+import {
+  Alert,
+  Button,
+  HelpHint,
+  Input,
+  Label,
+  WorkflowContextBar,
+} from "@/components/ui";
 import { AnalyzerSessionBridge, usePermissions } from "@/features/auth";
 import { ZonesFromDatasetModal } from "@/features/workspace/components/ZonesFromDatasetModal";
 import { useToast } from "@/libs/sonner";
@@ -290,6 +297,16 @@ export function ZonesPage() {
   return (
     <div className="flex flex-col gap-4 p-4 lg:p-6">
       <AnalyzerSessionBridge />
+      <WorkflowContextBar
+        title="Configuración de centros"
+        currentStep="zones"
+        steps={[
+          { id: "sites", label: "1. Centros y NVR", to: "/sitios" },
+          { id: "zones", label: "2. Zonas geográficas", to: "/zonas" },
+          { id: "site360", label: "3. Vista 360", to: "/360" },
+        ]}
+        nextStep={{ label: "Asignar zonas en Centros", to: "/sitios" }}
+      />
       <header className="flex flex-col gap-3 rounded-xl border border-border bg-foreground p-4 shadow-xs lg:flex-row lg:items-center lg:justify-between">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
@@ -306,6 +323,12 @@ export function ZonesPage() {
             Defina áreas de interés como JSON/GeoJSON o dibujándolas en el mapa:
             polígonos, círculos (radio en metros) y corredores (ruta con ancho).
           </p>
+          <div className="mt-2">
+            <HelpHint
+              label="¿Cómo se usan estas zonas?"
+              description="Las zonas creadas o importadas aquí se pueden vincular a reglas de intrusión en Live, asignar por centro en Sitios y evaluar en Análisis por zonas."
+            />
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">

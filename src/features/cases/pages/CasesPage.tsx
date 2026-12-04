@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 import { IconArrowLeft, IconPlus, IconSearch, IconTrash } from "@tabler/icons-react";
-import { Alert, Button } from "@/components/ui";
+import { Alert, Button, HelpHint } from "@/components/ui";
 import { DataTableWidget, type TableColumn } from "@/components/widgets";
 import { AnalyzerSessionBridge, usePermissions } from "@/features/auth";
 import { getErrorMessage } from "@/services/analyzerHttp";
@@ -421,6 +421,12 @@ export default function CasesPage() {
               <p className="mt-1 text-xs text-secondary">
                 Expedientes con evidencia multimedia, trazas radar, clips NVR, videoanalítica YOLO, hash SHA-256 y cadena de custodia verificable.
               </p>
+              <div className="mt-2">
+                <HelpHint
+                  label="¿Cuándo abrir un caso?"
+                  description="Agrupa tracks confirmados de intrusión o presunto robo de cultivo junto con clips de cámara NVR en un expediente auditable e imprimible en PDF."
+                />
+              </div>
             </div>
             {canMutate && (
               <Button

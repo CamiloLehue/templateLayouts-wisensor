@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
-import { Alert, Button, Input } from "@/components/ui";
+import { Alert, Button, HelpHint, Input, WorkflowContextBar } from "@/components/ui";
 import { AnalyzerSessionBridge, usePermissions } from "@/features/auth";
 import { useToast } from "@/libs/sonner";
 import { fmtDate, fmtNum } from "@/utils/format";
@@ -63,6 +63,17 @@ export function SitesPage() {
   return (
     <div className="flex flex-col gap-4 p-4 lg:p-6">
       <AnalyzerSessionBridge />
+      <WorkflowContextBar
+        title="Configuración de centros"
+        currentStep="sites"
+        siteId={selectedId}
+        steps={[
+          { id: "sites", label: "1. Centros y NVR", to: "/sitios" },
+          { id: "zones", label: "2. Zonas geográficas", to: "/zonas" },
+          { id: "site360", label: "3. Vista 360", to: "/360", preserveSite: true },
+        ]}
+        nextStep={{ label: "Dibujar / importar zonas", to: "/zonas" }}
+      />
       <header className="flex flex-col gap-3 rounded-xl border border-border bg-foreground p-4 shadow-xs lg:flex-row lg:items-center lg:justify-between">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
@@ -79,6 +90,12 @@ export function SitesPage() {
             Cada centro con sus zonas vigentes, capas activas, pines, NVR y
             cámaras para rescatar evidencia.
           </p>
+          <div className="mt-2">
+            <HelpHint
+              label="¿Cómo se vinculan centros, zonas y NVR?"
+              description="Selecciona un centro a la izquierda para activar sus capas (módulos o perímetros), ubicar radares y asociar canales de cámaras NVR para rescate de clips."
+            />
+          </div>
         </div>
 
         <span className="inline-flex w-fit items-center rounded-full border border-border bg-background px-3 py-1 text-xs font-medium text-primary">
@@ -197,8 +214,29 @@ export function SitesPage() {
               nvrs={nvrsQuery.data ?? []}
             />
           ) : (
-            <div className="flex min-h-[320px] items-center justify-center rounded-xl border border-border bg-foreground p-8 text-sm text-secondary shadow-xs">
-              Seleccione un centro.
+            <div className="flex min-h-[320px] flex-col items-center justify-center gap-3 rounded-xl border border-border bg-foreground p-8 text-center text-sm text-secondary shadow-xs">
+              <p className="font-medium text-primary">Seleccione un centro.</p>
+              <p className="text-xs text-secondary">
+                Edita sus capas activas, radares y canales de cámara NVR o crea zonas geográficas primero.
+              </p>
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => navigate("/zonas")}
+                >
+                  Gestionar zonas geográficas
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => navigate("/repositorio")}
+                >
+                  Revisar réplica de centros
+                </Button>
+              </div>
             </div>
           )}
         </main>

@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearchParams } from "react-router";
 import { IconArrowLeft, IconFileTypePdf } from "@tabler/icons-react";
-import { Alert, Button } from "@/components/ui";
+import { Alert, Button, HelpHint } from "@/components/ui";
 import { DataTableWidget, type TableColumn } from "@/components/widgets";
 import { AnalyzerSessionBridge, usePermissions } from "@/features/auth";
 import {
@@ -223,7 +223,23 @@ export default function SiteIntelPage() {
               Cargando catálogo de centros 360…
             </div>
           ) : (
-            <SiteGrid sites={sitesQuery.data ?? []} onSelect={updateSite} />
+            <>
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-foreground px-4 py-2.5">
+                <HelpHint
+                  label="¿Para qué usar Vista 360?"
+                  description="Elige un centro para ver sus zonas, horarios de mayor riesgo de robo, sensores activos e historial completo de embarcaciones y personas."
+                />
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => navigate("/sitios")}
+                >
+                  Configurar centros y NVR
+                </Button>
+              </div>
+              <SiteGrid sites={sitesQuery.data ?? []} onSelect={updateSite} />
+            </>
           )}
         </>
       ) : (
@@ -285,6 +301,14 @@ export default function SiteIntelPage() {
                   ))}
                 </div>
 
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => navigate(`/live?site=${siteId}`)}
+                >
+                  Ver en vivo
+                </Button>
                 <Button
                   type="button"
                   size="sm"

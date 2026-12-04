@@ -245,26 +245,31 @@ function GeoAnalysisBody({
             />
           )}
 
-          <div className="grid gap-2 sm:grid-cols-2">
-            <div>
-              <Label htmlFor="geo-gap">Corte de visita (s)</Label>
-              <Input
-                id="geo-gap"
-                type="number"
-                value={gapS}
-                onChange={(e) => setGapS(e.target.value)}
-              />
+          <details className="rounded-lg border border-border bg-background/50 px-3 py-2">
+            <summary className="cursor-pointer text-xs font-medium text-primary">
+              Opciones avanzadas (corte de visita y filtro SQL)
+            </summary>
+            <div className="mt-2.5 grid gap-2 sm:grid-cols-2">
+              <div>
+                <Label htmlFor="geo-gap">Corte de visita (s)</Label>
+                <Input
+                  id="geo-gap"
+                  type="number"
+                  value={gapS}
+                  onChange={(e) => setGapS(e.target.value)}
+                />
+              </div>
+              <div>
+                <Label htmlFor="geo-where">Filtro SQL (WHERE)</Label>
+                <Input
+                  id="geo-where"
+                  value={where}
+                  onChange={(e) => setWhere(e.target.value)}
+                  placeholder="speed > 5"
+                />
+              </div>
             </div>
-            <div>
-              <Label htmlFor="geo-where">Filtro SQL (WHERE)</Label>
-              <Input
-                id="geo-where"
-                value={where}
-                onChange={(e) => setWhere(e.target.value)}
-                placeholder="speed > 5"
-              />
-            </div>
-          </div>
+          </details>
 
           <div className="space-y-2 border-t border-border/60 pt-2">
             <div className="flex items-center justify-between text-[11px] text-secondary">

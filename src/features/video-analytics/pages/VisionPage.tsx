@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
-import { Alert, Button, Modal } from "@/components/ui";
+import { Alert, Button, HelpHint, Modal } from "@/components/ui";
 import { DataTableWidget, type TableColumn } from "@/components/widgets";
 import { AnalyzerSessionBridge, usePermissions } from "@/features/auth";
 import { getErrorMessage } from "@/services/analyzerHttp";
@@ -170,6 +170,12 @@ export default function VisionPage() {
         <p className="mt-1 text-xs text-secondary">
           Detección automática de personas y embarcaciones en clips rescatados del NVR y videos de casos, contrastada con la clasificación del radar.
         </p>
+        <div className="mt-2">
+          <HelpHint
+            label="¿Cómo apoya la videoanalítica al modelo API?"
+            description="Permite corroborar visualmente con keyframes YOLO si un track sospechoso era realmente una embarcación o persona para luego etiquetarlo en Revisión."
+          />
+        </div>
       </section>
 
       {statusQuery.isError && (

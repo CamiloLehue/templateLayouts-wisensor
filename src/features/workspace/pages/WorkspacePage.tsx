@@ -207,6 +207,35 @@ export default function WorkspacePage() {
                 </p>
               </div>
 
+              <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                <span className="font-medium text-secondary">
+                  Consultas rápidas:
+                </span>
+                {[
+                  {
+                    label: "Últimos tracks por centro",
+                    sql: "SELECT codigo_centro, COUNT(*) AS tracks FROM rt_tracks GROUP BY codigo_centro ORDER BY tracks DESC LIMIT 20",
+                  },
+                  {
+                    label: "Alertas recientes",
+                    sql: "SELECT * FROM rt_tracks ORDER BY fechaDate DESC LIMIT 50",
+                  },
+                  {
+                    label: "Resumen por clase fuente",
+                    sql: "SELECT clase_fuente, COUNT(*) AS n FROM rt_tracks GROUP BY clase_fuente ORDER BY n DESC",
+                  },
+                ].map((preset) => (
+                  <button
+                    key={preset.label}
+                    type="button"
+                    onClick={() => setSqlDraft(preset.sql)}
+                    className="rounded-md border border-border bg-background/80 px-2 py-1 text-[11px] text-secondary transition-colors hover:border-brand-100/60 hover:text-primary"
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
+
               {sqlError && <Alert variant="error">{sqlError}</Alert>}
 
               <textarea

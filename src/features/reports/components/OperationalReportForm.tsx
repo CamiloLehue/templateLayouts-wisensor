@@ -201,49 +201,57 @@ export function OperationalReportForm({
             </>
           )}
 
-          <div>
-            <Label htmlFor="op-night-start">Noche desde (h)</Label>
-            <Input
-              id="op-night-start"
-              type="number"
-              min="0"
-              max="23"
-              value={nightStart}
-              onChange={(e) => setNightStart(e.target.value)}
-            />
-          </div>
-          <div>
-            <Label htmlFor="op-night-end">Noche hasta (h)</Label>
-            <Input
-              id="op-night-end"
-              type="number"
-              min="0"
-              max="23"
-              value={nightEnd}
-              onChange={(e) => setNightEnd(e.target.value)}
-            />
-          </div>
-          <div>
-            <Label htmlFor="op-min-pts">Mínimo de puntos (rankings)</Label>
-            <Input
-              id="op-min-pts"
-              type="number"
-              min="1"
-              value={minPoints}
-              onChange={(e) => setMinPoints(e.target.value)}
-            />
-          </div>
-          <div>
-            <Label htmlFor="op-gap">Hueco máximo de enlace (s)</Label>
-            <Input
-              id="op-gap"
-              type="number"
-              min="10"
-              value={episodeGapS}
-              onChange={(e) => setEpisodeGapS(e.target.value)}
-            />
-          </div>
         </div>
+
+        <details className="rounded-lg border border-border bg-background/50 p-3">
+          <summary className="cursor-pointer text-xs font-medium text-primary">
+            Opciones avanzadas de calibración (horario nocturno y umbrales)
+          </summary>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div>
+              <Label htmlFor="op-night-start">Noche desde (h)</Label>
+              <Input
+                id="op-night-start"
+                type="number"
+                min="0"
+                max="23"
+                value={nightStart}
+                onChange={(e) => setNightStart(e.target.value)}
+              />
+            </div>
+            <div>
+              <Label htmlFor="op-night-end">Noche hasta (h)</Label>
+              <Input
+                id="op-night-end"
+                type="number"
+                min="0"
+                max="23"
+                value={nightEnd}
+                onChange={(e) => setNightEnd(e.target.value)}
+              />
+            </div>
+            <div>
+              <Label htmlFor="op-min-pts">Mínimo de puntos (rankings)</Label>
+              <Input
+                id="op-min-pts"
+                type="number"
+                min="1"
+                value={minPoints}
+                onChange={(e) => setMinPoints(e.target.value)}
+              />
+            </div>
+            <div>
+              <Label htmlFor="op-gap">Hueco máximo de enlace (s)</Label>
+              <Input
+                id="op-gap"
+                type="number"
+                min="10"
+                value={episodeGapS}
+                onChange={(e) => setEpisodeGapS(e.target.value)}
+              />
+            </div>
+          </div>
+        </details>
 
         <div className="space-y-1.5">
           <p className="text-[11px] font-medium text-secondary">Clases analizadas</p>
