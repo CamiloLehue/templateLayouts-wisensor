@@ -2,7 +2,31 @@ export type TrackOutputInputMode =
   | "classify_points"
   | "classify_tracks"
   | "detections"
-  | "track_get";
+  | "track_get"
+  | "ws_radar";
+
+export type WsRadarChannel = "magosRadar" | "nanoRadar" | "spotter";
+export type WsRadarTargetAction = "classify" | "detections";
+export type WsRadarLiveStatus =
+  | "disconnected"
+  | "connecting"
+  | "connected"
+  | "error";
+
+export interface WsRadarParseResult {
+  points: Array<Record<string, unknown>>;
+  trackIds: string[];
+  excludedSkipped: number;
+  byChannel: Record<WsRadarChannel, number>;
+}
+
+export interface WsRadarBufferedTrackSummary {
+  trackId: string;
+  pointCount: number;
+  lastTimestampIso: string;
+  lastSourceClass: string | null;
+  lastZone: string | null;
+}
 
 export type TrackOutputFormatMode = "nativo_v1" | "alerta_normalizada";
 

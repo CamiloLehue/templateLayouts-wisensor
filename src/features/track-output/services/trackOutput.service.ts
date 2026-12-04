@@ -26,6 +26,7 @@ export const ENDPOINT_BY_MODE: Record<TrackOutputInputMode, string> = {
   classify_tracks: "/api/v1/classify",
   detections: "/api/v1/detections",
   track_get: "/api/v1/tracks/{site_id}/{track_id}",
+  ws_radar: "/api/v1/classify",
 };
 
 function getApiBase(): string {
@@ -213,6 +214,7 @@ export function normalizeTrackOutputs(params: {
   rule: TrackAlertRuleConfig;
   raw: V1ClassifyResponse | V1DetectionsResponse | V1ClassifiedTrackRecord;
   generatedAtIso?: string;
+  sourceEndpointOverride?: string;
 }): NormalizedTrackOutputEnvelope {
   const nowIso = params.generatedAtIso ?? new Date().toISOString();
   const records = extractRecords(params.mode, params.raw);
@@ -221,14 +223,17 @@ export function normalizeTrackOutputs(params: {
   );
 
   const detRaw =
-    params.mode === "detections"
+    params.mode === "detections" ||
+    (params.mode === "ws_radar" &&
+      "received" in params.raw &&
+      "inserted" in params.raw)
       ? (params.raw as V1DetectionsResponse)
       : undefined;
 
   return {
     generado_en: nowIso,
     modo_ejecucion: params.executionMode,
-    fuente_endpoint: ENDPOINT_BY_MODE[params.mode],
+    fuente_endpoint: params.sourceEndpointOverride ?? ENDPOINT_BY_MODE[params.mode],
     regla_alerta: params.rule,
     ...(detRaw
       ? {
@@ -314,7 +319,27 @@ export function simulateTrackOutputFlow(
 
   let raw: V1ClassifyResponse | V1DetectionsResponse | V1ClassifiedTrackRecord;
 
-  if (mode === "classify_points") {
+  if (mode === "ws_radar") {
+    raw = {
+      results: [
+        {
+          track_key: key,
+          final_class: "boya",
+          status: "confiable",
+          prediction: {
+            class: "boya",
+            confidence: 0.73,
+            margin: 0.41,
+            reliable: true,
+            probs: { boya: 0.73, embarcacion: 0.19, persona: 0.08 },
+            model_id: "demo-rf-sim",
+            predicted_at: nowEpoch,
+          },
+          source: { raw: "bolla", normalized: "boya" },
+        },
+      ],
+    };
+  } else if (mode === "classify_points") {
     raw = {
       results: [
         {
@@ -397,10 +422,13 @@ export function buildIntegrationSnippets(params: {
   payloadJson: string;
   siteId: string;
   trackId: string;
+  targetEndpointOverride?: "/api/v1/classify" | "/api/v1/detections";
 }): IntegrationSnippets {
   const baseOrigin = params.origin.replace(/\/+$/, "");
   const safeKey = params.apiKey.trim() || "TU_API_KEY";
-  const requiredScope = params.mode === "detections" ? "ingest" : "read";
+  const resolvedSubpath = params.targetEndpointOverride ?? ENDPOINT_BY_MODE[params.mode];
+  const requiredScope =
+    resolvedSubpath === "/api/v1/detections" ? "ingest" : "read";
 
   if (params.mode === "track_get") {
     const endpoint = `${baseOrigin}/api/v1/tracks/${encodeURIComponent(params.siteId || "265")}/${encodeURIComponent(params.trackId || "208287")}`;
@@ -414,7 +442,7 @@ export function buildIntegrationSnippets(params: {
     };
   }
 
-  const endpoint = `${baseOrigin}${ENDPOINT_BY_MODE[params.mode]}`;
+  const endpoint = `${baseOrigin}${resolvedSubpath}`;
   const compactPayload = params.payloadJson.replace(/\s+/g, " ").trim();
 
   return {
