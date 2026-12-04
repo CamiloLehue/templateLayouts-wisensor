@@ -8,6 +8,7 @@ import { integrationsService } from "@/features/integrations";
 import { reviewService } from "@/features/review";
 import { TrackOutputPage } from "../pages/TrackOutputPage";
 import * as trackOutputService from "../services/trackOutput.service";
+import { wsStreamsService } from "../services/wsRadarAdapter";
 
 const mockToast = vi.hoisted(() => ({
   success: vi.fn(),
@@ -101,6 +102,27 @@ describe("TrackOutputPage integration", () => {
       ],
       scopes: { read: "Lectura", ingest: "Ingesta" },
     });
+    vi.spyOn(wsStreamsService, "list").mockResolvedValue([
+      {
+        id: "strm-1",
+        name: "Plataforma MultiRadar Norte",
+        url_masked: "ws://192.10.254.111/api-system/wsRadar?token=***",
+        has_token: true,
+        default_site_id: 265,
+        channels: ["magosRadar", "nanoRadar", "spotter"],
+        enabled: true,
+        auto_predict: true,
+        runtime: {
+          connected: true,
+          status: "connected",
+          frames_rx: 42,
+          points_ingested: 120,
+          last_message_at: 1796408392,
+          last_error: null,
+          last_track_keys: ["265-T4497278"],
+        },
+      },
+    ]);
   });
 
   afterEach(() => {
@@ -281,6 +303,81 @@ describe("TrackOutputPage integration", () => {
     expect(
       screen.queryByRole("button", { name: /Generar llave rápida/i }),
     ).not.toBeInTheDocument();
+    // Non-admins can view sanitized server stream status but cannot create/delete server streams
+    expect(
+      await screen.findByText("Plataforma MultiRadar Norte"),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /Guardar stream 24\/7/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("manages 24/7 server WS streams for admins with sanitized URLs and ConfirmDialog deletion", async () => {
+    const createSpy = vi.spyOn(wsStreamsService, "create").mockResolvedValue({
+      id: "strm-2",
+      name: "Centro Sur WS",
+      url_masked: "ws://10.0.0.5/wsRadar?token=***",
+      has_token: true,
+      default_site_id: 310,
+      channels: ["magosRadar"],
+      enabled: true,
+      auto_predict: true,
+      runtime: {
+        connected: false,
+        status: "connecting",
+        frames_rx: 0,
+        points_ingested: 0,
+        last_message_at: null,
+        last_error: null,
+        last_track_keys: [],
+      },
+    });
+    const deleteSpy = vi
+      .spyOn(wsStreamsService, "remove")
+      .mockResolvedValue({ ok: true });
+
+    wrap(<TrackOutputPage />);
+
+    expect(
+      await screen.findByText("Plataforma MultiRadar Norte"),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/42 frames · 120 pts/i)).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText(/Nombre del stream WS/i), {
+      target: { value: "Centro Sur WS" },
+    });
+    fireEvent.change(screen.getByLabelText(/URL del servidor wsRadar/i), {
+      target: { value: "ws://10.0.0.5/wsRadar?token=abc" },
+    });
+    fireEvent.change(screen.getByLabelText(/Centro respaldo por defecto/i), {
+      target: { value: "310" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Guardar stream 24\/7/i }));
+
+    await waitFor(() => {
+      expect(createSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          name: "Centro Sur WS",
+          url: "ws://10.0.0.5/wsRadar?token=abc",
+          default_site_id: 310,
+        }),
+      );
+    });
+    expect(localStorage.length).toBe(0);
+
+    // Delete triggers ConfirmDialog first
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: /Eliminar stream Plataforma MultiRadar Norte/i,
+      }),
+    );
+    expect(deleteSpy).not.toHaveBeenCalled();
+    fireEvent.click(
+      screen.getByRole("button", { name: /Sí, eliminar stream/i }),
+    );
+    await waitFor(() => {
+      expect(deleteSpy).toHaveBeenCalledWith("strm-1");
+    });
   });
 
   it("switches to ws_radar node, buffers multi-radar frames with bolla->boya normalization, and classifies via /v1/classify or /v1/detections", async () => {

@@ -1,7 +1,11 @@
+import { analyzerHttp } from "@/services/analyzerHttp";
 import type {
   WsRadarBufferedTrackSummary,
   WsRadarChannel,
   WsRadarParseResult,
+  WsServerStreamInput,
+  WsServerStreamRecord,
+  WsServerStreamTestResult,
 } from "../types/trackOutput.types";
 
 export const WS_RADAR_CHANNELS: readonly WsRadarChannel[] = [
@@ -297,3 +301,38 @@ export function summarizeWsBuffer(
     })
     .sort((a, b) => b.lastTimestampIso.localeCompare(a.lastTimestampIso));
 }
+
+export const WS_STREAMS_QUERY_KEY = ["track-output", "ws-streams"] as const;
+
+/** HTTP client for server-side 24/7 WebSocket radar streams (`/api/ws-streams*`). */
+export const wsStreamsService = {
+  list(signal?: AbortSignal): Promise<WsServerStreamRecord[]> {
+    return analyzerHttp.get<WsServerStreamRecord[]>("/ws-streams", { signal });
+  },
+  create(payload: WsServerStreamInput): Promise<WsServerStreamRecord> {
+    return analyzerHttp.post<WsServerStreamRecord>("/ws-streams", payload);
+  },
+  update(
+    id: string,
+    payload: Partial<WsServerStreamInput>,
+  ): Promise<WsServerStreamRecord> {
+    return analyzerHttp.put<WsServerStreamRecord>(
+      `/ws-streams/${encodeURIComponent(id)}`,
+      payload,
+    );
+  },
+  toggle(id: string, enabled?: boolean): Promise<WsServerStreamRecord> {
+    return analyzerHttp.post<WsServerStreamRecord>(
+      `/ws-streams/${encodeURIComponent(id)}/toggle`,
+      enabled === undefined ? {} : { enabled },
+    );
+  },
+  remove(id: string): Promise<{ ok?: boolean }> {
+    return analyzerHttp.del<{ ok?: boolean }>(
+      `/ws-streams/${encodeURIComponent(id)}`,
+    );
+  },
+  test(payload: Partial<WsServerStreamInput> & { id?: string }): Promise<WsServerStreamTestResult> {
+    return analyzerHttp.post<WsServerStreamTestResult>("/ws-streams/test", payload);
+  },
+};

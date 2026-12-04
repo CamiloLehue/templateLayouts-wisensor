@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuthSession, usePermissions } from "@/features/auth";
 import { ML_MODELS_QUERY_KEY, mlModelService } from "@/features/classification";
 import { useApiKeyActions, useApiKeysList } from "@/features/integrations";
 import { reviewService } from "@/features/review";
+import { getErrorMessage } from "@/services/analyzerHttp";
 import { useToast } from "@/libs/sonner";
 import {
   DEFAULT_ALERT_RULE,
@@ -17,10 +18,12 @@ import {
 } from "../services/trackOutput.service";
 import {
   DEFAULT_WS_RADAR_SAMPLE,
+  WS_STREAMS_QUERY_KEY,
   appendWsBuffer,
   flattenWsBuffer,
   parseWsRadarFrame,
   summarizeWsBuffer,
+  wsStreamsService,
 } from "../services/wsRadarAdapter";
 import type {
   TrackAlertRuleConfig,
@@ -38,11 +41,13 @@ import type {
   WsRadarChannel,
   WsRadarLiveStatus,
   WsRadarTargetAction,
+  WsServerStreamInput,
 } from "../types/trackOutput.types";
 
 /** Coordinator hook for the visual Input -> Analyzer -> Output pipeline on `/salida-tracks`. */
 export function useTrackOutputFlow() {
   const toast = useToast();
+  const qc = useQueryClient();
   const { analyzerUser } = useAuthSession();
   const { isAdmin, canMutate } = usePermissions();
   const { create: createApiKeyMutation } = useApiKeyActions();
@@ -81,6 +86,53 @@ export function useTrackOutputFlow() {
 
   // Strict RBAC guard: only query /api/apikeys for admin roles
   const apiKeysQuery = useApiKeysList(isAdmin);
+
+  // Server-side 24/7 WebSocket streams: sanitized read for any signed-in user, mutations admin-only
+  const wsStreamsQuery = useQuery({
+    queryKey: WS_STREAMS_QUERY_KEY,
+    queryFn: ({ signal }) => wsStreamsService.list(signal),
+    enabled: Boolean(analyzerUser),
+    staleTime: 10_000,
+    retry: false,
+  });
+
+  const createServerStreamMutation = useMutation({
+    mutationFn: (payload: WsServerStreamInput) => wsStreamsService.create(payload),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: WS_STREAMS_QUERY_KEY });
+      toast.success("Stream WebSocket 24/7 guardado y activado");
+    },
+    onError: (err) => toast.error(getErrorMessage(err)),
+  });
+
+  const toggleServerStreamMutation = useMutation({
+    mutationFn: ({ id, enabled }: { id: string; enabled: boolean }) =>
+      wsStreamsService.toggle(id, enabled),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: WS_STREAMS_QUERY_KEY });
+    },
+    onError: (err) => toast.error(getErrorMessage(err)),
+  });
+
+  const deleteServerStreamMutation = useMutation({
+    mutationFn: (id: string) => wsStreamsService.remove(id),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: WS_STREAMS_QUERY_KEY });
+      toast.success("Stream WebSocket eliminado");
+    },
+    onError: (err) => toast.error(getErrorMessage(err)),
+  });
+
+  const testServerStreamMutation = useMutation({
+    mutationFn: (payload: Partial<WsServerStreamInput> & { id?: string }) =>
+      wsStreamsService.test(payload),
+    onSuccess: (res) => {
+      toast.success(
+        `Conexión OK (${res.sample_count} puntos de muestra capturados)`,
+      );
+    },
+    onError: (err) => toast.error(getErrorMessage(err)),
+  });
 
   const [inputMode, setInputModeState] =
     useState<TrackOutputInputMode>("classify_points");
@@ -610,5 +662,15 @@ export function useTrackOutputFlow() {
     clearWsBuffer,
     connectLiveWs,
     disconnectLiveWs,
+    serverStreams: wsStreamsQuery.data ?? [],
+    serverStreamsLoading: wsStreamsQuery.isLoading,
+    createServerStream: createServerStreamMutation.mutateAsync,
+    isCreatingServerStream: createServerStreamMutation.isPending,
+    toggleServerStream: (id: string, enabled: boolean) =>
+      toggleServerStreamMutation.mutateAsync({ id, enabled }),
+    deleteServerStream: deleteServerStreamMutation.mutateAsync,
+    isDeletingServerStream: deleteServerStreamMutation.isPending,
+    testServerStream: testServerStreamMutation.mutateAsync,
+    isTestingServerStream: testServerStreamMutation.isPending,
   };
 }

@@ -28,6 +28,46 @@ export interface WsRadarBufferedTrackSummary {
   lastZone: string | null;
 }
 
+export interface WsServerStreamRuntime {
+  connected: boolean;
+  status: string;
+  frames_rx: number;
+  points_ingested: number;
+  last_message_at: number | null;
+  last_error: string | null;
+  last_track_keys: string[];
+}
+
+export interface WsServerStreamRecord {
+  id: string;
+  name: string;
+  url_masked: string;
+  has_token: boolean;
+  default_site_id: number | null;
+  channels: WsRadarChannel[];
+  enabled: boolean;
+  auto_predict: boolean;
+  created_at?: number | null;
+  updated_at?: number | null;
+  runtime: WsServerStreamRuntime;
+}
+
+export interface WsServerStreamInput {
+  name: string;
+  url?: string;
+  default_site_id?: number | null;
+  channels?: WsRadarChannel[];
+  enabled?: boolean;
+  auto_predict?: boolean;
+}
+
+export interface WsServerStreamTestResult {
+  ok: boolean;
+  url_masked: string;
+  sample_count: number;
+  sample_points: Array<Record<string, unknown>>;
+}
+
 export type TrackOutputFormatMode = "nativo_v1" | "alerta_normalizada";
 
 export type TrackOutputExecutionMode = "api_real" | "simulado";

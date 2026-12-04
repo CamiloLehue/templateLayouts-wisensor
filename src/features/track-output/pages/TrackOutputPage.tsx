@@ -2,6 +2,7 @@ import { ConfirmDialog, HelpHint, WorkflowContextBar } from "@/components/ui";
 import { AnalyzerSessionBridge } from "@/features/auth";
 import { OutputInspectorPanel } from "../components/OutputInspectorPanel";
 import { PipelineDiagram } from "../components/PipelineDiagram";
+import { WsServerStreamsCard } from "../components/WsServerStreamsCard";
 import { useTrackOutputFlow } from "../hooks/useTrackOutputFlow";
 
 const OUTPUT_WORKFLOW_STEPS = [
@@ -60,6 +61,21 @@ export function TrackOutputPage() {
 
       {/* Lógica completa: API Input, Verificación ML, JSON Output y Snippets */}
       <OutputInspectorPanel flow={flow} />
+
+      {/* Etapa 2: Streams WebSocket persistentes 24/7 gestionados en backend */}
+      <WsServerStreamsCard
+        isAdmin={flow.isAdmin}
+        canMutate={flow.canMutate}
+        streams={flow.serverStreams}
+        isLoading={flow.serverStreamsLoading}
+        isCreating={flow.isCreatingServerStream}
+        isDeleting={flow.isDeletingServerStream}
+        isTesting={flow.isTestingServerStream}
+        onCreate={flow.createServerStream}
+        onToggle={flow.toggleServerStream}
+        onDelete={flow.deleteServerStream}
+        onTest={flow.testServerStream}
+      />
 
       <ConfirmDialog
         open={flow.confirmIngestOpen}

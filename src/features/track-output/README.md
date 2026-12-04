@@ -8,9 +8,10 @@ Representar visualmente y operar de extremo a extremo el pipeline de **entrada �
 - `services/wsRadarAdapter.ts`: adaptador multi-radar (`magosRadar`, `nanoRadar`, `spotter`) que filtra `magosRadarExcluded`, normaliza `"bolla" → "boya"`, mantiene un buffer móvil por `trackId` en memoria y enmascara tokens WS.
 - `services/trackOutput.service.ts`: llamadas `fetch` directas a `/api/v1/classify`, `/api/v1/detections` y `/api/v1/tracks/{site_id}/{track_id}` con cabecera `X-API-Key` (sin efectos secundarios en `analyzerHttp`), normalizador `normalizeTrackOutputs`, simulador demo (`simulateTrackOutputFlow`) y generador de código (`cURL`, `TypeScript`, `Python`).
 - `hooks/useTrackOutputFlow.ts`: estado reactivo del flujo, carga de modelo activo (`/ml/models`), sugerencias de tracks reales recientes (`/review/tracks`) y resumen de llaves para roles `admin`.
-- `components/PipelineDiagram.tsx`: diagrama visual interactivo SVG + tarjetas Bento (Entrada → Plataforma Analyzer → Output).
-- `components/OutputInspectorPanel.tsx`: panel accesible (`role="tablist"`) con 4 pestañas operativas.
-- `pages/TrackOutputPage.tsx`: vista `/salida-tracks` con `<ConfirmDialog>` obligatorio antes de mutar mediante `/v1/detections`.
+- `components/PipelineDiagram.tsx`: diagrama visual interactivo SVG + tarjetas Bento (Entrada → Plataforma Analyzer → Output), incluyendo nodo `Stream WS (wsRadar)`.
+- `components/OutputInspectorPanel.tsx`: panel accesible (`role="tablist"`) con 4 pestañas operativas + conector WS en memoria y buffer por track.
+- `components/WsServerStreamsCard.tsx`: tarjeta de gestión y telemetría en vivo para streams WebSocket 24/7 ejecutados desde el backend (`/api/ws-streams`).
+- `pages/TrackOutputPage.tsx`: vista `/salida-tracks` con `<ConfirmDialog>` obligatorio antes de mutar mediante `/v1/detections` o eliminar streams WS.
 
 ## 3. Pruebas
 - `src/features/track-output/__tests__/trackOutputService.test.ts`
