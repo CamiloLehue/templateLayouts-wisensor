@@ -1,8 +1,14 @@
-import { IconChevronLeft, IconChevronRight, IconX } from "@tabler/icons-react";
+import {
+  IconChevronDown,
+  IconChevronLeft,
+  IconChevronRight,
+  IconFlask,
+  IconX,
+} from "@tabler/icons-react";
 import { useSidebar } from "../../../libs/zustand/hooks/useUI";
 import { useTheme } from "@/context/ThemeContext";
 import type { CompanyConfig, AppConfig, NavigationItem } from "@/config/ConfigServer";
-import { Link, NavLink } from "react-router";
+import { Link, NavLink, useLocation } from "react-router";
 import { useEffect, useState } from "react";
 import { useBreakpoint } from "@/hooks/useBreakpoints";
 
@@ -110,6 +116,7 @@ const MenuNavigation = ({
   isCollapsed: boolean;
   useConfigApp: AppConfig;
 }) => {
+  const location = useLocation();
   const groupedNavigation = _useConfigApp.NAVIGATION_APP.reduce<
     Record<string, NavigationItem[]>
   >((acc, item) => {
@@ -122,48 +129,102 @@ const MenuNavigation = ({
   }, {});
 
   const categories = Object.entries(groupedNavigation);
+  const labItems = groupedNavigation.laboratorio ?? [];
+  const isLabRouteActive = labItems.some(
+    (item) => item.link === location.pathname,
+  );
+  const [labOverride, setLabOverride] = useState<{
+    path: string;
+    open: boolean;
+  } | null>(null);
+  const labOpen =
+    labOverride && labOverride.path === location.pathname
+      ? labOverride.open
+      : isLabRouteActive;
+  const toggleLab = () => {
+    setLabOverride({ path: location.pathname, open: !labOpen });
+  };
 
   return (
     <div
       className={` ${_isCollapsed ? "mt-4 p-1 space-y-2" : "mt-4 p-1 mx-1  rounded-lg space-y-3"} `}
     >
-      {categories.map(([category, items], groupIndex) => (
-        <div key={category}>
-          {!_isCollapsed ? (
-            <span className="block px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-foreground-100 truncate">
-              {category}
-            </span>
-          ) : (
-            groupIndex > 0 && <div className="my-1 border-t border-border" />
-          )}
+      {categories.map(([category, items], groupIndex) => {
+        const isCollapsibleGroup = category === "laboratorio";
+        const visibleItems =
+          isCollapsibleGroup && !labOpen ? [] : items;
 
-          <div className="space-y-0.5">
-            {items.map((item) => {
-              const Icon = item.icon;
-              return (
-                <NavLink
-                  key={item.id}
-                  to={item.link}
-                  className={({ isActive }: { isActive: boolean }) => `
-                    flex items-center border-e-2 border-transparent  text-contrast p-3  hover:border-e-lime-400 hover:text-lime-400 transition-all duration-300
-                    ${_isCollapsed ? "justify-center" : "justify-start"}
-                    ${isActive ? "border-e-2 border-e-lime-400 text-lime-500 " : "text-contrast"}
-                  `}
-                  target={item.target ? "_blank" : "_self"}
-                  rel="noreferrer"
+        return (
+          <div key={category}>
+            {!_isCollapsed ? (
+              isCollapsibleGroup ? (
+                <button
+                  type="button"
+                  aria-expanded={labOpen}
+                  onClick={toggleLab}
+                  className="flex w-full items-center justify-between px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-foreground-100 hover:text-primary"
                 >
-                  <span>
-                    <Icon size={22} stroke={1.5} />
-                  </span>
-                  {!_isCollapsed && (
-                    <span className="ml-2 truncate">{item.name}</span>
+                  <span className="truncate">{category}</span>
+                  {labOpen ? (
+                    <IconChevronDown size={14} />
+                  ) : (
+                    <IconChevronRight size={14} />
                   )}
-                </NavLink>
-              );
-            })}
+                </button>
+              ) : (
+                <span className="block px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-foreground-100 truncate">
+                  {category}
+                </span>
+              )
+            ) : (
+              <>
+                {groupIndex > 0 && <div className="my-1 border-t border-border" />}
+                {isCollapsibleGroup && (
+                  <button
+                    type="button"
+                    aria-expanded={labOpen}
+                    aria-label="Laboratorio"
+                    title="Laboratorio avanzado"
+                    onClick={toggleLab}
+                    className={`flex w-full items-center justify-center p-2.5 text-contrast transition-colors hover:text-lime-400 ${
+                      labOpen || isLabRouteActive ? "text-lime-500" : ""
+                    }`}
+                  >
+                    <IconFlask size={20} stroke={1.5} />
+                  </button>
+                )}
+              </>
+            )}
+
+            <div className="space-y-0.5">
+              {visibleItems.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <NavLink
+                    key={item.id}
+                    to={item.link}
+                    title={item.name}
+                    className={({ isActive }: { isActive: boolean }) => `
+                      flex items-center border-e-2 border-transparent  text-contrast p-3  hover:border-e-lime-400 hover:text-lime-400 transition-all duration-300
+                      ${_isCollapsed ? "justify-center" : "justify-start"}
+                      ${isActive ? "border-e-2 border-e-lime-400 text-lime-500 " : "text-contrast"}
+                    `}
+                    target={item.target ? "_blank" : "_self"}
+                    rel="noreferrer"
+                  >
+                    <span>
+                      <Icon size={22} stroke={1.5} />
+                    </span>
+                    {!_isCollapsed && (
+                      <span className="ml-2 truncate">{item.name}</span>
+                    )}
+                  </NavLink>
+                );
+              })}
+            </div>
           </div>
-        </div>
-      ))}
+        );
+      })}
     </div>
   );
 };

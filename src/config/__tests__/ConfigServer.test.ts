@@ -20,7 +20,7 @@ import { GeoAnalysisPage, RelationsPage, WorkspacePage } from "@/features/worksp
 import { ZonesPage } from "@/features/zones";
 
 describe("ConfigServer", () => {
-  it("returns NAVIGATION_APP with unique links and active Fase 2 + Fase 3 routes", () => {
+  it("returns NAVIGATION_APP with unique links and workflow-grouped routes including Videoanalítica", () => {
     const { useConfigApp } = configServer();
     const links = useConfigApp.NAVIGATION_APP.map((item) => item.link);
 
@@ -28,47 +28,45 @@ describe("ConfigServer", () => {
     expect(useConfigApp.NAVIGATION_APP.every((item) => item.state)).toBe(true);
     expect(links).toEqual([
       "/",
-      "/sitios",
-      "/repositorio",
+      "/videoanalitica",
+      "/informes",
       "/verificacion-categorias",
       "/modelo-ml",
-      "/workspace",
+      "/integraciones",
+      "/sitios",
       "/zonas",
+      "/repositorio",
+      "/workspace",
       "/analisis-zonas",
       "/tracks",
       "/relaciones",
-      "/informes",
-      "/integraciones",
     ]);
 
     const home = useConfigApp.NAVIGATION_APP.find((item) => item.link === "/");
     expect(home).toMatchObject({
       id: 0,
       name: "Inicio",
-      category: "general",
+      category: "vigilancia",
       component: HomePage,
       state: true,
     });
 
-    const sites = useConfigApp.NAVIGATION_APP.find(
-      (item) => item.link === "/sitios",
+    const vision = useConfigApp.NAVIGATION_APP.find(
+      (item) => item.link === "/videoanalitica",
     );
-    expect(sites).toMatchObject({
-      id: 1,
-      name: "Sitios y capas",
-      category: "detección",
-      component: SitesPage,
+    expect(vision).toMatchObject({
+      name: "Videoanalítica",
+      category: "vigilancia",
+      component: VisionPage,
       state: true,
     });
 
-    const repo = useConfigApp.NAVIGATION_APP.find(
-      (item) => item.link === "/repositorio",
-    );
-    expect(repo).toMatchObject({
-      id: 2,
-      name: "Repositorio en vivo",
-      category: "detección",
-      component: SourcesPage,
+    expect(
+      useConfigApp.NAVIGATION_APP.find((item) => item.link === "/informes"),
+    ).toMatchObject({
+      id: 10,
+      category: "vigilancia",
+      component: ReportsPage,
       state: true,
     });
 
@@ -78,7 +76,7 @@ describe("ConfigServer", () => {
     expect(classCheck).toMatchObject({
       id: 3,
       name: "Verificación Categorías",
-      category: "detección",
+      category: "api y modelo",
       component: ClassCheckPage,
       state: true,
     });
@@ -89,8 +87,30 @@ describe("ConfigServer", () => {
     expect(modelMl).toMatchObject({
       id: 4,
       name: "Modelo y confiabilidad",
-      category: "detección",
+      category: "api y modelo",
       component: ModelPage,
+      state: true,
+    });
+
+    const integrations = useConfigApp.NAVIGATION_APP.find(
+      (item) => item.link === "/integraciones",
+    );
+    expect(integrations).toMatchObject({
+      id: 11,
+      name: "API e Integraciones",
+      category: "api y modelo",
+      component: IntegrationsPage,
+      state: true,
+    });
+
+    const sites = useConfigApp.NAVIGATION_APP.find(
+      (item) => item.link === "/sitios",
+    );
+    expect(sites).toMatchObject({
+      id: 1,
+      name: "Sitios y capas",
+      category: "centros y datos",
+      component: SitesPage,
       state: true,
     });
 
@@ -100,8 +120,37 @@ describe("ConfigServer", () => {
     expect(zones).toMatchObject({
       id: 6,
       name: "Zonas",
-      category: "análisis y datos",
+      category: "centros y datos",
       component: ZonesPage,
+      state: true,
+    });
+
+    const repo = useConfigApp.NAVIGATION_APP.find(
+      (item) => item.link === "/repositorio",
+    );
+    expect(repo).toMatchObject({
+      id: 2,
+      name: "Repositorio en vivo",
+      category: "centros y datos",
+      component: SourcesPage,
+      state: true,
+    });
+
+    expect(
+      useConfigApp.NAVIGATION_APP.find((item) => item.link === "/workspace"),
+    ).toMatchObject({
+      id: 5,
+      category: "laboratorio",
+      component: WorkspacePage,
+      state: true,
+    });
+
+    expect(
+      useConfigApp.NAVIGATION_APP.find((item) => item.link === "/analisis-zonas"),
+    ).toMatchObject({
+      id: 7,
+      category: "laboratorio",
+      component: GeoAnalysisPage,
       state: true,
     });
 
@@ -111,40 +160,22 @@ describe("ConfigServer", () => {
     expect(tracks).toMatchObject({
       id: 8,
       name: "Tracks y similitud",
-      category: "análisis y datos",
+      category: "laboratorio",
       component: TracksPage,
       state: true,
     });
 
     expect(
-      useConfigApp.NAVIGATION_APP.find((item) => item.link === "/workspace"),
-    ).toMatchObject({ id: 5, component: WorkspacePage, state: true });
-
-    expect(
-      useConfigApp.NAVIGATION_APP.find((item) => item.link === "/analisis-zonas"),
-    ).toMatchObject({ id: 7, component: GeoAnalysisPage, state: true });
-
-    expect(
       useConfigApp.NAVIGATION_APP.find((item) => item.link === "/relaciones"),
-    ).toMatchObject({ id: 9, component: RelationsPage, state: true });
-
-    expect(
-      useConfigApp.NAVIGATION_APP.find((item) => item.link === "/informes"),
-    ).toMatchObject({ id: 10, component: ReportsPage, state: true });
-
-    const integrations = useConfigApp.NAVIGATION_APP.find(
-      (item) => item.link === "/integraciones",
-    );
-    expect(integrations).toMatchObject({
-      id: 11,
-      name: "Integraciones",
-      category: "análisis y datos",
-      component: IntegrationsPage,
+    ).toMatchObject({
+      id: 9,
+      category: "laboratorio",
+      component: RelationsPage,
       state: true,
     });
   });
 
-  it("returns NAVIGATION_APP_HEADER with all intelligence routes active including /casos and /videoanalitica", () => {
+  it("returns NAVIGATION_APP_HEADER with the 5 core operational anti-theft views", () => {
     const { useConfigApp } = configServer();
     const headerLinks = useConfigApp.NAVIGATION_APP_HEADER.map(
       (item) => item.link,
@@ -159,7 +190,6 @@ describe("ConfigServer", () => {
       "/360",
       "/casos",
       "/revision",
-      "/videoanalitica",
     ]);
 
     expect(
@@ -168,17 +198,6 @@ describe("ConfigServer", () => {
       id: 4,
       name: "Casos",
       component: CasesPage,
-      state: true,
-    });
-
-    expect(
-      useConfigApp.NAVIGATION_APP_HEADER.find(
-        (item) => item.link === "/videoanalitica",
-      ),
-    ).toMatchObject({
-      id: 6,
-      name: "Videoanalítica",
-      component: VisionPage,
       state: true,
     });
 
@@ -227,17 +246,18 @@ describe("ConfigServer", () => {
 
     expect(sidebarLinks).toEqual([
       "/",
-      "/sitios",
-      "/repositorio",
+      "/videoanalitica",
+      "/informes",
       "/verificacion-categorias",
       "/modelo-ml",
-      "/workspace",
+      "/integraciones",
+      "/sitios",
       "/zonas",
+      "/repositorio",
+      "/workspace",
       "/analisis-zonas",
       "/tracks",
       "/relaciones",
-      "/informes",
-      "/integraciones",
     ]);
 
     expect(headerLinks).toEqual([
@@ -246,7 +266,6 @@ describe("ConfigServer", () => {
       "/360",
       "/casos",
       "/revision",
-      "/videoanalitica",
     ]);
   });
 });
