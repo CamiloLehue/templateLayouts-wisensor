@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuthSession, usePermissions } from "@/features/auth";
 import { ML_MODELS_QUERY_KEY, mlModelService } from "@/features/classification";
@@ -15,6 +15,13 @@ import {
   normalizeTrackOutputs,
   simulateTrackOutputFlow,
 } from "../services/trackOutput.service";
+import {
+  DEFAULT_WS_RADAR_SAMPLE,
+  appendWsBuffer,
+  flattenWsBuffer,
+  parseWsRadarFrame,
+  summarizeWsBuffer,
+} from "../services/wsRadarAdapter";
 import type {
   TrackAlertRuleConfig,
   TrackFlowPhase,
@@ -24,10 +31,13 @@ import type {
   TrackOutputRunResult,
   V1ClassifiedTrackRecord,
   V1ClassifyPointsPayload,
+  V1ClassifyResponse,
   V1ClassifyTracksPayload,
   V1DetectionsPayload,
   V1DetectionsResponse,
-  V1ClassifyResponse,
+  WsRadarChannel,
+  WsRadarLiveStatus,
+  WsRadarTargetAction,
 } from "../types/trackOutput.types";
 
 /** Coordinator hook for the visual Input -> Analyzer -> Output pipeline on `/salida-tracks`. */
@@ -92,9 +102,55 @@ export function useTrackOutputFlow() {
     execution: TrackOutputExecutionMode;
     raw: V1ClassifyResponse | V1DetectionsResponse | V1ClassifiedTrackRecord;
     generatedAtIso: string;
+    sourceEndpointOverride?: string;
   } | null>(null);
   const executionMode = rawResult?.execution ?? null;
   const [confirmIngestOpen, setConfirmIngestOpen] = useState(false);
+
+  // Etapa 1 WS (`wsRadar`) state — strictly in-memory
+  const [wsSiteId, setWsSiteId] = useState("265");
+  const [wsChannels, setWsChannels] = useState<WsRadarChannel[]>([
+    "magosRadar",
+    "nanoRadar",
+    "spotter",
+  ]);
+  const [wsTargetAction, setWsTargetAction] =
+    useState<WsRadarTargetAction>("classify");
+  const [wsUrlInput, setWsUrlInput] = useState("");
+  const [wsStatus, setWsStatus] =
+    useState<WsRadarLiveStatus>("disconnected");
+  const [wsStatusMsg, setWsStatusMsg] = useState<string | null>(null);
+  const [wsFrameText, setWsFrameText] = useState(DEFAULT_WS_RADAR_SAMPLE);
+  const [wsBufferByTrack, setWsBufferByTrack] = useState<
+    Record<string, Array<Record<string, unknown>>>
+  >({});
+  const [wsFramesCount, setWsFramesCount] = useState(0);
+  const [wsExcludedCount, setWsExcludedCount] = useState(0);
+
+  const wsSocketRef = useRef<WebSocket | null>(null);
+  const wsSiteIdRef = useRef(wsSiteId);
+  const wsChannelsRef = useRef(wsChannels);
+
+  useEffect(() => {
+    wsSiteIdRef.current = wsSiteId;
+    wsChannelsRef.current = wsChannels;
+  }, [wsSiteId, wsChannels]);
+
+  useEffect(() => {
+    return () => {
+      wsSocketRef.current?.close();
+      wsSocketRef.current = null;
+    };
+  }, []);
+
+  const wsBufferedPoints = useMemo(
+    () => flattenWsBuffer(wsBufferByTrack),
+    [wsBufferByTrack],
+  );
+  const wsBufferSummary = useMemo(
+    () => summarizeWsBuffer(wsBufferByTrack),
+    [wsBufferByTrack],
+  );
 
   const modelsList = modelsQuery.data?.models ?? [];
   const activeModelId = modelsQuery.data?.active ?? null;
@@ -107,8 +163,117 @@ export function useTrackOutputFlow() {
     setInputModeState(nextMode);
     setErrorMsg(null);
     const defaultKey = `${siteIdInput || "265"}-${trackIdInput || "208287"}`;
-    if (nextMode !== "track_get") {
+    if (nextMode !== "track_get" && nextMode !== "ws_radar") {
       setPayloadText(buildDefaultInputPayload(nextMode, defaultKey));
+    }
+  };
+
+  const toggleWsChannel = (channel: WsRadarChannel) => {
+    setWsChannels((prev) =>
+      prev.includes(channel)
+        ? prev.filter((ch) => ch !== channel)
+        : [...prev, channel],
+    );
+  };
+
+  const appendWsPayloadString = (rawText: string) => {
+    const parsed = parseWsRadarFrame(rawText, {
+      siteId: Number(wsSiteIdRef.current) || 265,
+      channels: wsChannelsRef.current,
+    });
+    setWsBufferByTrack((prev) => appendWsBuffer(prev, parsed.points));
+    setWsFramesCount((n) => n + 1);
+    setWsExcludedCount((n) => n + parsed.excludedSkipped);
+    return parsed;
+  };
+
+  const ingestWsFrameText = () => {
+    setErrorMsg(null);
+    try {
+      const parsed = appendWsPayloadString(wsFrameText);
+      toast.info(
+        `Frame wsRadar acumulado: ${parsed.points.length} puntos (${parsed.excludedSkipped} excluidos omitidos)`,
+      );
+      return parsed;
+    } catch (err) {
+      const msg =
+        err instanceof Error ? err.message : "Frame wsRadar inválido.";
+      setErrorMsg(msg);
+      return null;
+    }
+  };
+
+  const clearWsBuffer = () => {
+    setWsBufferByTrack({});
+    setWsFramesCount(0);
+    setWsExcludedCount(0);
+  };
+
+  const disconnectLiveWs = () => {
+    wsSocketRef.current?.close();
+    wsSocketRef.current = null;
+    setWsStatus("disconnected");
+    setWsStatusMsg(null);
+  };
+
+  const connectLiveWs = () => {
+    setErrorMsg(null);
+    setWsStatusMsg(null);
+    const trimmed = wsUrlInput.trim();
+    if (!/^wss?:\/\/.+/i.test(trimmed)) {
+      setWsStatus("error");
+      setWsStatusMsg("Ingresa una URL WebSocket válida (ws:// o wss://).");
+      return;
+    }
+    if (
+      typeof window !== "undefined" &&
+      window.location?.protocol === "https:" &&
+      /^ws:\/\//i.test(trimmed)
+    ) {
+      setWsStatus("error");
+      setWsStatusMsg(
+        "El navegador bloquea ws:// inseguro desde HTTPS (Mixed Content). Usa wss://, pegado manual o el conector backend de Etapa 2.",
+      );
+      return;
+    }
+    if (typeof WebSocket !== "function") {
+      setWsStatus("error");
+      setWsStatusMsg("WebSocket no está disponible en este entorno.");
+      return;
+    }
+
+    wsSocketRef.current?.close();
+    setWsStatus("connecting");
+    try {
+      const sock = new WebSocket(trimmed);
+      wsSocketRef.current = sock;
+      sock.onopen = () => {
+        setWsStatus("connected");
+        setWsStatusMsg("Stream conectado en memoria.");
+      };
+      sock.onmessage = (event: MessageEvent<string>) => {
+        if (typeof event.data !== "string") return;
+        setWsFrameText(event.data);
+        try {
+          appendWsPayloadString(event.data);
+        } catch {
+          // Ignore non-track heartbeats cleanly
+        }
+      };
+      sock.onerror = () => {
+        setWsStatus("error");
+        setWsStatusMsg(
+          "No se pudo conectar al WebSocket desde el navegador (verifica CORS, red LAN o usa Etapa 2 en backend).",
+        );
+      };
+      sock.onclose = () => {
+        setWsStatus((prev) => (prev === "error" ? prev : "disconnected"));
+      };
+    } catch (err) {
+      setWsStatus("error");
+      setWsStatusMsg(
+        err instanceof Error ? err.message : "Error abriendo WebSocket.",
+      );
     }
   };
 
@@ -131,8 +296,36 @@ export function useTrackOutputFlow() {
       rule: alertRule,
       raw: rawResult.raw,
       generatedAtIso: rawResult.generatedAtIso,
+      sourceEndpointOverride: rawResult.sourceEndpointOverride,
     });
   }, [alertRule, rawResult]);
+
+  const wsSnippetPayload = useMemo(() => {
+    if (wsBufferedPoints.length > 0) {
+      return JSON.stringify(
+        wsTargetAction === "detections"
+          ? { points: wsBufferedPoints, classify: true }
+          : { points: wsBufferedPoints },
+        null,
+        2,
+      );
+    }
+    try {
+      const parsed = parseWsRadarFrame(wsFrameText, {
+        siteId: Number(wsSiteId) || 265,
+        channels: wsChannels,
+      });
+      return JSON.stringify(
+        wsTargetAction === "detections"
+          ? { points: parsed.points, classify: true }
+          : { points: parsed.points },
+        null,
+        2,
+      );
+    } catch {
+      return buildDefaultInputPayload("classify_points");
+    }
+  }, [wsBufferedPoints, wsChannels, wsFrameText, wsSiteId, wsTargetAction]);
 
   const snippets = useMemo(() => {
     const origin =
@@ -143,11 +336,30 @@ export function useTrackOutputFlow() {
       mode: inputMode,
       origin,
       apiKey,
-      payloadJson: payloadText,
-      siteId: siteIdInput,
-      trackId: trackIdInput,
+      payloadJson: inputMode === "ws_radar" ? wsSnippetPayload : payloadText,
+      siteId: inputMode === "ws_radar" ? wsSiteId : siteIdInput,
+      trackId:
+        inputMode === "ws_radar"
+          ? (wsBufferSummary[0]?.trackId ?? "T4497278")
+          : trackIdInput,
+      targetEndpointOverride:
+        inputMode === "ws_radar"
+          ? wsTargetAction === "detections"
+            ? "/api/v1/detections"
+            : "/api/v1/classify"
+          : undefined,
     });
-  }, [apiKey, inputMode, payloadText, siteIdInput, trackIdInput]);
+  }, [
+    apiKey,
+    inputMode,
+    payloadText,
+    siteIdInput,
+    trackIdInput,
+    wsBufferSummary,
+    wsSiteId,
+    wsSnippetPayload,
+    wsTargetAction,
+  ]);
 
   const executeRealFlowNow = async () => {
     setErrorMsg(null);
@@ -161,7 +373,31 @@ export function useTrackOutputFlow() {
     }
 
     let parsed: Record<string, unknown> | null = null;
-    if (inputMode !== "track_get") {
+    let wsPointsToSend: Array<Record<string, unknown>> = [];
+
+    if (inputMode === "ws_radar") {
+      if (wsBufferedPoints.length > 0) {
+        wsPointsToSend = wsBufferedPoints;
+      } else {
+        try {
+          const autoParsed = appendWsPayloadString(wsFrameText);
+          wsPointsToSend = autoParsed.points;
+        } catch (err) {
+          setPhase("error");
+          setErrorMsg(
+            err instanceof Error ? err.message : "El JSON wsRadar es inválido.",
+          );
+          return;
+        }
+      }
+      if (wsPointsToSend.length === 0) {
+        setPhase("error");
+        setErrorMsg(
+          "El buffer wsRadar está vacío o todos los tracks del frame fueron excluidos.",
+        );
+        return;
+      }
+    } else if (inputMode !== "track_get") {
       try {
         const candidate = JSON.parse(payloadText) as unknown;
         if (!candidate || typeof candidate !== "object" || Array.isArray(candidate)) {
@@ -196,7 +432,22 @@ export function useTrackOutputFlow() {
     setPhase("running");
     try {
       let raw: V1ClassifyResponse | V1DetectionsResponse | V1ClassifiedTrackRecord;
-      if (inputMode === "classify_tracks") {
+      let endpointUsed: string | undefined;
+
+      if (inputMode === "ws_radar") {
+        if (wsTargetAction === "detections") {
+          endpointUsed = "/api/v1/detections";
+          raw = await executeDetectionsV1(trimmedKey, {
+            points: wsPointsToSend,
+            classify: true,
+          });
+        } else {
+          endpointUsed = "/api/v1/classify";
+          raw = await executeClassifyV1(trimmedKey, {
+            points: wsPointsToSend,
+          });
+        }
+      } else if (inputMode === "classify_tracks") {
         raw = await executeClassifyV1(
           trimmedKey,
           parsed as unknown as V1ClassifyTracksPayload,
@@ -224,6 +475,7 @@ export function useTrackOutputFlow() {
         execution: "api_real",
         raw,
         generatedAtIso: new Date().toISOString(),
+        sourceEndpointOverride: endpointUsed,
       });
       setPhase("success");
       toast.success("Flujo /api/v1 ejecutado correctamente");
@@ -236,7 +488,10 @@ export function useTrackOutputFlow() {
   };
 
   const triggerRealExecution = () => {
-    if (inputMode === "detections") {
+    if (
+      inputMode === "detections" ||
+      (inputMode === "ws_radar" && wsTargetAction === "detections")
+    ) {
       setConfirmIngestOpen(true);
       return;
     }
@@ -246,16 +501,30 @@ export function useTrackOutputFlow() {
   const runDemoSimulation = () => {
     setErrorMsg(null);
     setPhase("running");
+    const activeTrackId =
+      inputMode === "ws_radar"
+        ? (wsBufferSummary[0]?.trackId ?? "T4497278")
+        : trackIdInput.trim() || "208287";
+    const activeSiteNum =
+      inputMode === "ws_radar"
+        ? Number(wsSiteId) || 265
+        : Number(siteIdInput) || 265;
     const result: TrackOutputRunResult = simulateTrackOutputFlow(inputMode, {
       rule: alertRule,
-      siteId: Number(siteIdInput) || 265,
-      trackId: trackIdInput.trim() || "208287",
+      siteId: activeSiteNum,
+      trackId: activeTrackId,
     });
     setRawResult({
       mode: inputMode,
       execution: "simulado",
       raw: result.raw,
       generatedAtIso: result.normalized.generado_en,
+      sourceEndpointOverride:
+        inputMode === "ws_radar"
+          ? wsTargetAction === "detections"
+            ? "/api/v1/detections"
+            : "/api/v1/classify"
+          : undefined,
     });
     setPhase("success");
     toast.info("Simulación visual ejecutada (datos de demostración)");
@@ -321,5 +590,25 @@ export function useTrackOutputFlow() {
     runDemoSimulation,
     generateQuickApiKey,
     isGeneratingKey: createApiKeyMutation.isPending,
+    wsSiteId,
+    setWsSiteId,
+    wsChannels,
+    toggleWsChannel,
+    wsTargetAction,
+    setWsTargetAction,
+    wsUrlInput,
+    setWsUrlInput,
+    wsStatus,
+    wsStatusMsg,
+    wsFrameText,
+    setWsFrameText,
+    wsBufferedPoints,
+    wsBufferSummary,
+    wsFramesCount,
+    wsExcludedCount,
+    ingestWsFrameText,
+    clearWsBuffer,
+    connectLiveWs,
+    disconnectLiveWs,
   };
 }

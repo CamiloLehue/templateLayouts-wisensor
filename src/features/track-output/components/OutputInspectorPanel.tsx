@@ -1,6 +1,7 @@
 import { useId, useRef, useState, type KeyboardEvent } from "react";
 import {
   IconBolt,
+  IconBroadcast,
   IconCode,
   IconCopy,
   IconDownload,
@@ -8,12 +9,14 @@ import {
   IconPlayerPlay,
   IconShieldCheck,
   IconSparkles,
+  IconTrash,
 } from "@tabler/icons-react";
 import { Link } from "react-router";
 import { Alert, BentoTile, Button, Checkbox } from "@/components/ui";
 import { cn } from "@/libs/clsx";
 import { useToast } from "@/libs/sonner";
 import type { useTrackOutputFlow } from "../hooks/useTrackOutputFlow";
+import { WS_RADAR_CHANNELS, maskWsUrlToken } from "../services/wsRadarAdapter";
 import type { TrackOutputFormatMode } from "../types/trackOutput.types";
 
 type InspectorTabId = "input" | "verification" | "output" | "code";
@@ -48,6 +51,9 @@ export function OutputInspectorPanel({ flow }: OutputInspectorPanelProps) {
   const payloadId = useId();
   const siteInputId = useId();
   const trackInputId = useId();
+  const wsSiteInputId = useId();
+  const wsUrlInputId = useId();
+  const wsFrameInputId = useId();
 
   const displayedJson = flow.rawResult
     ? flow.outputFormat === "alerta_normalizada"
@@ -184,7 +190,13 @@ export function OutputInspectorPanel({ flow }: OutputInspectorPanelProps) {
                     htmlFor={keyInputId}
                     className="text-xs font-semibold text-primary"
                   >
-                    X-API-Key de acceso ({flow.inputMode === "detections" ? "requiere ingest" : "requiere read"})
+                    X-API-Key de acceso (
+                    {flow.inputMode === "detections" ||
+                    (flow.inputMode === "ws_radar" &&
+                      flow.wsTargetAction === "detections")
+                      ? "requiere ingest"
+                      : "requiere read"}
+                    )
                   </label>
                   <div className="flex items-center gap-2">
                     {flow.isAdmin && flow.canMutate && (
@@ -249,7 +261,173 @@ export function OutputInspectorPanel({ flow }: OutputInspectorPanelProps) {
                 </div>
               )}
 
-              {flow.inputMode === "track_get" ? (
+              {flow.inputMode === "ws_radar" ? (
+                <div className="flex flex-col gap-3 rounded-xl border border-border bg-background/60 p-3">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div>
+                      <label
+                        htmlFor={wsSiteInputId}
+                        className="mb-1 block text-xs font-medium text-primary"
+                      >
+                        ID de centro destino (codigo_centro)
+                      </label>
+                      <input
+                        id={wsSiteInputId}
+                        type="text"
+                        value={flow.wsSiteId}
+                        onChange={(e) => flow.setWsSiteId(e.target.value)}
+                        className="h-9 w-full rounded-lg border border-border bg-background px-3 font-mono text-xs text-primary"
+                      />
+                    </div>
+                    <div>
+                      <p className="mb-1 text-xs font-medium text-primary">
+                        Acción de destino al ejecutar
+                      </p>
+                      <div className="flex flex-wrap gap-1.5">
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant={flow.wsTargetAction === "classify" ? "solid" : "outline"}
+                          onClick={() => flow.setWsTargetAction("classify")}
+                        >
+                          Clasificar (/v1/classify)
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant={flow.wsTargetAction === "detections" ? "solid" : "outline"}
+                          onClick={() => flow.setWsTargetAction("detections")}
+                        >
+                          Ingestar en /v1/detections
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-3 border-t border-border/60 pt-2">
+                    <span className="text-[11px] font-semibold text-secondary">
+                      Radares activos del stream:
+                    </span>
+                    {WS_RADAR_CHANNELS.map((ch) => (
+                      <Checkbox
+                        key={ch}
+                        id={`${baseId}-ws-ch-${ch}`}
+                        checked={flow.wsChannels.includes(ch)}
+                        onChange={() => flow.toggleWsChannel(ch)}
+                        label={ch}
+                      />
+                    ))}
+                  </div>
+
+                  <div className="flex flex-col gap-1.5 border-t border-border/60 pt-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <label
+                        htmlFor={wsUrlInputId}
+                        className="text-xs font-medium text-primary"
+                      >
+                        URL WebSocket (wsRadar) en memoria
+                      </label>
+                      <span className="font-mono text-[11px] text-secondary">
+                        Estado: {flow.wsStatus}
+                        {flow.wsUrlInput ? ` · ${maskWsUrlToken(flow.wsUrlInput)}` : ""}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <input
+                        id={wsUrlInputId}
+                        type="text"
+                        autoComplete="off"
+                        spellCheck={false}
+                        value={flow.wsUrlInput}
+                        onChange={(e) => flow.setWsUrlInput(e.target.value)}
+                        placeholder="ws://192.10.254.111/api-system/wsRadar?token=..."
+                        className="h-9 min-w-[220px] flex-1 rounded-lg border border-border bg-background px-3 font-mono text-xs text-primary"
+                      />
+                      {flow.wsStatus === "connected" || flow.wsStatus === "connecting" ? (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={() => flow.disconnectLiveWs()}
+                        >
+                          Desconectar WS
+                        </Button>
+                      ) : (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          leftIcon={<IconBroadcast size={14} />}
+                          onClick={() => flow.connectLiveWs()}
+                        >
+                          Conectar WS
+                        </Button>
+                      )}
+                    </div>
+                    {flow.wsStatusMsg && (
+                      <p className="text-[11px] text-secondary">{flow.wsStatusMsg}</p>
+                    )}
+                  </div>
+
+                  <div className="flex flex-col gap-1.5 border-t border-border/60 pt-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <label
+                        htmlFor={wsFrameInputId}
+                        className="text-xs font-semibold text-primary"
+                      >
+                        Frame JSON wsRadar (multi-radar)
+                      </label>
+                      <div className="flex items-center gap-1.5">
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={() => flow.ingestWsFrameText()}
+                        >
+                          Acumular frame en buffer
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          disabled={flow.wsBufferedPoints.length === 0}
+                          leftIcon={<IconTrash size={13} />}
+                          onClick={() => flow.clearWsBuffer()}
+                        >
+                          Limpiar
+                        </Button>
+                      </div>
+                    </div>
+                    <textarea
+                      id={wsFrameInputId}
+                      rows={7}
+                      value={flow.wsFrameText}
+                      onChange={(e) => flow.setWsFrameText(e.target.value)}
+                      className="w-full rounded-xl border border-border bg-background p-3 font-mono text-xs text-primary"
+                    />
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-secondary">
+                      <span>
+                        Buffer acumulado:{" "}
+                        <strong className="font-mono text-primary">
+                          {flow.wsBufferedPoints.length} puntos
+                        </strong>{" "}
+                        · {flow.wsFramesCount} frames · {flow.wsExcludedCount} excluidos omitidos
+                      </span>
+                      <div className="flex flex-wrap gap-1.5">
+                        {flow.wsBufferSummary.slice(0, 5).map((item) => (
+                          <span
+                            key={item.trackId}
+                            className="rounded-md border border-border bg-foreground px-2 py-0.5 font-mono text-[11px] text-primary"
+                          >
+                            {item.trackId} · {item.pointCount}pt
+                            {item.lastSourceClass ? ` (${item.lastSourceClass})` : ""}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ) : flow.inputMode === "track_get" ? (
                 <div className="grid grid-cols-1 gap-3 rounded-xl border border-border bg-background/60 p-3 sm:grid-cols-2">
                   <div>
                     <label

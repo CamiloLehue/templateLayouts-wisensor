@@ -106,6 +106,7 @@ describe("TrackOutputPage integration", () => {
   afterEach(() => {
     cleanup();
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
     mockToast.success.mockReset();
     mockToast.error.mockReset();
     mockToast.info.mockReset();
@@ -280,5 +281,111 @@ describe("TrackOutputPage integration", () => {
     expect(
       screen.queryByRole("button", { name: /Generar llave rápida/i }),
     ).not.toBeInTheDocument();
+  });
+
+  it("switches to ws_radar node, buffers multi-radar frames with bolla->boya normalization, and classifies via /v1/classify or /v1/detections", async () => {
+    const classifySpy = vi
+      .spyOn(trackOutputService, "executeClassifyV1")
+      .mockResolvedValue({
+        results: [
+          {
+            track_key: "265-T4497278",
+            final_class: "boya",
+            status: "confiable",
+            prediction: {
+              class: "boya",
+              confidence: 0.88,
+              reliable: true,
+              probs: { boya: 0.88, embarcacion: 0.1, persona: 0.02 },
+              model_id: "rf-prod-12",
+            },
+            source: { raw: "bolla", normalized: "boya" },
+          },
+        ],
+      });
+    const detSpy = vi
+      .spyOn(trackOutputService, "executeDetectionsV1")
+      .mockResolvedValue({
+        received: 1,
+        inserted: 1,
+        tracks: 1,
+        results: [],
+      });
+
+    // Mock WebSocket constructor for live WS ingestion test
+    const socketCloseSpy = vi.fn();
+    const openedUrls: string[] = [];
+    class FakeWebSocket {
+      url: string;
+      close = socketCloseSpy;
+      onopen?: () => void;
+      onmessage?: (ev: { data: string }) => void;
+      onclose?: () => void;
+      constructor(url: string) {
+        this.url = url;
+        openedUrls.push(url);
+      }
+    }
+    vi.stubGlobal("WebSocket", FakeWebSocket);
+
+    const { unmount } = wrap(<TrackOutputPage />);
+
+    // Activate 5th input node: Stream WS (wsRadar)
+    fireEvent.click(
+      await screen.findByRole("button", { name: /Stream WS \(wsRadar\)/i }),
+    );
+
+    const siteInput = screen.getByLabelText(/ID de centro destino/i);
+    fireEvent.change(siteInput, { target: { value: "265" } });
+
+    // Accumulate default multi-radar frame into per-track buffer
+    fireEvent.click(
+      screen.getByRole("button", { name: /Acumular frame en buffer/i }),
+    );
+    expect(await screen.findByText(/T4497278 · 1pt \(boya\)/i)).toBeInTheDocument();
+
+    // Connect live WebSocket URL in memory (token never written to localStorage)
+    fireEvent.change(screen.getByLabelText(/URL WebSocket \(wsRadar\)/i), {
+      target: { value: "ws://192.10.254.111/api-system/wsRadar?token=jwt_secret" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Conectar WS/i }));
+    expect(openedUrls).toEqual([
+      "ws://192.10.254.111/api-system/wsRadar?token=jwt_secret",
+    ]);
+    expect(localStorage.length).toBe(0);
+
+    // Execute real /v1/classify with buffered wsRadar points
+    fireEvent.change(screen.getByLabelText(/X-API-Key de acceso/i), {
+      target: { value: "wsa_live_ws" },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: /Ejecutar contra API real/i }),
+    );
+    await waitFor(() => {
+      expect(classifySpy).toHaveBeenCalledTimes(1);
+    });
+    const sentPayload = classifySpy.mock.calls[0][1] as {
+      points: Array<Record<string, unknown>>;
+    };
+    expect(sentPayload.points[0].track_id).toBe("T4497278");
+    expect(sentPayload.points[0].clasificacion).toBe("boya");
+
+    // Switching target action to Ingesta (/v1/detections) still gates on ConfirmDialog
+    fireEvent.click(
+      screen.getByRole("button", { name: /Ingestar en \/v1\/detections/i }),
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: /Ejecutar contra API real/i }),
+    );
+    expect(detSpy).not.toHaveBeenCalled();
+    fireEvent.click(
+      screen.getByRole("button", { name: /Sí, ingerir y clasificar/i }),
+    );
+    await waitFor(() => {
+      expect(detSpy).toHaveBeenCalledTimes(1);
+    });
+
+    unmount();
+    expect(socketCloseSpy).toHaveBeenCalled();
   });
 });

@@ -4,6 +4,7 @@ import {
   IconApi,
   IconBolt,
   IconBrain,
+  IconBroadcast,
   IconCheck,
   IconCube,
   IconFileCode,
@@ -27,7 +28,7 @@ interface InputNodeMeta {
   id: TrackOutputInputMode;
   title: string;
   endpoint: string;
-  scope: "read" | "ingest";
+  scope: "read" | "ingest" | "live";
   icon: ReactNode;
 }
 
@@ -59,6 +60,13 @@ const INPUT_NODES: readonly InputNodeMeta[] = [
     endpoint: "GET /v1/tracks/{id}",
     scope: "read",
     icon: <IconApi size={16} />,
+  },
+  {
+    id: "ws_radar",
+    title: "Stream WS (wsRadar)",
+    endpoint: "wsRadar → /v1/*",
+    scope: "live",
+    icon: <IconBroadcast size={16} />,
   },
 ];
 

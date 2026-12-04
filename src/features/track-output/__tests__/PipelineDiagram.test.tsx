@@ -70,6 +70,13 @@ describe("PipelineDiagram", () => {
     fireEvent.click(detectionsInputBtn);
     expect(onSelectInput).toHaveBeenCalledWith("detections");
 
+    const wsInputBtn = screen.getByRole("button", {
+      name: /Stream WS \(wsRadar\)/i,
+    });
+    expect(wsInputBtn).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(wsInputBtn);
+    expect(onSelectInput).toHaveBeenCalledWith("ws_radar");
+
     const nativeOutBtn = screen.getByRole("button", {
       name: /Contrato Nativo JSON v1/i,
     });
