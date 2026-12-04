@@ -18,3 +18,8 @@ export {
   type ConfirmDialogProps,
   type ConfirmDialogVariant,
 } from "./ConfirmDialog";
+export {
+  BentoTile,
+  type BentoTileProps,
+  type BentoVariant,
+} from "./BentoTile";
