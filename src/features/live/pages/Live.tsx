@@ -16,7 +16,7 @@ import {
   resolveMapInstance,
   type GeoJsonZoneInput,
 } from "@/components/baseMap";
-import { Alert, Button, Input } from "@/components/ui";
+import { Alert, BentoTile, Button, Input } from "@/components/ui";
 import { AnalyzerSessionBridge, usePermissions } from "@/features/auth";
 import {
   SiteInlineName,
@@ -557,106 +557,126 @@ export function LivePage() {
         </div>
       </TopBar>
 
-      <div className="grid grid-cols-2 gap-1 lg:grid-cols-12 ">
-        {[
-          {
-            label: "Radares en vivo",
-            value: `${fmtNum(byStatus.en_vivo ?? 0)} / ${fmtNum(withDataCount)}`,
-            sub: `${fmtNum(sites.length)} centros registrados`,
-            accent: "#10b981",
-          },
-          {
-            label: "Tracks · 10 min",
-            value: fmtNum(totals.tracks_10m),
-            sub: `${fmtNum(totals.relevant_10m)} embarcaciones / personas`,
-          },
-          {
-            label: "Posiciones · 10 min",
-            value: fmtNum(totals.positions_10m),
-            sub: `${fmtNum(totals.positions_10m / 10, 0)} por minuto`,
-          },
-          {
-            label: "Alertas · 24 h",
-            value: fmtNum(summary?.last_24h ?? 0),
-            sub: `${fmtNum(summary?.new ?? 0)} sin revisar`,
-            accent: (summary?.new ?? 0) > 0 ? "#ef4444" : undefined,
-          },
-          {
-            label: "Clase dominante · 1 h",
-            value: topClass?.label ?? "—",
-            sub: topClass ? `${fmtNum(topClass.n)} tracks` : "Sin actividad",
-          },
-        ].map((kpi) => (
-          <div
-            key={kpi.label}
-            className=""
-          >
-            <p className="text-[11px] font-medium uppercase tracking-wide text-secondary">
-              {kpi.label}
-            </p>
-            <p
-              className="mt-1 text-2xl font-bold text-primary"
-              style={kpi.accent ? { color: kpi.accent } : undefined}
+      {/* Fila 1 Bento: 5 KPI Bento cards + Filtros rápidos de estado */}
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
+        <div className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3 lg:col-span-7 lg:grid-cols-5">
+          {[
+            {
+              label: "Radares en vivo",
+              value: `${fmtNum(byStatus.en_vivo ?? 0)} / ${fmtNum(withDataCount)}`,
+              sub: `${fmtNum(sites.length)} centros registrados`,
+              accent: "#10b981",
+              spotlight: false,
+            },
+            {
+              label: "Tracks · 10 min",
+              value: fmtNum(totals.tracks_10m),
+              sub: `${fmtNum(totals.relevant_10m)} embarcaciones / personas`,
+              spotlight: false,
+            },
+            {
+              label: "Posiciones · 10 min",
+              value: fmtNum(totals.positions_10m),
+              sub: `${fmtNum(totals.positions_10m / 10, 0)} por minuto`,
+              spotlight: false,
+            },
+            {
+              label: "Alertas · 24 h",
+              value: fmtNum(summary?.last_24h ?? 0),
+              sub: `${fmtNum(summary?.new ?? 0)} sin revisar`,
+              accent: (summary?.new ?? 0) > 0 ? "#ef4444" : undefined,
+              spotlight: (summary?.new ?? 0) > 0,
+            },
+            {
+              label: "Clase dominante · 1 h",
+              value: topClass?.label ?? "—",
+              sub: topClass ? `${fmtNum(topClass.n)} tracks` : "Sin actividad",
+              spotlight: false,
+            },
+          ].map((kpi) => (
+            <BentoTile
+              key={kpi.label}
+              variant={kpi.spotlight ? "spotlight" : "default"}
+              className="gap-1 p-3.5"
             >
-              {kpi.value}
-            </p>
-            <p className="mt-0.5 text-[11px] text-secondary">{kpi.sub}</p>
-          </div>
-        ))}
+              <p className="text-[11px] font-medium uppercase tracking-wide text-secondary">
+                {kpi.label}
+              </p>
+              <p
+                className="mt-1 truncate text-xl font-bold text-primary sm:text-2xl"
+                style={kpi.accent ? { color: kpi.accent } : undefined}
+              >
+                {kpi.value}
+              </p>
+              <p className="mt-0.5 truncate text-[11px] text-secondary">
+                {kpi.sub}
+              </p>
+            </BentoTile>
+          ))}
+        </div>
 
-        <ul className="col-span-7 justify-end flex lg:flex-nowrap items-center gap-1.5 py-1.5">
-          {(Object.entries(LIVE_STATUS_META) as Array<
-            [LiveSiteStatus, (typeof LIVE_STATUS_META)[LiveSiteStatus]]
-          >).map(([statusKey, meta]) => {
-            const active = siteFilter === statusKey;
-            return (
-              <li key={statusKey}>
-                <button
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => {
-                    setTab("radares");
-                    setSiteFilter(active ? "activos" : statusKey);
-                  }}
-                  className={cn(
-                    "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs transition bg-linear-to-br",
-                    meta.chipClass,
-                    active
-                      ? "ring-2 ring-brand-200/80"
-                      : "opacity-85 hover:opacity-100",
-                  )}
-                >
-                  <span>{meta.shortLabel}</span>
-                  <span className="font-bold text-primary">
-                    {fmtNum(byStatus[statusKey] ?? 0)}
-                  </span>
-                </button>
-              </li>
-            );
-          })}
+        <BentoTile
+          variant="subtle"
+          aria-label="Filtros por estado y alertas"
+          className="justify-center p-3 lg:col-span-5"
+        >
+          <ul className="flex flex-wrap items-center justify-start gap-1.5 lg:justify-end">
+            {(Object.entries(LIVE_STATUS_META) as Array<
+              [LiveSiteStatus, (typeof LIVE_STATUS_META)[LiveSiteStatus]]
+            >).map(([statusKey, meta]) => {
+              const active = siteFilter === statusKey;
+              return (
+                <li key={statusKey}>
+                  <button
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => {
+                      setTab("radares");
+                      setSiteFilter(active ? "activos" : statusKey);
+                    }}
+                    className={cn(
+                      "inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs transition bg-linear-to-br",
+                      meta.chipClass,
+                      active
+                        ? "ring-2 ring-brand-200/80"
+                        : "opacity-85 hover:opacity-100",
+                    )}
+                  >
+                    <span>{meta.shortLabel}</span>
+                    <span className="font-bold text-primary">
+                      {fmtNum(byStatus[statusKey] ?? 0)}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
 
-          <li>
-            <button
-              type="button"
-              aria-pressed={tab === "alertas"}
-              onClick={() => setTab("alertas")}
-              className={cn(
-                "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs transition bg-linear-to-br from-purple-500/15 border-purple-500/40 text-purple-200",
-                tab === "alertas" ? "ring-2 ring-purple-400/80" : "",
-              )}
-            >
-
-              <span>Alertas nuevas</span>
-              <span className="font-bold text-primary">
-                {fmtNum(summary?.new ?? 0)}
-              </span>
-            </button>
-          </li>
-        </ul>
+            <li>
+              <button
+                type="button"
+                aria-pressed={tab === "alertas"}
+                onClick={() => setTab("alertas")}
+                className={cn(
+                  "inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs transition bg-linear-to-br from-purple-500/15 border-purple-500/40 text-purple-200",
+                  tab === "alertas" ? "ring-2 ring-purple-400/80" : "",
+                )}
+              >
+                <span>Alertas nuevas</span>
+                <span className="font-bold text-primary">
+                  {fmtNum(summary?.new ?? 0)}
+                </span>
+              </button>
+            </li>
+          </ul>
+        </BentoTile>
       </div>
 
-      <div className="grid grid-cols-1  lg:grid-cols-12">
-        <div className="relative flex flex-col overflow-hidden bg-foreground lg:col-span-8">
+      {/* Fila 2 Bento: 8 cols Mapa 3D + 4 cols Drawer de Radares y Alertas */}
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
+        <article
+          aria-label="Mapa 3D en vivo"
+          className="relative flex min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-foreground shadow-sm lg:col-span-8"
+        >
           <div className="relative h-152 w-full">
             <BaseMap
               enable3DTerrain
@@ -853,10 +873,13 @@ export function LivePage() {
               )}
             </div>
           </div>
-        </div>
+        </article>
 
-        {/* Right sidebar: Radares / Alertas + Reglas */}
-        <aside className="flex flex-col gap-3 rounded-r-2xl bg-foreground p-3 lg:col-span-4">
+        {/* Right Bento drawer: Radares / Alertas + Reglas */}
+        <article
+          aria-label="Radares y alertas en vivo"
+          className="flex min-w-0 flex-col gap-3 rounded-2xl border border-border bg-foreground p-3.5 shadow-sm lg:col-span-4"
+        >
           <div className="flex items-center gap-2 border-b border-border pb-2">
             <div
               role="group"
@@ -942,7 +965,7 @@ export function LivePage() {
                     <div
                       key={site.id}
                       className={cn(
-                        "flex flex-col gap-2  border bg-background/60 p-3 transition-colors",
+                        "flex flex-col gap-2 rounded-xl border bg-background/60 p-3 transition-colors",
                         isSelected
                           ? "border-brand-200 bg-background"
                           : "border-border hover:border-accent",
@@ -1083,32 +1106,30 @@ export function LivePage() {
               canMutate={canMutate}
             />
           )}
-        </aside>
+        </article>
       </div>
 
-      {/* Global Activity & Class distribution */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <section
+      {/* Fila 3 Bento: Actividad global + Clases última hora (7 + 5 cols) */}
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
+        <BentoTile
           aria-label="Actividad global por minuto"
-          className="rounded-xl border border-border bg-foreground p-4 shadow-xs"
+          title="Actividad global por minuto · última hora"
+          subtitle="Tendencia en vivo de posiciones y tracks"
+          className="lg:col-span-7"
         >
-          <h3 className="mb-2 text-sm font-semibold text-primary">
-            Actividad global por minuto · última hora
-          </h3>
           <LiveActivityChart
             series={overview?.series}
             positionsLabel="Posiciones/min (todos los radares)"
-            height={200}
+            height={210}
           />
-        </section>
+        </BentoTile>
 
-        <section
+        <BentoTile
           aria-label="Clases detectadas en la última hora"
-          className="rounded-xl border border-border bg-foreground p-4 shadow-xs"
+          title="Clases detectadas · última hora (todos los radares)"
+          subtitle="Distribución clasificada en la última hora"
+          className="lg:col-span-5"
         >
-          <h3 className="mb-3 text-sm font-semibold text-primary">
-            Clases detectadas · última hora (todos los radares)
-          </h3>
           <div className="flex flex-col gap-2.5">
             {(overview?.classes ?? []).map((cls) => (
               <div
@@ -1137,19 +1158,19 @@ export function LivePage() {
               </div>
             ))}
             {(overview?.classes ?? []).length === 0 && (
-              <p className="text-xs text-secondary">
+              <p className="py-6 text-center text-xs text-secondary">
                 Sin clases registradas en la última hora.
               </p>
             )}
           </div>
-        </section>
+        </BentoTile>
       </div>
 
-      {/* Selected Site Detail Section */}
-      <section
+      {/* Selected Site Detail Bento Spotlight */}
+      <article
         ref={detailSectionRef}
         aria-label="Detalle de actividad en vivo por radar"
-        className="rounded-xl border border-border bg-foreground/60 p-4"
+        className="rounded-2xl border border-border bg-linear-to-br from-foreground via-foreground to-brand-100/8 p-4 shadow-sm"
       >
         {selectedSite ? (
           <div className="flex flex-col gap-3">
@@ -1196,7 +1217,7 @@ export function LivePage() {
             activos y su mapa de calor 3D en vivo.
           </div>
         )}
-      </section>
+      </article>
 
       <AlertRuleModal
         open={rulesOpen}

@@ -501,4 +501,30 @@ describe("LivePage integration with Mapbox 3D, LiveSitePanel & Alerts", () => {
       await screen.findByText("Reglas de alerta por comportamiento"),
     ).toBeInTheDocument();
   });
+
+  it("renders Live page with styled Bento KPI <article> tiles, 8/4 map+drawer Bento frame, and handles empty classes gracefully", async () => {
+    vi.mocked(liveService.getOverview).mockResolvedValueOnce({
+      ...overviewMock,
+      sites: [],
+      by_status: { en_vivo: 0, retrasado: 0, detenido: 0, sin_datos: 0 },
+      totals: { tracks_10m: 0, tracks_60m: 0, positions_10m: 0, relevant_10m: 0 },
+      classes: [],
+    });
+
+    renderLive();
+
+    expect(await screen.findByText("REPLICACIÓN OK")).toBeInTheDocument();
+    const articles = screen.getAllByRole("article");
+    // 5 KPI Bento tiles + filter strip + map + drawer + 2 charts + detail = >= 8 semantic articles
+    expect(articles.length).toBeGreaterThanOrEqual(8);
+    expect(
+      articles.some((el) => el.className.includes("lg:col-span-8")),
+    ).toBe(true);
+    expect(
+      articles.some((el) => el.className.includes("lg:col-span-4")),
+    ).toBe(true);
+    expect(
+      screen.getByText(/Sin clases registradas en la última hora/i),
+    ).toBeInTheDocument();
+  });
 });
