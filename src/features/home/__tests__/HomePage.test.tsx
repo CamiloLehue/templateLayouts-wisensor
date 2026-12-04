@@ -294,4 +294,26 @@ describe("HomePage integration", () => {
     );
     expect(mockNavigate).toHaveBeenCalledWith("/modelo-ml");
   });
+
+  it("organizes HomePage into Bento Modular Editorial 12-column <article> tiles and handles missing history gracefully", async () => {
+    vi.spyOn(homeService, "pollOverview").mockResolvedValueOnce({
+      ...homeMock,
+      history: undefined,
+    });
+
+    renderHome();
+
+    expect(await screen.findByText(/Tracks detectados hoy/i)).toBeInTheDocument();
+    const articles = screen.getAllByRole("article");
+    expect(articles.length).toBeGreaterThanOrEqual(6);
+    expect(
+      articles.some((el) => el.className.includes("lg:col-span-8")),
+    ).toBe(true);
+    expect(
+      articles.some((el) => el.className.includes("lg:col-span-7")),
+    ).toBe(true);
+    expect(
+      screen.queryByText("Todo lo guardado en este equipo"),
+    ).not.toBeInTheDocument();
+  });
 });

@@ -14,7 +14,7 @@ import {
   IconShip,
   IconUser,
 } from "@tabler/icons-react";
-import { Alert, Button } from "@/components/ui";
+import { Alert, BentoTile, Button } from "@/components/ui";
 import {
   AnalyzerSessionBridge,
   useAuthSession,
@@ -239,287 +239,358 @@ export function HomePage() {
   ];
 
   return (
-    <div className="flex flex-col gap-1 p-4 lg:p-6">
+    <div className="flex flex-col gap-3 p-4 lg:p-6">
       <AnalyzerSessionBridge />
 
-      <section
-        aria-label="Resumen operativo del día"
-        className="flex flex-col justify-between gap-1 pb-5 shadow-xs lg:flex-row lg:items-center"
-      >
-        <div className="max-w-3xl">
-          <p className="text-xs font-medium uppercase tracking-wider text-brand-200">
-            {todayLabel}
-          </p>
-          <h1 className="mt-1 text-2xl font-bold text-primary">
-            {getGreeting()}
-            {firstName ? `, ${firstName}` : ""}.
-          </h1>
-          <p className="mt-1.5 text-sm text-secondary">
-            {repOk ? (
-              <>
-                Todo está funcionando: los datos se copian desde la fuente cada
-                pocos segundos (retraso actual{" "}
-                <strong className="text-primary">
-                  {fmtNum(rep?.lag_s ?? 0)} s
-                </strong>
-                ).{" "}
-              </>
-            ) : (
-              <>
-                Atención: la réplica no se actualiza hace{" "}
-                {Number.isFinite(repAgeSeconds)
-                  ? `${fmtNum(repAgeSeconds / 60)} min`
-                  : "—"}
-                {rep?.error ? ` (${rep.error})` : ""}.{" "}
-              </>
-            )}
-            Hoy van{" "}
-            <strong className="text-primary">{fmtNum(d.tracks)}</strong> tracks
-            en <strong className="text-primary">{fmtNum(d.sites_active)}</strong>{" "}
-            centros
-            {alertsNew > 0 ? (
-              <>
-                , y hay{" "}
-                <strong className="text-rose-400">{fmtNum(alertsNew)}</strong>{" "}
-                alerta{alertsNew === 1 ? "" : "s"} esperando revisión.
-              </>
-            ) : (
-              ", sin alertas pendientes."
-            )}
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-1 shrink-0">
-          {analyzerUser && !modelsQuery.isLoading && (
-            <button
-              type="button"
-              onClick={() => navigate("/modelo-ml")}
-              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition hover:border-accent ${
-                modelReady
-                  ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
-                  : "border-amber-500/40 bg-amber-500/10 text-amber-300"
-              }`}
-            >
-              {modelReady ? <IconCheck size={14} /> : <IconBrain size={14} />}
-              <span>
-                {modelReady
-                  ? `API lista · Modelo activo${accuracyPct !== null ? ` (${accuracyPct}%)` : ""}`
-                  : "API sin modelo activo"}
-              </span>
-            </button>
-          )}
-          <RepoStatusPill />
-          <Button
-            variant="solid"
-            size="md"
-            leftIcon={<IconBroadcast size={16} />}
-            onClick={() => navigate("/live")}
-          >
-            Abrir en vivo
-          </Button>
-          {alertsNew > 0 && (
-            <Button
-              variant="ghost"
-              size="md"
-              leftIcon={<IconAlertTriangle size={16} />}
-              onClick={() => navigate("/live?tab=alertas")}
-            >
-              Revisar {fmtNum(alertsNew)} alertas
-            </Button>
-          )}
-        </div>
-      </section>
-
-      <section
-        aria-label="Siguientes pasos recomendados"
-        className="rounded-xl border border-border bg-foreground p-4 shadow-xs"
-      >
-        <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <IconApi size={17} className="text-brand-200" />
-            <h2 className="text-sm font-semibold text-primary">
-              Siguientes pasos recomendados
-            </h2>
-          </div>
-          <span className="text-[11px] text-secondary">
-            Flujo anti-robo: monitorear centro → validar alertas → entrenar modelo → servir categoría en API
-          </span>
-        </div>
-        <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
-          {guidedSteps.slice(0, 3).map((step) => (
-            <div
-              key={step.title}
-              className="flex flex-col justify-between gap-2 rounded-lg border border-border bg-background/60 p-3"
-            >
-              <div>
-                <p className="text-xs font-semibold text-primary">
-                  {step.title}
-                </p>
-                <p className="mt-0.5 text-xs leading-relaxed text-secondary">
-                  {step.detail}
-                </p>
-              </div>
-              <div>
-                <Button
-                  size="sm"
-                  variant={step.tone === "warn" ? "solid" : "outline"}
-                  onClick={() => navigate(step.to)}
-                >
-                  {step.cta}
-                </Button>
+      {/* Fila 1 Bento: 8 cols Hero Spotlight + 4 cols Últimas alertas */}
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
+        <BentoTile
+          variant="spotlight"
+          aria-label="Resumen operativo del día"
+          className="justify-between lg:col-span-8"
+        >
+          <div className="flex flex-col justify-between gap-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs font-semibold uppercase tracking-wider text-brand-200">
+                {todayLabel}
+              </p>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {analyzerUser && !modelsQuery.isLoading && (
+                  <button
+                    type="button"
+                    onClick={() => navigate("/modelo-ml")}
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition hover:border-accent ${
+                      modelReady
+                        ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
+                        : "border-amber-500/40 bg-amber-500/10 text-amber-300"
+                    }`}
+                  >
+                    {modelReady ? <IconCheck size={14} /> : <IconBrain size={14} />}
+                    <span>
+                      {modelReady
+                        ? `API lista · Modelo activo${accuracyPct !== null ? ` (${accuracyPct}%)` : ""}`
+                        : "API sin modelo activo"}
+                    </span>
+                  </button>
+                )}
+                <RepoStatusPill />
               </div>
             </div>
-          ))}
-        </div>
-      </section>
 
-      <section
-        aria-label="Indicadores del día"
-        className="grid grid-cols-1 gap-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6"
-      >
-        <button
-          type="button"
-          onClick={() => navigate("/panorama")}
-          className="flex flex-col items-start gap-1 rounded-xl border border-border bg-foreground p-3.5 text-left transition hover:border-accent"
-        >
-          <span className="flex items-center gap-1.5 text-xs text-sky-400">
-            <IconActivity size={15} />
-            <span className="font-medium text-secondary">
-              Tracks detectados hoy
-            </span>
-          </span>
-          <span className="text-2xl font-bold text-primary">
-            {fmtNum(d.tracks)}
-          </span>
-          <span className="text-[11px] text-secondary">
-            <DeltaLabel current={d.tracks} previous={d.tracks_prev} />
-          </span>
-        </button>
+            <div className="max-w-3xl">
+              <h1 className="text-2xl font-bold tracking-tight text-primary sm:text-3xl">
+                {getGreeting()}
+                {firstName ? `, ${firstName}` : ""}.
+              </h1>
+              <p className="mt-2 text-sm leading-relaxed text-secondary">
+                {repOk ? (
+                  <>
+                    Todo está funcionando: los datos se copian desde la fuente cada
+                    pocos segundos (retraso actual{" "}
+                    <strong className="text-primary">
+                      {fmtNum(rep?.lag_s ?? 0)} s
+                    </strong>
+                    ).{" "}
+                  </>
+                ) : (
+                  <>
+                    Atención: la réplica no se actualiza hace{" "}
+                    {Number.isFinite(repAgeSeconds)
+                      ? `${fmtNum(repAgeSeconds / 60)} min`
+                      : "—"}
+                    {rep?.error ? ` (${rep.error})` : ""}.{" "}
+                  </>
+                )}
+                Hoy van{" "}
+                <strong className="text-primary">{fmtNum(d.tracks)}</strong> tracks
+                en <strong className="text-primary">{fmtNum(d.sites_active)}</strong>{" "}
+                centros
+                {alertsNew > 0 ? (
+                  <>
+                    , y hay{" "}
+                    <strong className="text-rose-400">{fmtNum(alertsNew)}</strong>{" "}
+                    alerta{alertsNew === 1 ? "" : "s"} esperando revisión.
+                  </>
+                ) : (
+                  ", sin alertas pendientes."
+                )}
+              </p>
+            </div>
 
-        <button
-          type="button"
-          onClick={() => navigate("/verificacion-categorias")}
-          className="flex flex-col items-start gap-1 rounded-xl border border-border bg-foreground p-3.5 text-left transition hover:border-accent"
-        >
-          <span className="flex items-center gap-1.5 text-xs text-rose-400">
-            <IconUser size={15} />
-            <span className="font-medium text-secondary">Personas</span>
-          </span>
-          <span className="text-2xl font-bold text-rose-400">
-            {fmtNum(cls.persona ?? 0)}
-          </span>
-          <span className="text-[11px] text-secondary">
-            {fmtNum(d.tracks ? ((cls.persona ?? 0) / d.tracks) * 100 : 0, 1)}%
-            de los tracks
-          </span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => navigate("/panorama")}
-          className="flex flex-col items-start gap-1 rounded-xl border border-border bg-foreground p-3.5 text-left transition hover:border-accent"
-        >
-          <span className="flex items-center gap-1.5 text-xs text-cyan-400">
-            <IconShip size={15} />
-            <span className="font-medium text-secondary">Embarcaciones</span>
-          </span>
-          <span className="text-2xl font-bold text-cyan-400">
-            {fmtNum(cls.embarcacion ?? 0)}
-          </span>
-          <span className="text-[11px] text-secondary">
-            {fmtNum(
-              d.tracks ? ((cls.embarcacion ?? 0) / d.tracks) * 100 : 0,
-              1,
-            )}
-            % de los tracks
-          </span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => navigate("/live?tab=alertas")}
-          className="flex flex-col items-start gap-1 rounded-xl border border-border bg-foreground p-3.5 text-left transition hover:border-accent"
-        >
-          <span
-            className={`flex items-center gap-1.5 text-xs ${alertsNew > 0 ? "text-rose-400" : "text-emerald-400"
-              }`}
-          >
-            <IconAlertTriangle size={15} />
-            <span className="font-medium text-secondary">
-              Alertas sin revisar
-            </span>
-          </span>
-          <span className="text-2xl font-bold text-primary">
-            {fmtNum(alertsNew)}
-          </span>
-          <span className="text-[11px] text-secondary">
-            {fmtNum(d.alerts_today?.total ?? 0)} generadas hoy
-          </span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => navigate("/live")}
-          className="flex flex-col items-start gap-1 rounded-xl border border-border bg-foreground p-3.5 text-left transition hover:border-accent"
-        >
-          <span className="flex items-center gap-1.5 text-xs text-violet-400">
-            <IconBroadcast size={15} />
-            <span className="font-medium text-secondary">Tracks vivos ahora</span>
-          </span>
-          <span className="text-2xl font-bold text-primary">
-            {d.live ? fmtNum(d.live.tracks) : "—"}
-          </span>
-          <span className="text-[11px] text-secondary">
-            {d.live
-              ? `${fmtNum(d.live.persona)} pers. · ${fmtNum(d.live.embarcacion)} emb.`
-              : "esperando el primer ciclo"}
-          </span>
-        </button>
-
-        {d.history && (
-          <button
-            type="button"
-            onClick={() => navigate("/360?period=vida")}
-            className="flex flex-col items-start gap-1 rounded-xl border border-border bg-foreground p-3.5 text-left transition hover:border-accent"
-          >
-            <span className="flex items-center gap-1.5 text-xs text-emerald-400">
-              <IconHistory size={15} />
-              <span className="font-medium text-secondary">
-                Historia guardada
-              </span>
-            </span>
-            <span className="text-2xl font-bold text-emerald-400">
-              {fmtNum(d.history.days, 0)} días
-            </span>
-            <span className="text-[11px] text-secondary">
-              {fmtNum(d.history.tracks)} tracks desde{" "}
-              {fmtCalendarDay(d.history.from)}
-            </span>
-          </button>
-        )}
-      </section>
-
-      <section
-        aria-label="Actividad horaria, centros más activos e historia"
-        className="grid grid-cols-1 gap-1 xl:grid-cols-3"
-      >
-        <div className="rounded-xl border border-border bg-foreground p-4 shadow-xs">
-          <div className="mb-2 flex items-center justify-between gap-2">
-            <h3 className="text-sm font-semibold text-primary">
-              Actividad de hoy, hora a hora
-            </h3>
-            <span className="text-xs text-secondary">
-              {fmtNum(d.tracks_last_hour)} tracks en la última hora
-            </span>
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <Button
+                variant="solid"
+                size="md"
+                leftIcon={<IconBroadcast size={16} />}
+                onClick={() => navigate("/live")}
+              >
+                Abrir en vivo
+              </Button>
+              {alertsNew > 0 && (
+                <Button
+                  variant="outline"
+                  size="md"
+                  leftIcon={<IconAlertTriangle size={16} />}
+                  onClick={() => navigate("/live?tab=alertas")}
+                >
+                  Revisar {fmtNum(alertsNew)} alertas
+                </Button>
+              )}
+            </div>
           </div>
-          <HomeActivityChart buckets={d.by_hour} height={450} />
-        </div>
+        </BentoTile>
 
-        <div className="rounded-xl border border-border bg-foreground p-4 shadow-xs">
-          <div className="mb-3 flex items-center justify-between gap-2">
-            <h3 className="text-sm font-semibold text-primary">
-              Centros con más movimiento
-            </h3>
+        <BentoTile
+          aria-label="Últimas alertas de hoy"
+          title="Últimas alertas de hoy"
+          subtitle="Acceso directo a validación en vivo"
+          action={
+            <button
+              type="button"
+              onClick={() => navigate("/live?tab=alertas")}
+              className="text-xs font-medium text-brand-200 hover:underline"
+            >
+              ir a alertas →
+            </button>
+          }
+          className="lg:col-span-4"
+        >
+          {recentAlerts.length > 0 ? (
+            <div className="flex flex-col gap-2">
+              {recentAlerts.map((ev) => {
+                const sevColor =
+                  ALERT_SEVERITY_META[ev.severity]?.color ?? "#64748b";
+                return (
+                  <button
+                    key={ev.id}
+                    type="button"
+                    onClick={() => navigate("/live?tab=alertas")}
+                    className="flex items-center justify-between gap-3 rounded-xl border border-border/70 bg-background/60 px-3 py-2.5 text-left text-xs transition hover:border-accent"
+                  >
+                    <span className="flex min-w-0 items-center gap-2.5">
+                      <span
+                        className="inline-block h-2.5 w-2.5 shrink-0 rounded-full"
+                        style={{ backgroundColor: sevColor }}
+                      />
+                      <span className="min-w-0">
+                        <strong className="block truncate text-primary">
+                          {ev.rule_name}
+                        </strong>
+                        <span className="block truncate text-[11px] text-secondary">
+                          {ev.site_name || `Centro ${ev.site_id}`} ·{" "}
+                          {ev.clase || "—"}
+                        </span>
+                      </span>
+                    </span>
+                    <span className="shrink-0 font-mono text-[11px] text-secondary">
+                      {new Date(ev.t * 1000).toLocaleTimeString("es-CL", {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="flex flex-1 items-center justify-center rounded-xl border border-dashed border-border/70 bg-background/40 p-6 text-center text-xs text-secondary">
+              No hubo alertas hoy.
+            </div>
+          )}
+        </BentoTile>
+      </div>
+
+      {/* Fila 2 Bento: 5 cols Mosaico KPI + 7 cols Gráfico horario protagonista */}
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
+        <BentoTile
+          aria-label="Indicadores del día"
+          title="Pulso operativo de hoy"
+          subtitle="Clic en cada indicador para profundizar"
+          className="lg:col-span-5"
+        >
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <button
+              type="button"
+              onClick={() => navigate("/panorama")}
+              className={`flex flex-col items-start gap-1 rounded-xl border border-border/80 bg-background/60 p-3.5 text-left transition hover:border-accent ${
+                d.history ? "" : "sm:col-span-2"
+              }`}
+            >
+              <span className="flex items-center gap-1.5 text-xs text-sky-400">
+                <IconActivity size={15} />
+                <span className="font-medium text-secondary">
+                  Tracks detectados hoy
+                </span>
+              </span>
+              <span className="text-2xl font-bold text-primary">
+                {fmtNum(d.tracks)}
+              </span>
+              <span className="text-[11px] text-secondary">
+                <DeltaLabel current={d.tracks} previous={d.tracks_prev} />
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => navigate("/verificacion-categorias")}
+              className="flex flex-col items-start gap-1 rounded-xl border border-border/80 bg-background/60 p-3.5 text-left transition hover:border-accent"
+            >
+              <span className="flex items-center gap-1.5 text-xs text-rose-400">
+                <IconUser size={15} />
+                <span className="font-medium text-secondary">Personas</span>
+              </span>
+              <span className="text-2xl font-bold text-rose-400">
+                {fmtNum(cls.persona ?? 0)}
+              </span>
+              <span className="text-[11px] text-secondary">
+                {fmtNum(d.tracks ? ((cls.persona ?? 0) / d.tracks) * 100 : 0, 1)}%
+                de los tracks
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => navigate("/panorama")}
+              className="flex flex-col items-start gap-1 rounded-xl border border-border/80 bg-background/60 p-3.5 text-left transition hover:border-accent"
+            >
+              <span className="flex items-center gap-1.5 text-xs text-cyan-400">
+                <IconShip size={15} />
+                <span className="font-medium text-secondary">Embarcaciones</span>
+              </span>
+              <span className="text-2xl font-bold text-cyan-400">
+                {fmtNum(cls.embarcacion ?? 0)}
+              </span>
+              <span className="text-[11px] text-secondary">
+                {fmtNum(
+                  d.tracks ? ((cls.embarcacion ?? 0) / d.tracks) * 100 : 0,
+                  1,
+                )}
+                % de los tracks
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => navigate("/live?tab=alertas")}
+              className="flex flex-col items-start gap-1 rounded-xl border border-border/80 bg-background/60 p-3.5 text-left transition hover:border-accent"
+            >
+              <span
+                className={`flex items-center gap-1.5 text-xs ${alertsNew > 0 ? "text-rose-400" : "text-emerald-400"}`}
+              >
+                <IconAlertTriangle size={15} />
+                <span className="font-medium text-secondary">
+                  Alertas sin revisar
+                </span>
+              </span>
+              <span className="text-2xl font-bold text-primary">
+                {fmtNum(alertsNew)}
+              </span>
+              <span className="text-[11px] text-secondary">
+                {fmtNum(d.alerts_today?.total ?? 0)} generadas hoy
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => navigate("/live")}
+              className="flex flex-col items-start gap-1 rounded-xl border border-border/80 bg-background/60 p-3.5 text-left transition hover:border-accent"
+            >
+              <span className="flex items-center gap-1.5 text-xs text-violet-400">
+                <IconBroadcast size={15} />
+                <span className="font-medium text-secondary">Tracks vivos ahora</span>
+              </span>
+              <span className="text-2xl font-bold text-primary">
+                {d.live ? fmtNum(d.live.tracks) : "—"}
+              </span>
+              <span className="text-[11px] text-secondary">
+                {d.live
+                  ? `${fmtNum(d.live.persona)} pers. · ${fmtNum(d.live.embarcacion)} emb.`
+                  : "esperando el primer ciclo"}
+              </span>
+            </button>
+
+            {d.history && (
+              <button
+                type="button"
+                onClick={() => navigate("/360?period=vida")}
+                className="flex flex-col items-start gap-1 rounded-xl border border-border/80 bg-background/60 p-3.5 text-left transition hover:border-accent"
+              >
+                <span className="flex items-center gap-1.5 text-xs text-emerald-400">
+                  <IconHistory size={15} />
+                  <span className="font-medium text-secondary">
+                    Historia guardada
+                  </span>
+                </span>
+                <span className="text-2xl font-bold text-emerald-400">
+                  {fmtNum(d.history.days, 0)} días
+                </span>
+                <span className="text-[11px] text-secondary">
+                  {fmtNum(d.history.tracks)} tracks desde{" "}
+                  {fmtCalendarDay(d.history.from)}
+                </span>
+              </button>
+            )}
+          </div>
+        </BentoTile>
+
+        <BentoTile
+          aria-label="Actividad horaria de hoy"
+          title="Actividad de hoy, hora a hora"
+          subtitle="Distribución por categoría detectada"
+          badge={
+            <span className="rounded-full border border-border bg-background px-2.5 py-0.5 text-[11px] font-medium text-secondary">
+              {fmtNum(d.tracks_last_hour)} tracks última h
+            </span>
+          }
+          className="justify-between lg:col-span-7"
+        >
+          <HomeActivityChart buckets={d.by_hour} height={360} />
+        </BentoTile>
+      </div>
+
+      {/* Fila 3 Bento: 4+4+4 (o 6+6 sin historia) Siguientes pasos · Centros · Equipo */}
+      <div className="grid grid-cols-1 gap-3 xl:grid-cols-12">
+        <BentoTile
+          variant="subtle"
+          aria-label="Siguientes pasos recomendados"
+          title="Siguientes pasos recomendados"
+          subtitle="Flujo anti-robo: monitorear → validar → modelo → API"
+          badge={<IconApi size={16} className="text-brand-200" />}
+          className={d.history ? "xl:col-span-4" : "xl:col-span-6"}
+        >
+          <div className="flex flex-1 flex-col gap-2">
+            {guidedSteps.slice(0, 3).map((step) => (
+              <div
+                key={step.title}
+                className="flex flex-col justify-between gap-2 rounded-xl border border-border bg-foreground p-3"
+              >
+                <div>
+                  <p className="text-xs font-semibold text-primary">
+                    {step.title}
+                  </p>
+                  <p className="mt-0.5 text-xs leading-relaxed text-secondary">
+                    {step.detail}
+                  </p>
+                </div>
+                <div>
+                  <Button
+                    size="sm"
+                    variant={step.tone === "warn" ? "solid" : "outline"}
+                    onClick={() => navigate(step.to)}
+                  >
+                    {step.cta}
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </BentoTile>
+
+        <BentoTile
+          aria-label="Centros con más movimiento"
+          title="Centros con más movimiento"
+          subtitle="Ranking diario por volumen de tracks"
+          action={
             <button
               type="button"
               onClick={() => navigate("/360")}
@@ -527,14 +598,16 @@ export function HomePage() {
             >
               ver todos →
             </button>
-          </div>
+          }
+          className={d.history ? "xl:col-span-4" : "xl:col-span-6"}
+        >
           <div className="flex flex-col gap-2">
             {(d.top_sites ?? []).map((site) => (
               <button
                 key={site.site_id}
                 type="button"
                 onClick={() => navigate(`/360?site=${site.site_id}`)}
-                className="flex flex-col gap-1 rounded-lg border border-border/70 bg-background/50 p-2.5 text-left transition hover:border-accent"
+                className="flex flex-col gap-1.5 rounded-xl border border-border/70 bg-background/60 p-3 text-left transition hover:border-accent"
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="truncate text-xs font-semibold text-primary">
@@ -561,27 +634,29 @@ export function HomePage() {
               </p>
             )}
           </div>
-        </div>
+        </BentoTile>
 
         {d.history && (
-          <div className="flex flex-col justify-between gap-3 rounded-xl border border-border bg-foreground p-4 shadow-xs">
-            <div>
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="text-sm font-semibold text-primary">
-                  Todo lo guardado en este equipo
-                </h3>
-                <span
-                  className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${repOk
+          <BentoTile
+            aria-label="Todo lo guardado en este equipo"
+            title="Todo lo guardado en este equipo"
+            badge={
+              <span
+                className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                  repOk
                     ? "bg-emerald-500/15 text-emerald-300"
                     : "bg-red-500/15 text-red-300"
-                    }`}
-                >
-                  {repOk
-                    ? `copiando · ${fmtNum(rep?.lag_s ?? 0)} s`
-                    : "réplica detenida"}
-                </span>
-              </div>
-              <p className="mt-1.5 text-xs text-secondary">
+                }`}
+              >
+                {repOk
+                  ? `copiando · ${fmtNum(rep?.lag_s ?? 0)} s`
+                  : "réplica detenida"}
+              </span>
+            }
+            className="justify-between xl:col-span-4"
+          >
+            <div>
+              <p className="text-xs text-secondary">
                 Desde el{" "}
                 <strong className="text-primary">
                   {fmtCalendarDay(d.history.from)}
@@ -612,7 +687,7 @@ export function HomePage() {
                 ].map((stat) => (
                   <div
                     key={stat.lbl}
-                    className="rounded-lg border border-border/60 bg-background/50 p-2"
+                    className="rounded-xl border border-border/60 bg-background/60 p-2.5"
                   >
                     <p
                       className={`font-mono text-sm font-bold text-primary ${stat.cls ?? ""}`}
@@ -648,98 +723,45 @@ export function HomePage() {
                 </Button>
               </div>
             </div>
-          </div>
+          </BentoTile>
         )}
-      </section>
+      </div>
 
-      <section aria-label="Accesos rápidos" className="flex flex-col gap-2">
-        <h3 className="text-sm font-semibold text-primary">
-          ¿Qué quieres hacer?
-        </h3>
-        <div className="grid grid-cols-1 gap-1 sm:grid-cols-2 lg:grid-cols-3">
-          {QUICK_ACTIONS.map((action) => (
-            <button
-              key={action.title}
-              type="button"
-              onClick={() => navigate(action.to)}
-              className="flex items-start gap-3 rounded-xl border border-border bg-foreground p-3.5 text-left transition hover:border-accent"
-            >
-              <span className="rounded-lg border border-border bg-background p-2 text-brand-200">
-                {action.icon}
-              </span>
-              <span className="flex flex-col gap-0.5">
-                <strong className="text-xs font-semibold text-primary">
-                  {action.title}
-                </strong>
-                <span className="text-xs text-secondary">{action.text}</span>
-              </span>
-            </button>
-          ))}
-        </div>
-      </section>
-
-      <div className="grid grid-cols-1 gap-1 xl:grid-cols-2">
-        <section
-          aria-label="Últimas alertas de hoy"
-          className="rounded-xl border border-border bg-foreground p-4 shadow-xs"
+      {/* Fila 4 Bento: 5 cols Accesos rápidos + 7 cols Cobertura fuente */}
+      <div className="grid grid-cols-1 gap-3 xl:grid-cols-12">
+        <BentoTile
+          aria-label="Accesos rápidos"
+          title="¿Qué quieres hacer?"
+          subtitle="Atajos operativos del sistema"
+          className="xl:col-span-5"
         >
-          <div className="mb-3 flex items-center justify-between gap-2">
-            <h3 className="text-sm font-semibold text-primary">
-              Últimas alertas de hoy
-            </h3>
-            <button
-              type="button"
-              onClick={() => navigate("/live?tab=alertas")}
-              className="text-xs font-medium text-brand-200 hover:underline"
-            >
-              ir a alertas →
-            </button>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {QUICK_ACTIONS.map((action) => (
+              <button
+                key={action.title}
+                type="button"
+                onClick={() => navigate(action.to)}
+                className="flex items-start gap-3 rounded-xl border border-border/80 bg-background/60 p-3 text-left transition hover:border-accent"
+              >
+                <span className="shrink-0 rounded-lg border border-border bg-foreground p-2 text-brand-200">
+                  {action.icon}
+                </span>
+                <span className="flex min-w-0 flex-col gap-0.5">
+                  <strong className="text-xs font-semibold text-primary">
+                    {action.title}
+                  </strong>
+                  <span className="text-xs leading-snug text-secondary">
+                    {action.text}
+                  </span>
+                </span>
+              </button>
+            ))}
           </div>
-          {recentAlerts.length > 0 ? (
-            <div className="flex flex-col gap-2">
-              {recentAlerts.map((ev) => {
-                const sevColor =
-                  ALERT_SEVERITY_META[ev.severity]?.color ?? "#64748b";
-                return (
-                  <button
-                    key={ev.id}
-                    type="button"
-                    onClick={() => navigate("/live?tab=alertas")}
-                    className="flex items-center justify-between gap-3 rounded-lg border border-border/70 bg-background/50 px-3 py-2 text-left text-xs transition hover:border-accent"
-                  >
-                    <span className="flex min-w-0 items-center gap-2.5">
-                      <span
-                        className="inline-block h-2.5 w-2.5 shrink-0 rounded-full"
-                        style={{ backgroundColor: sevColor }}
-                      />
-                      <span className="min-w-0">
-                        <strong className="block truncate text-primary">
-                          {ev.rule_name}
-                        </strong>
-                        <span className="block truncate text-[11px] text-secondary">
-                          {ev.site_name || `Centro ${ev.site_id}`} ·{" "}
-                          {ev.clase || "—"}
-                        </span>
-                      </span>
-                    </span>
-                    <span className="shrink-0 font-mono text-[11px] text-secondary">
-                      {new Date(ev.t * 1000).toLocaleTimeString("es-CL", {
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          ) : (
-            <p className="py-6 text-center text-xs text-secondary">
-              No hubo alertas hoy.
-            </p>
-          )}
-        </section>
+        </BentoTile>
 
-        <DataCoverageCard compact admin={isAdmin} />
+        <div className="min-w-0 xl:col-span-7">
+          <DataCoverageCard compact admin={isAdmin} />
+        </div>
       </div>
     </div>
   );
