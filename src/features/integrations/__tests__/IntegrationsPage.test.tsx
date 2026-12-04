@@ -173,6 +173,9 @@ describe("IntegrationsPage admin RBAC & flows", () => {
 
     expect(await screen.findByText("NVR Muelle")).toBeInTheDocument();
     expect(screen.getByText(/Flujo de categorización API/i)).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: /Abrir flujo visual en Salidas API/i }),
+    ).toHaveAttribute("href", "/salida-tracks");
 
     const sandboxKeyInput = screen.getByLabelText(/X-API-Key para prueba/i);
     const payloadArea = screen.getByLabelText(/Payload JSON para \/v1\/classify/i);

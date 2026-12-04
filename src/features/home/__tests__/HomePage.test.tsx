@@ -295,6 +295,43 @@ describe("HomePage integration", () => {
     expect(mockNavigate).toHaveBeenCalledWith("/modelo-ml");
   });
 
+  it("routes non-admins from guided steps and quick actions to /salida-tracks", async () => {
+    mockPerms.isAdmin = false;
+    mockPerms.analyzerUser = {
+      id: 2,
+      email: "operador@wisensor.cl",
+      name: "Operador",
+      role: "viewer",
+    } as never;
+    vi.spyOn(mlModelService, "listModels").mockResolvedValue({
+      active: "rf-2026-12",
+      models: [
+        {
+          id: "rf-2026-12",
+          created_at: nowEpoch - 3600,
+          active: true,
+          n_samples: 420,
+          classes: ["persona", "embarcacion", "boya"],
+          accuracy: 0.94,
+          macro_f1: 0.92,
+        },
+      ],
+    });
+
+    renderHome();
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: /Abrir Salidas API/i }),
+    );
+    expect(mockNavigate).toHaveBeenCalledWith("/salida-tracks");
+
+    mockNavigate.mockReset();
+    fireEvent.click(
+      screen.getByRole("button", { name: /Salida de tracks API/i }),
+    );
+    expect(mockNavigate).toHaveBeenCalledWith("/salida-tracks");
+  });
+
   it("organizes HomePage into Bento Modular Editorial 12-column <article> tiles and handles missing history gracefully", async () => {
     vi.spyOn(homeService, "pollOverview").mockResolvedValueOnce({
       ...homeMock,

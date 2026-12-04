@@ -14,6 +14,7 @@ import { ReviewPage } from "@/features/review";
 import { SiteIntelPage } from "@/features/site-intel";
 import { SitesPage } from "@/features/sites";
 import { SourcesPage } from "@/features/sources";
+import { TrackOutputPage } from "@/features/track-output";
 import { TracksPage } from "@/features/tracks";
 import { VisionPage } from "@/features/video-analytics";
 import { GeoAnalysisPage, RelationsPage, WorkspacePage } from "@/features/workspace";
@@ -33,6 +34,7 @@ describe("ConfigServer", () => {
       "/verificacion-categorias",
       "/modelo-ml",
       "/integraciones",
+      "/salida-tracks",
       "/sitios",
       "/zonas",
       "/repositorio",
@@ -100,6 +102,17 @@ describe("ConfigServer", () => {
       name: "API e Integraciones",
       category: "api y modelo",
       component: IntegrationsPage,
+      state: true,
+    });
+
+    const trackOutput = useConfigApp.NAVIGATION_APP.find(
+      (item) => item.link === "/salida-tracks",
+    );
+    expect(trackOutput).toMatchObject({
+      id: 13,
+      name: "Salidas API",
+      category: "api y modelo",
+      component: TrackOutputPage,
       state: true,
     });
 
@@ -251,6 +264,7 @@ describe("ConfigServer", () => {
       "/verificacion-categorias",
       "/modelo-ml",
       "/integraciones",
+      "/salida-tracks",
       "/sitios",
       "/zonas",
       "/repositorio",

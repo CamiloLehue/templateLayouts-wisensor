@@ -237,9 +237,10 @@ Navegador (React + Vite :3001)
   - `WorkflowContextBar`: conecta el pipeline `Revisión → Verificación Categorías → Modelo ML → API /v1/classify` y `Centros ↔ Zonas ↔ 360` preservando parámetros `site`/`track`.
   - `HelpHint`: explicaciones contextuales no intrusivas en español operativo.
   - `ConfirmDialog`: reemplazo accesible de `window.confirm` para revocación/eliminación de API keys, NVRs y activación/eliminación de modelos ML.
-- **Inicio guiado + Sandbox API (`/`, `/integraciones`):**
-  - `HomePage` muestra estado de disponibilidad del modelo ML para la API `/api/v1/classify` y tarjetas dinámicas **Siguientes pasos recomendados**.
-  - `IntegrationsPage` incluye `<ApiClassifySandbox />` para validar en vivo `POST /api/v1/classify` con cabecera `X-API-Key` (relleno en memoria al emitir una llave, sin guardar secretos en `localStorage`) y presets de payload (`tracks` / `points`).
+- **Inicio guiado + Sandbox API + Salidas API (`/`, `/integraciones`, `/salida-tracks`):**
+  - `HomePage` muestra estado de disponibilidad del modelo ML para la API `/api/v1/classify`, tarjetas dinámicas **Siguientes pasos recomendados** y acceso directo a `/salida-tracks` para operadores.
+  - `IntegrationsPage` incluye `<ApiClassifySandbox />` para validar en vivo `POST /api/v1/classify` con cabecera `X-API-Key` (relleno en memoria al emitir una llave, sin guardar secretos en `localStorage`) y acceso directo al flujo visual en `/salida-tracks`.
+  - `TrackOutputPage` (`src/features/track-output/`, ruta `/salida-tracks`) representa de manera visual el flujo `Entrada JSON (/v1/classify o /v1/detections) → Plataforma Analyzer (Normalización, Modelo ML + Regla Anti-Robo Opción A) → Salida JSON lista para sistemas externos`, con modo simulación sin llave, ejecución real contra `/api/v1/*`, trazabilidad de probabilidades/video y snippets dinámicos en `cURL`, `TypeScript` y `Python`.
 - **Divulgación progresiva (`Opciones avanzadas`):** aplicada en formularios densos de calibración (`GeoAnalysisPage`, `OperationalReportForm`) junto a **Consultas rápidas** SQL en `WorkspacePage`.
 
 ---

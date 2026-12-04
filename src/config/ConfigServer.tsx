@@ -1,7 +1,7 @@
 //  Configuración de empresa
 import logoWhite from "@/assets/company/AST-LOGO_BLANCO.png";
 import logoBlack from "@/assets/company/AST-LOGO_NEGRO.png";
-import { IconBrain, IconBrandParsinta, IconCapStraight, IconCategory, IconChecklist, IconCirclesRelation, IconDatabase, IconEaseInOutControlPoints, IconFileAnalytics, IconFlagCheck, IconHexagonLetterA, IconHexagonLetterZ, IconLayoutDashboard, IconLivePhoto, IconLiveView, IconPackageImport, IconPlugConnected, IconView360Number } from "@tabler/icons-react";
+import { IconApi, IconBrain, IconBrandParsinta, IconCapStraight, IconCategory, IconChecklist, IconCirclesRelation, IconDatabase, IconEaseInOutControlPoints, IconFileAnalytics, IconFlagCheck, IconHexagonLetterA, IconHexagonLetterZ, IconLayoutDashboard, IconLivePhoto, IconLiveView, IconPackageImport, IconPlugConnected, IconView360Number } from "@tabler/icons-react";
 import React from "react";
 import { CasesPage } from "@/features/cases";
 import { ClassCheckPage, ModelPage } from "@/features/classification";
@@ -14,6 +14,7 @@ import { ReviewPage } from "@/features/review";
 import { SiteIntelPage } from "@/features/site-intel";
 import { SitesPage } from "@/features/sites";
 import { SourcesPage } from "@/features/sources";
+import { TrackOutputPage } from "@/features/track-output";
 import { TracksPage } from "@/features/tracks";
 import { VisionPage } from "@/features/video-analytics";
 import { GeoAnalysisPage, RelationsPage, WorkspacePage } from "@/features/workspace";
@@ -152,6 +153,16 @@ export const NAVIGATION_DATA: NavigationItem[] = [
     category: "api y modelo",
     icon: IconPlugConnected,
     component: IntegrationsPage,
+    target: false,
+    state: true,
+  },
+  {
+    id: 13,
+    name: "Salidas API",
+    link: "/salida-tracks",
+    category: "api y modelo",
+    icon: IconApi,
+    component: TrackOutputPage,
     target: false,
     state: true,
   },

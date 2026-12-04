@@ -8,7 +8,6 @@ import {
   IconBroadcast,
   IconChartDots3,
   IconCheck,
-  IconFileAnalytics,
   IconHistory,
   IconScale,
   IconShip,
@@ -67,10 +66,10 @@ const QUICK_ACTIONS: readonly QuickAction[] = [
     icon: <IconScale size={18} />,
   },
   {
-    title: "Centro 360 e informes",
-    text: "Diagnóstico completo por centro y dossier PDF del período.",
-    to: "/360",
-    icon: <IconFileAnalytics size={18} />,
+    title: "Salida de tracks API",
+    text: "Flujo visual de entrada JSON, verificación Analyzer y formato de salida anti-robo.",
+    to: "/salida-tracks",
+    icon: <IconApi size={18} />,
   },
 ];
 
@@ -218,16 +217,27 @@ export function HomePage() {
           tone: "warn" as const,
         },
       ]
-      : [
-        {
-          title: "Probar categorización vía API",
-          detail:
-            "Envía un JSON de tracks al sandbox /api/v1/classify y revisa la categoría devuelta.",
-          cta: "Probar API /v1/classify",
-          to: "/integraciones",
-          tone: modelReady ? ("ok" as const) : ("neutral" as const),
-        },
-      ]),
+      : isAdmin
+        ? [
+          {
+            title: "Probar categorización vía API",
+            detail:
+              "Envía un JSON de tracks al sandbox /api/v1/classify y revisa la categoría devuelta.",
+            cta: "Probar API /v1/classify",
+            to: "/integraciones",
+            tone: modelReady ? ("ok" as const) : ("neutral" as const),
+          },
+        ]
+        : [
+          {
+            title: "Explorar salida de tracks API",
+            detail:
+              "Visualiza cómo entra, verifica y sale cada track clasificado en JSON (con simulación incluida).",
+            cta: "Abrir Salidas API",
+            to: "/salida-tracks",
+            tone: modelReady ? ("ok" as const) : ("neutral" as const),
+          },
+        ]),
     {
       title: "Etiquetar y verificar categorías",
       detail:

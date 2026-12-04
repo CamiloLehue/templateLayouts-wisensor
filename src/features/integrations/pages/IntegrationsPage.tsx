@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { Link } from "react-router";
 import { IconCamera, IconPencil, IconPlugConnected, IconPlus, IconTrash } from "@tabler/icons-react";
 import { Alert, Button, ConfirmDialog, WorkflowContextBar } from "@/components/ui";
 import { DataTableWidget, type TableColumn } from "@/components/widgets";
@@ -167,15 +168,23 @@ export default function IntegrationsPage() {
           </div>
         </div>
 
-        <Button
-          type="button"
-          size="sm"
-          variant="solid"
-          leftIcon={<IconPlus size={15} />}
-          onClick={() => setEditingNvr("new")}
-        >
-          + NVR
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            to="/salida-tracks"
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-background px-3 text-xs font-medium text-primary transition-colors hover:border-sky-500/60"
+          >
+            Abrir flujo visual en Salidas API →
+          </Link>
+          <Button
+            type="button"
+            size="sm"
+            variant="solid"
+            leftIcon={<IconPlus size={15} />}
+            onClick={() => setEditingNvr("new")}
+          >
+            + NVR
+          </Button>
+        </div>
       </section>
 
       {nvrsQuery.isError && (
