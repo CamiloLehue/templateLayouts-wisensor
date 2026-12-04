@@ -1,14 +1,18 @@
 import { useMemo, useState } from "react";
 import { IconCopy, IconKey, IconTrash } from "@tabler/icons-react";
-import { Button } from "@/components/ui";
+import { Button, ConfirmDialog } from "@/components/ui";
 import { DataTableWidget, type TableColumn } from "@/components/widgets";
 import { useToast } from "@/libs/sonner";
 import { fmtDate } from "@/utils/format";
 import { useApiKeyActions, useApiKeysList } from "../hooks/useIntegrations";
 import type { ApiKeySummary, CreatedApiKeyResponse } from "../types/integrations.types";
 
+export interface ApiKeysPanelProps {
+  onKeyCreated?: (created: CreatedApiKeyResponse) => void;
+}
+
 /** Admin-only `/v1` API key generator, scope selector, and revocation panel. */
-export function ApiKeysPanel() {
+export function ApiKeysPanel({ onKeyCreated }: ApiKeysPanelProps) {
   const toast = useToast();
   const keysQuery = useApiKeysList(true);
   const { create, revoke, remove } = useApiKeyActions();
@@ -16,6 +20,11 @@ export function ApiKeysPanel() {
   const [name, setName] = useState("");
   const [scopes, setScopes] = useState<string[]>(["read"]);
   const [freshKey, setFreshKey] = useState<CreatedApiKeyResponse | null>(null);
+  const [pendingAction, setPendingAction] = useState<
+    | { type: "revoke"; row: ApiKeySummary }
+    | { type: "delete"; row: ApiKeySummary }
+    | null
+  >(null);
 
   const scopeMap = keysQuery.data?.scopes ?? {};
   const keys = keysQuery.data?.keys ?? [];
@@ -32,6 +41,7 @@ export function ApiKeysPanel() {
     if (!name.trim()) return;
     const created = await create.mutateAsync({ name: name.trim(), scopes });
     setFreshKey(created);
+    onKeyCreated?.(created);
     setName("");
   };
 
@@ -92,7 +102,7 @@ export function ApiKeysPanel() {
       {
         key: "id",
         header: "Acciones",
-        render: (val, row) => (
+        render: (_val, row) => (
           <div className="flex items-center gap-1.5">
             {!row.revoked && (
               <Button
@@ -102,7 +112,7 @@ export function ApiKeysPanel() {
                 disabled={revoke.isPending}
                 onClick={(e) => {
                   e.stopPropagation();
-                  void revoke.mutateAsync(String(val));
+                  setPendingAction({ type: "revoke", row });
                 }}
               >
                 Revocar
@@ -112,12 +122,11 @@ export function ApiKeysPanel() {
               type="button"
               size="sm"
               variant="danger"
+              aria-label={`Eliminar llave ${row.name}`}
               disabled={remove.isPending}
               onClick={(e) => {
                 e.stopPropagation();
-                if (window.confirm(`¿Eliminar la llave ${row.name}?`)) {
-                  void remove.mutateAsync(String(val));
-                }
+                setPendingAction({ type: "delete", row });
               }}
             >
               <IconTrash size={13} />
@@ -213,6 +222,38 @@ export function ApiKeysPanel() {
         columns={columns}
         pageSize={8}
         rowKey={(row) => row.id}
+      />
+
+      <ConfirmDialog
+        open={Boolean(pendingAction)}
+        title={
+          pendingAction?.type === "revoke"
+            ? "Revocar llave de API"
+            : "Eliminar llave de API"
+        }
+        description={
+          pendingAction?.type === "revoke"
+            ? `¿Revocar "${pendingAction.row.name}"? Los sistemas que usen esta credencial dejarán de autenticarse en /api/v1.`
+            : `¿Eliminar permanentemente "${pendingAction?.row.name ?? ""}"? Esta acción no se puede deshacer.`
+        }
+        confirmLabel={
+          pendingAction?.type === "revoke" ? "Sí, revocar" : "Sí, eliminar"
+        }
+        variant="danger"
+        isConfirming={revoke.isPending || remove.isPending}
+        onCancel={() => setPendingAction(null)}
+        onConfirm={() => {
+          if (!pendingAction) return;
+          const target = pendingAction;
+          void (async () => {
+            if (target.type === "revoke") {
+              await revoke.mutateAsync(target.row.id);
+            } else {
+              await remove.mutateAsync(target.row.id);
+            }
+            setPendingAction(null);
+          })();
+        }}
       />
     </section>
   );

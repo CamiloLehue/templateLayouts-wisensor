@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
-import { Alert, Button } from "@/components/ui";
+import { Alert, Button, HelpHint, WorkflowContextBar } from "@/components/ui";
 import { AnalyzerSessionBridge } from "@/features/auth";
 import { getErrorMessage } from "@/services/analyzerHttp";
 import { fmtDate, fmtNum } from "@/utils/format";
@@ -425,6 +425,11 @@ export function ClassCheckPage() {
   return (
     <div className="flex flex-col gap-4 p-4 lg:p-6">
       <AnalyzerSessionBridge />
+      <WorkflowContextBar
+        title="Flujo de categorización API"
+        currentStep="classcheck"
+        nextStep={{ label: "Entrenar modelo ML", to: "/modelo-ml" }}
+      />
       <header className="flex flex-col gap-3 rounded-xl border border-border bg-foreground p-4 shadow-xs xl:flex-row xl:items-center xl:justify-between">
         <div className="min-w-0">
           <h1 className="text-lg font-semibold text-primary">
@@ -435,6 +440,12 @@ export function ClassCheckPage() {
             barco se mueve como barco? Comparación del comportamiento y la firma
             de señal de cada track con los perfiles reales de su radar.
           </p>
+          <div className="mt-2">
+            <HelpHint
+              label="¿Cómo ayuda esto a la API?"
+              description="Detecta etiquetas sospechosas en tu radar y corrígelas en Revisión antes de re-entrenar el modelo que alimenta a /api/v1/classify."
+            />
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center justify-end gap-2">

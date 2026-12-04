@@ -7,7 +7,14 @@ import {
   IconRefresh,
   IconTag,
 } from "@tabler/icons-react";
-import { Alert, Button, Checkbox, Input } from "@/components/ui";
+import {
+  Alert,
+  Button,
+  Checkbox,
+  HelpHint,
+  Input,
+  WorkflowContextBar,
+} from "@/components/ui";
 import { DataTableWidget, type TableColumn } from "@/components/widgets";
 import { AnalyzerSessionBridge, usePermissions } from "@/features/auth";
 import { AddToCaseModal } from "@/features/cases";
@@ -442,12 +449,23 @@ export function ReviewPage() {
   return (
     <div className="flex flex-col gap-4 p-4 lg:p-6">
       <AnalyzerSessionBridge />
+      <WorkflowContextBar
+        title="Flujo de categorización API"
+        currentStep="review"
+        siteId={filters.site_id}
+        trackKey={selectedKey ?? trackParam}
+        nextStep={{ label: "Entrenar modelo ML", to: "/modelo-ml" }}
+      />
       <header className="flex flex-col gap-3 rounded-xl border border-border bg-foreground p-4 shadow-xs">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-lg font-semibold text-primary">
               Revisión y etiquetado
             </h1>
+            <HelpHint
+              label="¿Para qué sirve etiquetar?"
+              description="Cada etiqueta confirmada entrena el modelo ML de /api/v1/classify para que el sistema reconozca automáticamente embarcaciones, personas o boyas sin intervención humana."
+            />
             {isReadOnly && (
               <span className="rounded-full border border-border bg-background px-2.5 py-0.5 text-xs font-medium text-secondary">
                 Solo lectura

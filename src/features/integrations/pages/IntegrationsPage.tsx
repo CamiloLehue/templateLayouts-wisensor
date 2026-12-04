@@ -1,10 +1,11 @@
 import { useMemo, useState } from "react";
 import { IconCamera, IconPencil, IconPlugConnected, IconPlus, IconTrash } from "@tabler/icons-react";
-import { Alert, Button } from "@/components/ui";
+import { Alert, Button, ConfirmDialog, WorkflowContextBar } from "@/components/ui";
 import { DataTableWidget, type TableColumn } from "@/components/widgets";
 import { AnalyzerSessionBridge, usePermissions } from "@/features/auth";
 import { getErrorMessage } from "@/services/analyzerHttp";
 import { fmtDate } from "@/utils/format";
+import { ApiClassifySandbox } from "../components/ApiClassifySandbox";
 import { ApiKeysPanel } from "../components/ApiKeysPanel";
 import { NvrFormModal } from "../components/NvrFormModal";
 import { NvrSnapshotsModal } from "../components/NvrSnapshotsModal";
@@ -21,6 +22,8 @@ export default function IntegrationsPage() {
 
   const [editingNvr, setEditingNvr] = useState<NvrConfig | null | "new">(null);
   const [snapshotNvr, setSnapshotNvr] = useState<NvrConfig | null>(null);
+  const [nvrToDelete, setNvrToDelete] = useState<NvrConfig | null>(null);
+  const [sandboxApiKey, setSandboxApiKey] = useState("");
 
   const columns = useMemo<TableColumn<NvrConfig>[]>(
     () => [
@@ -113,12 +116,11 @@ export default function IntegrationsPage() {
               type="button"
               size="sm"
               variant="danger"
+              aria-label={`Eliminar NVR ${row.name}`}
               disabled={remove.isPending}
               onClick={(e) => {
                 e.stopPropagation();
-                if (window.confirm(`¿Eliminar ${row.name}?`)) {
-                  void remove.mutateAsync(String(val));
-                }
+                setNvrToDelete(row);
               }}
             >
               <IconTrash size={13} />
@@ -144,6 +146,12 @@ export default function IntegrationsPage() {
   return (
     <div className="flex flex-col gap-4 p-4 lg:p-6">
       <AnalyzerSessionBridge />
+
+      <WorkflowContextBar
+        title="Flujo de categorización API"
+        currentStep="integrations"
+        nextStep={{ label: "Revisar modelo activo", to: "/modelo-ml" }}
+      />
 
       <section
         aria-label="Cabecera de Integraciones"
@@ -187,7 +195,32 @@ export default function IntegrationsPage() {
         />
       </section>
 
-      <ApiKeysPanel />
+      <ApiKeysPanel
+        onKeyCreated={(created) => setSandboxApiKey(created.key)}
+      />
+
+      <ApiClassifySandbox
+        apiKey={sandboxApiKey}
+        onApiKeyChange={setSandboxApiKey}
+      />
+
+      <ConfirmDialog
+        open={Boolean(nvrToDelete)}
+        title="Eliminar grabador NVR"
+        description={`¿Eliminar el NVR "${nvrToDelete?.name ?? ""}"? Los sitios vinculados dejarán de rescatar evidencia de este equipo.`}
+        confirmLabel="Sí, eliminar"
+        variant="danger"
+        isConfirming={remove.isPending}
+        onCancel={() => setNvrToDelete(null)}
+        onConfirm={() => {
+          if (!nvrToDelete) return;
+          const targetId = nvrToDelete.id;
+          void (async () => {
+            await remove.mutateAsync(targetId);
+            setNvrToDelete(null);
+          })();
+        }}
+      />
 
       {editingNvr && (
         <NvrFormModal

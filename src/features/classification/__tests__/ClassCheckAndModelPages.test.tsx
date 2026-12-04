@@ -8,6 +8,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AuthPermissions } from "@/features/auth";
 import type {
@@ -90,10 +91,14 @@ const mockSearchParamsState = vi.hoisted(() => ({
   current: new URLSearchParams(),
 }));
 
-vi.mock("react-router", () => ({
-  useNavigate: () => mockNavigate,
-  useSearchParams: () => [mockSearchParamsState.current, vi.fn()],
-}));
+vi.mock("react-router", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("react-router")>();
+  return {
+    ...actual,
+    useNavigate: () => mockNavigate,
+    useSearchParams: () => [mockSearchParamsState.current, vi.fn()],
+  };
+});
 
 const mockPermissionsState = vi.hoisted<{ current: AuthPermissions }>(() => ({
   current: {
@@ -280,7 +285,9 @@ const sampleAssessment: TrackAssessmentResponse = {
 
 function renderWithQuery(ui: React.ReactElement, client: QueryClient) {
   return render(
-    <QueryClientProvider client={client}>{ui}</QueryClientProvider>,
+    <MemoryRouter>
+      <QueryClientProvider client={client}>{ui}</QueryClientProvider>
+    </MemoryRouter>,
   );
 }
 
@@ -649,11 +656,18 @@ describe("ClassCheckPage, TrackClassCheck & ModelPage", () => {
       expect(predictSpy).toHaveBeenCalledWith(24);
     });
 
-    // Activate mdl-2
+    // Activate mdl-2 via ConfirmDialog
     fireEvent.click(screen.getByRole("button", { name: /^Activar$/i }));
+    expect(activateSpy).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: /Sí, activar/i }));
     await waitFor(() => {
       expect(activateSpy).toHaveBeenCalledWith("mdl-2");
     });
+
+    // Workflow continuity CTA to API sandbox is rendered
+    expect(
+      screen.getByRole("link", { name: /Probar en API \/v1\/classify/i }),
+    ).toBeInTheDocument();
 
     // Select mdl-2 row
     const mdl2Row = screen.getByText("87.0%").closest("tr");
@@ -663,9 +677,11 @@ describe("ClassCheckPage, TrackClassCheck & ModelPage", () => {
       expect(detailSpy).toHaveBeenCalledWith("mdl-2", expect.any(AbortSignal));
     });
 
-    // Delete mdl-1
+    // Delete mdl-1 via ConfirmDialog
     const deleteButtons = screen.getAllByRole("button", { name: /Eliminar modelo/i });
     fireEvent.click(deleteButtons[0]);
+    expect(removeSpy).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: /Sí, eliminar/i }));
     await waitFor(() => {
       expect(removeSpy).toHaveBeenCalledWith("mdl-1");
     });

@@ -1,6 +1,8 @@
 import { analyzerHttp } from "@/services/analyzerHttp";
 import type {
   ApiKeysResponse,
+  ClassifyV1Request,
+  ClassifyV1Response,
   CreatedApiKeyResponse,
   NvrConfig,
   NvrInput,
@@ -53,5 +55,34 @@ export const integrationsService = {
 
   deleteApiKey(id: string): Promise<{ ok?: boolean }> {
     return analyzerHttp.del<{ ok?: boolean }>(`/apikeys/${encodeURIComponent(id)}`);
+  },
+
+  /**
+   * Invoke public `POST /api/v1/classify` using X-API-Key without triggering
+   * the internal analyzer session re-login modal on 401 invalid API key errors.
+   */
+  async testClassifyV1(
+    apiKey: string,
+    payload: ClassifyV1Request,
+  ): Promise<ClassifyV1Response> {
+    const response = await fetch("/api/v1/classify", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-API-Key": apiKey,
+      },
+      body: JSON.stringify(payload),
+    });
+    const body = (await response.json().catch(() => null)) as
+      | (ClassifyV1Response & { detail?: string; error?: string })
+      | null;
+    if (!response.ok) {
+      const detail =
+        body?.detail ||
+        body?.error ||
+        `Error ${response.status} al consultar /api/v1/classify`;
+      throw new Error(detail);
+    }
+    return body ?? { results: [] };
   },
 };

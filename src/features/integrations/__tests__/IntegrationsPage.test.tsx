@@ -121,5 +121,93 @@ describe("IntegrationsPage admin RBAC & flows", () => {
     expect(
       await screen.findByText("wsa_new9_full_secret_token"),
     ).toBeInTheDocument();
+
+    // Auto-fills newly generated X-API-Key into sandbox without saving to localStorage
+    const apiKeyField = screen.getByLabelText(/X-API-Key para prueba/i) as HTMLInputElement;
+    expect(apiKeyField.value).toBe("wsa_new9_full_secret_token");
+    expect(localStorage.length).toBe(0);
+  });
+
+  it("tests POST /api/v1/classify in ApiClassifySandbox, handles 409/401 errors, and uses ConfirmDialog before deleting NVRs/keys", async () => {
+    const classifySpy = vi
+      .spyOn(integrationsService, "testClassifyV1")
+      .mockResolvedValueOnce({
+        results: [
+          {
+            track_key: "265-208287",
+            final_class: "embarcacion",
+            status: "confiable",
+            prediction: {
+              class: "embarcacion",
+              confidence: 0.96,
+              margin: 0.42,
+              reliable: true,
+              probs: { embarcacion: 0.96, persona: 0.03, boya: 0.01 },
+              model_id: "rf-2026",
+            },
+          },
+        ],
+      })
+      .mockRejectedValueOnce(new Error("No hay un modelo activo (409)"));
+
+    const revokeKeySpy = vi
+      .spyOn(integrationsService, "revokeApiKey")
+      .mockResolvedValue({ ok: true });
+    const deleteNvrSpy = vi
+      .spyOn(integrationsService, "deleteNvr")
+      .mockResolvedValue({ ok: true });
+
+    wrap(<IntegrationsPage />);
+
+    expect(await screen.findByText("NVR Muelle")).toBeInTheDocument();
+    expect(screen.getByText(/Flujo de categorización API/i)).toBeInTheDocument();
+
+    const sandboxKeyInput = screen.getByLabelText(/X-API-Key para prueba/i);
+    const payloadArea = screen.getByLabelText(/Payload JSON para \/v1\/classify/i);
+    const runBtn = screen.getByRole("button", { name: /Probar \/v1\/classify/i });
+
+    // Rejects invalid JSON locally without calling API
+    fireEvent.change(sandboxKeyInput, { target: { value: "wsa_test_secret" } });
+    fireEvent.change(payloadArea, { target: { value: "{invalid json" } });
+    fireEvent.click(runBtn);
+    expect(
+      await screen.findByText(/JSON válido/i),
+    ).toBeInTheDocument();
+    expect(classifySpy).not.toHaveBeenCalled();
+
+    // Sends valid payload and renders classified category
+    fireEvent.change(payloadArea, {
+      target: { value: '{"tracks": ["265-208287"]}' },
+    });
+    fireEvent.click(runBtn);
+
+    await waitFor(() => {
+      expect(classifySpy).toHaveBeenCalledWith("wsa_test_secret", {
+        tracks: ["265-208287"],
+      });
+    });
+    expect(await screen.findByText(/^embarcacion$/i)).toBeInTheDocument();
+    expect(screen.getByText(/96%/)).toBeInTheDocument();
+
+    // Surfaces backend 409 error clearly
+    fireEvent.click(runBtn);
+    expect(
+      await screen.findByText(/No hay un modelo activo \(409\)/i),
+    ).toBeInTheDocument();
+
+    // Uses ConfirmDialog instead of window.confirm before revoking key or deleting NVR
+    fireEvent.click(screen.getByRole("button", { name: /^Revocar$/i }));
+    expect(revokeKeySpy).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: /Sí, revocar/i }));
+    await waitFor(() => {
+      expect(revokeKeySpy).toHaveBeenCalledWith("k1");
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: /Eliminar NVR NVR Muelle/i }));
+    expect(deleteNvrSpy).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: /Sí, eliminar/i }));
+    await waitFor(() => {
+      expect(deleteNvrSpy).toHaveBeenCalledWith("nvr-1");
+    });
   });
 });

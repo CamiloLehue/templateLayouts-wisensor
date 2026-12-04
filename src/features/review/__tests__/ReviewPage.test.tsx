@@ -7,6 +7,7 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AuthPermissions } from "@/features/auth";
 import type { SiteSummary } from "@/features/sites";
@@ -149,23 +150,27 @@ const mockSearchParamsState = vi.hoisted(() => ({
   setSpy: vi.fn(),
 }));
 
-vi.mock("react-router", () => ({
-  useSearchParams: () => {
-    const setSearchParams = (
-      next:
-        | URLSearchParams
-        | ((prev: URLSearchParams) => URLSearchParams),
-    ) => {
-      const resolved =
-        typeof next === "function"
-          ? next(new URLSearchParams(mockSearchParamsState.current))
-          : next;
-      mockSearchParamsState.current = resolved;
-      mockSearchParamsState.setSpy(resolved.toString());
-    };
-    return [mockSearchParamsState.current, setSearchParams] as const;
-  },
-}));
+vi.mock("react-router", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("react-router")>();
+  return {
+    ...actual,
+    useSearchParams: () => {
+      const setSearchParams = (
+        next:
+          | URLSearchParams
+          | ((prev: URLSearchParams) => URLSearchParams),
+      ) => {
+        const resolved =
+          typeof next === "function"
+            ? next(new URLSearchParams(mockSearchParamsState.current))
+            : next;
+        mockSearchParamsState.current = resolved;
+        mockSearchParamsState.setSpy(resolved.toString());
+      };
+      return [mockSearchParamsState.current, setSearchParams] as const;
+    },
+  };
+});
 
 const mockPermissionsState = vi.hoisted<{ current: AuthPermissions }>(() => ({
   current: {
@@ -359,7 +364,9 @@ function renderWithQuery(ui: React.ReactElement) {
     },
   });
   return render(
-    <QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>,
+    <MemoryRouter>
+      <QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>
+    </MemoryRouter>,
   );
 }
 

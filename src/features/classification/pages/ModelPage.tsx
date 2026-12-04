@@ -1,5 +1,13 @@
 import { useCallback, useId, useMemo, useState } from "react";
-import { Alert, Button, Checkbox, Input } from "@/components/ui";
+import {
+  Alert,
+  Button,
+  Checkbox,
+  ConfirmDialog,
+  HelpHint,
+  Input,
+  WorkflowContextBar,
+} from "@/components/ui";
 import { DataTableWidget, type TableColumn } from "@/components/widgets";
 import { AnalyzerSessionBridge, usePermissions } from "@/features/auth";
 import { useToast } from "@/libs/sonner";
@@ -104,6 +112,11 @@ export function ModelPage() {
     activate: true,
   });
   const [hoursInput, setHoursInput] = useState<string>("24");
+  const [confirmAction, setConfirmAction] = useState<
+    | { type: "activate"; modelId: string }
+    | { type: "remove"; modelId: string }
+    | null
+  >(null);
 
   const modelsData = modelsQuery.data;
   const effectiveSelectedId =
@@ -163,40 +176,54 @@ export function ModelPage() {
   };
 
   const handleActivate = useCallback(
-    async (modelId: string) => {
+    (modelId: string) => {
       if (!canMutate) {
         return;
       }
-      try {
-        await activateMutation.mutateAsync(modelId);
-        toast.success("Modelo activado");
-      } catch (err) {
-        toast.error(getErrorMessage(err, "No se pudo activar el modelo."));
-      }
+      setConfirmAction({ type: "activate", modelId });
     },
-    [activateMutation, canMutate, toast],
+    [canMutate],
   );
 
   const handleRemove = useCallback(
-    async (modelId: string) => {
+    (modelId: string) => {
       if (!canMutate) {
         return;
       }
-      if (!window.confirm("¿Eliminar este modelo?")) {
-        return;
-      }
-      try {
-        await removeMutation.mutateAsync(modelId);
-        if (effectiveSelectedId === modelId) {
+      setConfirmAction({ type: "remove", modelId });
+    },
+    [canMutate],
+  );
+
+  const runConfirmedModelAction = async () => {
+    if (!confirmAction || !canMutate) {
+      setConfirmAction(null);
+      return;
+    }
+    const action = confirmAction;
+    try {
+      if (action.type === "activate") {
+        await activateMutation.mutateAsync(action.modelId);
+        toast.success("Modelo activado");
+      } else {
+        await removeMutation.mutateAsync(action.modelId);
+        if (effectiveSelectedId === action.modelId) {
           setSelectedId(null);
         }
         toast.success("Modelo eliminado");
-      } catch (err) {
-        toast.error(getErrorMessage(err, "No se pudo eliminar el modelo."));
       }
-    },
-    [canMutate, effectiveSelectedId, removeMutation, toast],
-  );
+      setConfirmAction(null);
+    } catch (err) {
+      toast.error(
+        getErrorMessage(
+          err,
+          action.type === "activate"
+            ? "No se pudo activar el modelo."
+            : "No se pudo eliminar el modelo.",
+        ),
+      );
+    }
+  };
 
   const modelColumns = useMemo<TableColumn<MlModelSummary>[]>(
     () => [
@@ -291,6 +318,11 @@ export function ModelPage() {
   return (
     <div className="flex flex-col gap-4 p-4 lg:p-6">
       <AnalyzerSessionBridge />
+      <WorkflowContextBar
+        title="Flujo de categorización API"
+        currentStep="model"
+        nextStep={{ label: "Probar en API /v1/classify", to: "/integraciones" }}
+      />
       <header className="flex flex-col gap-3 rounded-xl border border-border bg-foreground p-4 shadow-xs lg:flex-row lg:items-center lg:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
@@ -305,8 +337,14 @@ export function ModelPage() {
           </div>
           <p className="mt-0.5 text-xs text-secondary">
             Entrene con las etiquetas validadas en Revisión, mida qué tan
-            confiable es y aplique el modelo para filtrar falsos positivos.
+            confiable es y aplique el modelo para categorizar tracks y servir la API.
           </p>
+          <div className="mt-2">
+            <HelpHint
+              label="¿Cómo impacta a la API?"
+              description="Al activar un modelo aquí, /api/v1/classify comienza a usar sus umbrales y clases inmediatamente para categorizar embarcaciones, personas o boyas."
+            />
+          </div>
         </div>
 
         <span className="inline-flex w-fit items-center rounded-full border border-border bg-background px-3 py-1 text-xs font-medium text-primary">
@@ -546,6 +584,26 @@ export function ModelPage() {
           )}
         </section>
       )}
+      <ConfirmDialog
+        open={Boolean(confirmAction)}
+        title={
+          confirmAction?.type === "activate"
+            ? "Activar modelo en producción"
+            : "Eliminar modelo entrenado"
+        }
+        description={
+          confirmAction?.type === "activate"
+            ? `El modelo ${confirmAction.modelId} pasará a clasificar nuevos tracks y responder en POST /api/v1/classify.`
+            : `¿Eliminar el modelo ${confirmAction?.modelId ?? ""}? Esta acción no se puede revertir.`
+        }
+        confirmLabel={
+          confirmAction?.type === "activate" ? "Sí, activar" : "Sí, eliminar"
+        }
+        variant={confirmAction?.type === "remove" ? "danger" : "primary"}
+        isConfirming={activateMutation.isPending || removeMutation.isPending}
+        onCancel={() => setConfirmAction(null)}
+        onConfirm={() => void runConfirmedModelAction()}
+      />
     </div>
   );
 }

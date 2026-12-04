@@ -69,3 +69,47 @@ export interface ApiKeysResponse {
 export interface CreatedApiKeyResponse extends ApiKeySummary {
   key: string;
 }
+
+export interface ClassifyV1Request {
+  tracks?: string[];
+  points?: Array<Record<string, unknown>>;
+}
+
+export interface ClassifyV1Prediction {
+  class: string;
+  confidence: number;
+  margin?: number;
+  reliable?: boolean;
+  probs?: Record<string, number>;
+  model_id?: string;
+}
+
+export interface ClassifyV1Result {
+  track_key: string;
+  final_class?: string | null;
+  class?: string | null;
+  status?: string;
+  confidence?: number;
+  reliable?: boolean;
+  probs?: Record<string, number>;
+  prediction?: ClassifyV1Prediction | null;
+  validated?: {
+    label: string;
+    notes?: string | null;
+    at?: number;
+  } | null;
+  source?: {
+    raw?: string | null;
+    normalized?: string | null;
+  } | null;
+  evidence?: Array<{
+    id: string;
+    status?: string;
+    channel?: number;
+    video?: string;
+  }>;
+}
+
+export interface ClassifyV1Response {
+  results: ClassifyV1Result[];
+}
