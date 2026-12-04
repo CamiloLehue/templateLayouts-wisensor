@@ -12,6 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { homeService } from "../services/home.service";
 import type { CoverageResponse, HomeOverviewResponse } from "../types/home.types";
 import { HomePage } from "../pages/HomePage";
+import { mlModelService } from "@/features/classification";
 
 const mockNavigate = vi.hoisted(() => vi.fn());
 const mockToast = vi.hoisted(() => ({
@@ -163,8 +164,13 @@ describe("HomePage integration", () => {
     localStorage.clear();
     mockPerms.isAdmin = true;
     mockPerms.canMutate = true;
+    mockPerms.analyzerUser = null;
     vi.spyOn(homeService, "pollOverview").mockResolvedValue(homeMock);
     vi.spyOn(homeService, "getCoverage").mockResolvedValue(coverageMock);
+    vi.spyOn(mlModelService, "listModels").mockResolvedValue({
+      models: [],
+      active: null,
+    });
   });
 
   afterEach(() => {
@@ -232,5 +238,60 @@ describe("HomePage integration", () => {
     expect(
       screen.queryByRole("button", { name: /Verificar con la fuente/i }),
     ).not.toBeInTheDocument();
+  });
+
+  it("renders active ML / API readiness pill and guided next steps when analyzerUser has active or missing model", async () => {
+    mockPerms.analyzerUser = {
+      id: 1,
+      email: "jgarrido@wisensor.cl",
+      name: "J. Garrido",
+      role: "admin",
+    } as never;
+    const listModelsSpy = vi
+      .spyOn(mlModelService, "listModels")
+      .mockResolvedValueOnce({
+        active: "rf-2026-12",
+        models: [
+          {
+            id: "rf-2026-12",
+            created_at: nowEpoch - 3600,
+            active: true,
+            n_samples: 420,
+            classes: ["persona", "embarcacion", "boya"],
+            accuracy: 0.94,
+            macro_f1: 0.92,
+          },
+        ],
+      })
+      .mockResolvedValueOnce({
+        active: null,
+        models: [],
+      });
+
+    const { unmount } = renderHome();
+
+    expect(
+      await screen.findByText(/API lista · Modelo activo/i),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/94%/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Siguientes pasos recomendados/i),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /Probar API \/v1\/classify/i }));
+    expect(mockNavigate).toHaveBeenCalledWith("/integraciones");
+
+    unmount();
+    mockNavigate.mockReset();
+
+    renderHome();
+    expect(
+      await screen.findByText(/API sin modelo activo/i),
+    ).toBeInTheDocument();
+    expect(listModelsSpy).toHaveBeenCalledTimes(2);
+    fireEvent.click(
+      screen.getByRole("button", { name: /Activar o entrenar modelo/i }),
+    );
+    expect(mockNavigate).toHaveBeenCalledWith("/modelo-ml");
   });
 });

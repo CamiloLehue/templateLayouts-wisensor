@@ -3,8 +3,11 @@ import { useNavigate } from "react-router";
 import {
   IconActivity,
   IconAlertTriangle,
+  IconApi,
+  IconBrain,
   IconBroadcast,
   IconChartDots3,
+  IconCheck,
   IconFileAnalytics,
   IconHistory,
   IconScale,
@@ -23,7 +26,7 @@ import { getErrorMessage } from "@/services/analyzerHttp";
 import { fmtNum } from "@/utils/format";
 import { DataCoverageCard } from "../components/DataCoverageCard";
 import { HomeActivityChart } from "../components/HomeActivityChart";
-import { useHomeOverview } from "../hooks/useHome";
+import { useHomeOverview, useMlModelsHealth } from "../hooks/useHome";
 
 interface QuickAction {
   title: string;
@@ -115,6 +118,7 @@ export function HomePage() {
   const { betterUser, analyzerUser } = useAuthSession();
   const { isAdmin } = usePermissions();
   const overviewQuery = useHomeOverview();
+  const modelsQuery = useMlModelsHealth(Boolean(analyzerUser));
 
   const d = overviewQuery.data;
   const displayUser = analyzerUser ?? betterUser;
@@ -161,6 +165,78 @@ export function HomePage() {
   const cls = d.classes ?? {};
   const topMax = Math.max(1, ...(d.top_sites ?? []).map((s) => s.tracks));
   const recentAlerts = d.alerts_today?.recent ?? [];
+
+  const modelsList = modelsQuery.data?.models ?? [];
+  const activeModelId = modelsQuery.data?.active ?? null;
+  const activeModel =
+    modelsList.find((m) => m.id === activeModelId || Boolean(m.active)) ?? null;
+  const modelReady = Boolean(activeModelId || activeModel);
+  const accuracyPct =
+    activeModel?.accuracy != null ? Math.round(activeModel.accuracy * 100) : null;
+
+  interface GuidedStep {
+    title: string;
+    detail: string;
+    cta: string;
+    to: string;
+    tone: "warn" | "ok" | "neutral";
+  }
+
+  const guidedSteps: GuidedStep[] = [
+    ...(!repOk
+      ? [
+          {
+            title: "1. Revisar sincronización con la fuente",
+            detail:
+              "La réplica presenta retraso o error. Verifica el estado en el Repositorio en vivo.",
+            cta: "Revisar repositorio",
+            to: "/repositorio",
+            tone: "warn" as const,
+          },
+        ]
+      : []),
+    ...(alertsNew > 0
+      ? [
+          {
+            title: `Validar ${fmtNum(alertsNew)} alertas pendientes`,
+            detail:
+              "Confirma si corresponden a personas o embarcaciones en zona protegida para mejorar el modelo.",
+            cta: "Ir a Revisión",
+            to: "/revision",
+            tone: "warn" as const,
+          },
+        ]
+      : []),
+    ...(analyzerUser && !modelsQuery.isLoading && !modelReady
+      ? [
+          {
+            title: "Activar clasificador para la API",
+            detail:
+              "No hay un modelo ML activo. Entrena o activa uno para que /api/v1/classify categorice tracks.",
+            cta: "Activar o entrenar modelo",
+            to: "/modelo-ml",
+            tone: "warn" as const,
+          },
+        ]
+      : [
+          {
+            title: "Probar categorización vía API",
+            detail:
+              "Envía un JSON de tracks al sandbox /api/v1/classify y revisa la categoría devuelta.",
+            cta: "Probar API /v1/classify",
+            to: "/integraciones",
+            tone: modelReady ? ("ok" as const) : ("neutral" as const),
+          },
+        ]),
+    {
+      title: "Etiquetar y verificar categorías",
+      detail:
+        "Corrige tracks dudosos (persona, embarcación o boya) antes del próximo entrenamiento.",
+      cta: "Abrir Verificación",
+      to: "/verificacion-categorias",
+      tone: "neutral",
+    },
+  ];
 
   return (
     <div className="flex flex-col gap-1 p-4 lg:p-6">
@@ -214,6 +290,24 @@ export function HomePage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-1 shrink-0">
+          {analyzerUser && !modelsQuery.isLoading && (
+            <button
+              type="button"
+              onClick={() => navigate("/modelo-ml")}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition hover:border-accent ${
+                modelReady
+                  ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
+                  : "border-amber-500/40 bg-amber-500/10 text-amber-300"
+              }`}
+            >
+              {modelReady ? <IconCheck size={14} /> : <IconBrain size={14} />}
+              <span>
+                {modelReady
+                  ? `API lista · Modelo activo${accuracyPct !== null ? ` (${accuracyPct}%)` : ""}`
+                  : "API sin modelo activo"}
+              </span>
+            </button>
+          )}
           <RepoStatusPill />
           <Button
             variant="solid"
@@ -233,6 +327,49 @@ export function HomePage() {
               Revisar {fmtNum(alertsNew)} alertas
             </Button>
           )}
+        </div>
+      </section>
+
+      <section
+        aria-label="Siguientes pasos recomendados"
+        className="rounded-xl border border-border bg-foreground p-4 shadow-xs"
+      >
+        <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <IconApi size={17} className="text-brand-200" />
+            <h2 className="text-sm font-semibold text-primary">
+              Siguientes pasos recomendados
+            </h2>
+          </div>
+          <span className="text-[11px] text-secondary">
+            Flujo anti-robo: monitorear centro → validar alertas → entrenar modelo → servir categoría en API
+          </span>
+        </div>
+        <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
+          {guidedSteps.slice(0, 3).map((step) => (
+            <div
+              key={step.title}
+              className="flex flex-col justify-between gap-2 rounded-lg border border-border bg-background/60 p-3"
+            >
+              <div>
+                <p className="text-xs font-semibold text-primary">
+                  {step.title}
+                </p>
+                <p className="mt-0.5 text-xs leading-relaxed text-secondary">
+                  {step.detail}
+                </p>
+              </div>
+              <div>
+                <Button
+                  size="sm"
+                  variant={step.tone === "warn" ? "solid" : "outline"}
+                  onClick={() => navigate(step.to)}
+                >
+                  {step.cta}
+                </Button>
+              </div>
+            </div>
+          ))}
         </div>
       </section>
 

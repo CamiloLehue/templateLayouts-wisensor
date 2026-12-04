@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/libs/sonner";
+import { ML_MODELS_QUERY_KEY, mlModelService } from "@/features/classification";
 import { getErrorMessage } from "@/services/analyzerHttp";
 import {
   HOME_OVERVIEW_QUERY_KEY,
@@ -86,4 +87,15 @@ export function useCoverageActions() {
   });
 
   return { audit, complete, cancel };
+}
+
+/** Read trained/active ML classifier models safely when analyzer session is active. */
+export function useMlModelsHealth(enabled: boolean) {
+  return useQuery({
+    queryKey: ML_MODELS_QUERY_KEY,
+    queryFn: ({ signal }) => mlModelService.listModels(signal),
+    enabled,
+    staleTime: 60_000,
+    retry: false,
+  });
 }
