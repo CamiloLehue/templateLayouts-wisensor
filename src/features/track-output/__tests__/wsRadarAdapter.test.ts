@@ -100,6 +100,11 @@ describe("wsRadarAdapter", () => {
     });
     expect(typeof buoyPt.fechaDate).toBe("string");
     expect(parsed.points[1].clasificacion).toBe("person");
+
+    // Empty channels list yields 0 points (does not implicitly turn all channels back on)
+    const emptyChannels = parseWsRadarFrame(sample, { siteId: 265, channels: [] });
+    expect(emptyChannels.points).toHaveLength(0);
+    expect(emptyChannels.trackIds).toEqual([]);
   });
 
   it("accumulates multi-tick points per trackId without duplicating identical timestamps", () => {

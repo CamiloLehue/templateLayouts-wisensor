@@ -93,6 +93,8 @@ export function useTrackOutputFlow() {
     queryFn: ({ signal }) => wsStreamsService.list(signal),
     enabled: Boolean(analyzerUser),
     staleTime: 10_000,
+    refetchInterval: (query) =>
+      query.state.data && query.state.data.length > 0 ? 15_000 : false,
     retry: false,
   });
 
@@ -300,10 +302,12 @@ export function useTrackOutputFlow() {
       const sock = new WebSocket(trimmed);
       wsSocketRef.current = sock;
       sock.onopen = () => {
+        if (wsSocketRef.current !== sock) return;
         setWsStatus("connected");
         setWsStatusMsg("Stream conectado en memoria.");
       };
       sock.onmessage = (event: MessageEvent<string>) => {
+        if (wsSocketRef.current !== sock) return;
         if (typeof event.data !== "string") return;
         setWsFrameText(event.data);
         try {
@@ -313,12 +317,14 @@ export function useTrackOutputFlow() {
         }
       };
       sock.onerror = () => {
+        if (wsSocketRef.current !== sock) return;
         setWsStatus("error");
         setWsStatusMsg(
           "No se pudo conectar al WebSocket desde el navegador (verifica CORS, red LAN o usa Etapa 2 en backend).",
         );
       };
       sock.onclose = () => {
+        if (wsSocketRef.current !== sock) return;
         setWsStatus((prev) => (prev === "error" ? prev : "disconnected"));
       };
     } catch (err) {
@@ -664,6 +670,8 @@ export function useTrackOutputFlow() {
     disconnectLiveWs,
     serverStreams: wsStreamsQuery.data ?? [],
     serverStreamsLoading: wsStreamsQuery.isLoading,
+    serverStreamsFetching: wsStreamsQuery.isFetching,
+    refetchServerStreams: () => void wsStreamsQuery.refetch(),
     createServerStream: createServerStreamMutation.mutateAsync,
     isCreatingServerStream: createServerStreamMutation.isPending,
     toggleServerStream: (id: string, enabled: boolean) =>

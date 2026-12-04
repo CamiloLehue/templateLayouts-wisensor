@@ -5,6 +5,7 @@ import {
   IconPlayerPlay,
   IconPlugConnected,
   IconPlus,
+  IconRefresh,
   IconTrash,
 } from "@tabler/icons-react";
 import { Link } from "react-router";
@@ -23,9 +24,11 @@ export interface WsServerStreamsCardProps {
   canMutate: boolean;
   streams: WsServerStreamRecord[];
   isLoading: boolean;
+  isFetching?: boolean;
   isCreating: boolean;
   isDeleting: boolean;
   isTesting: boolean;
+  onRefresh?: () => void;
   onCreate: (payload: WsServerStreamInput) => Promise<unknown>;
   onToggle: (id: string, enabled: boolean) => Promise<unknown>;
   onDelete: (id: string) => Promise<unknown>;
@@ -65,9 +68,11 @@ export function WsServerStreamsCard({
   canMutate,
   streams,
   isLoading,
+  isFetching = false,
   isCreating,
   isDeleting,
   isTesting,
+  onRefresh,
   onCreate,
   onToggle,
   onDelete,
@@ -92,25 +97,33 @@ export function WsServerStreamsCard({
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!canManage || !name.trim() || !url.trim()) return;
-    await onCreate({
-      name: name.trim(),
-      url: url.trim(),
-      default_site_id: Number(siteIdText) || null,
-      channels,
-      enabled: true,
-      auto_predict: true,
-    });
-    setName("");
-    setUrl("");
+    try {
+      await onCreate({
+        name: name.trim(),
+        url: url.trim(),
+        default_site_id: Number(siteIdText) || null,
+        channels,
+        enabled: true,
+        auto_predict: true,
+      });
+      setName("");
+      setUrl("");
+    } catch {
+      // Error surfaced cleanly by mutation onError toast
+    }
   };
 
   const handleProbe = async () => {
     if (!canManage || !url.trim()) return;
-    await onTest({
-      url: url.trim(),
-      default_site_id: Number(siteIdText) || null,
-      channels,
-    });
+    try {
+      await onTest({
+        url: url.trim(),
+        default_site_id: Number(siteIdText) || null,
+        channels,
+      });
+    } catch {
+      // Error surfaced cleanly by mutation onError toast
+    }
   };
 
   return (
@@ -124,6 +137,20 @@ export function WsServerStreamsCard({
           <IconBroadcast size={12} />
           {streams.length} {streams.length === 1 ? "stream" : "streams"}
         </span>
+      }
+      action={
+        onRefresh ? (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            isLoading={isFetching}
+            leftIcon={<IconRefresh size={13} />}
+            onClick={onRefresh}
+          >
+            Actualizar
+          </Button>
+        ) : undefined
       }
     >
       <div className="flex flex-col gap-4">
@@ -214,7 +241,11 @@ export function WsServerStreamsCard({
                             <IconPlayerPlay size={13} />
                           )
                         }
-                        onClick={() => void onToggle(stream.id, !stream.enabled)}
+                        onClick={() =>
+                          void onToggle(stream.id, !stream.enabled).catch(
+                            () => undefined,
+                          )
+                        }
                       >
                         {stream.enabled ? "Pausar" : "Reanudar"}
                       </Button>
@@ -350,8 +381,11 @@ export function WsServerStreamsCard({
           onConfirm={() => {
             if (!streamToDelete) return;
             const targetId = streamToDelete.id;
-            setStreamToDelete(null);
-            void onDelete(targetId);
+            void onDelete(targetId)
+              .then(() => {
+                setStreamToDelete(null);
+              })
+              .catch(() => undefined);
           }}
         />
       </div>

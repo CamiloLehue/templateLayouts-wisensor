@@ -68,9 +68,11 @@ export function TrackOutputPage() {
         canMutate={flow.canMutate}
         streams={flow.serverStreams}
         isLoading={flow.serverStreamsLoading}
+        isFetching={flow.serverStreamsFetching}
         isCreating={flow.isCreatingServerStream}
         isDeleting={flow.isDeletingServerStream}
         isTesting={flow.isTestingServerStream}
+        onRefresh={flow.refetchServerStreams}
         onCreate={flow.createServerStream}
         onToggle={flow.toggleServerStream}
         onDelete={flow.deleteServerStream}

@@ -166,7 +166,7 @@ export function parseWsRadarFrame(
   }
 
   const activeChannels =
-    options.channels && options.channels.length > 0
+    options.channels !== undefined
       ? options.channels
       : [...DEFAULT_CHANNEL_PRIORITY];
 
@@ -190,6 +190,7 @@ export function parseWsRadarFrame(
   for (const ch of activeChannels) {
     const rawTracks = Array.isArray(obj[ch]) ? (obj[ch] as WsTrackInput[]) : [];
     for (const track of rawTracks) {
+      if (!track || typeof track !== "object") continue;
       const tid = String(track.trackId ?? "").trim();
       if (!tid) continue;
       if (excludedSet.has(tid)) {
@@ -203,8 +204,10 @@ export function parseWsRadarFrame(
         Array.isArray(track.mergedTrackIds) && track.mergedTrackIds.length > 0
           ? String(track.mergedTrackIds[0])
           : undefined;
+      let addedForTrack = 0;
 
       for (const pos of positions) {
+        if (!pos || typeof pos !== "object") continue;
         if (typeof pos.lat !== "number" || typeof (pos.lon ?? pos.lng) !== "number") {
           continue;
         }
@@ -225,9 +228,10 @@ export function parseWsRadarFrame(
           artefacto_naval: ch,
         });
         byChannel[ch] += 1;
+        addedForTrack += 1;
       }
 
-      if (!seenTrackIds.has(tid)) {
+      if (addedForTrack > 0 && !seenTrackIds.has(tid)) {
         seenTrackIds.add(tid);
         trackIds.push(tid);
       }

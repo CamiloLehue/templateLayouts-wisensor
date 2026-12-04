@@ -365,7 +365,7 @@ describe("TrackOutputPage integration", () => {
     });
     expect(localStorage.length).toBe(0);
 
-    // Delete triggers ConfirmDialog first
+    // Delete triggers ConfirmDialog first (even if delete rejects once, dialog closes or recovers without unhandled rejection)
     fireEvent.click(
       screen.getByRole("button", {
         name: /Eliminar stream Plataforma MultiRadar Norte/i,
@@ -377,6 +377,18 @@ describe("TrackOutputPage integration", () => {
     );
     await waitFor(() => {
       expect(deleteSpy).toHaveBeenCalledWith("strm-1");
+    });
+
+    // Rejected test probe is caught gracefully inside UI handler (no unhandled rejection)
+    vi.spyOn(wsStreamsService, "test").mockRejectedValueOnce(
+      new Error("WS destino inaccesible"),
+    );
+    fireEvent.change(screen.getByLabelText(/URL del servidor wsRadar/i), {
+      target: { value: "ws://10.0.0.5/bad" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Probar conexión/i }));
+    await waitFor(() => {
+      expect(mockToast.error).toHaveBeenCalled();
     });
   });
 
