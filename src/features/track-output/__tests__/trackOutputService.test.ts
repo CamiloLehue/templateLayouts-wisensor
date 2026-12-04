@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { onUnauthorized } from "@/services/analyzerHttp";
 import {
+  buildDefaultInputPayload,
   buildIntegrationSnippets,
   DEFAULT_ALERT_RULE,
   executeClassifyV1,
@@ -263,5 +264,19 @@ describe("trackOutput.service", () => {
     expect(snippets.curl).toContain("https://analyzer.wisensor.cl/api/v1/classify");
     expect(snippets.typescript).toContain("X-API-Key");
     expect(snippets.python).toContain("requests.post");
+
+    // Detections Python snippet must use valid Python via json.loads (never bare `true`)
+    const detPayload = buildDefaultInputPayload("detections", "265-track-99-a");
+    expect(JSON.parse(detPayload).points[0].track_id).toBe("track-99-a");
+    const pyDetSnippets = buildIntegrationSnippets({
+      mode: "detections",
+      origin: "https://analyzer.wisensor.cl",
+      apiKey: "wsa_demo_key",
+      payloadJson: detPayload,
+      siteId: "265",
+      trackId: "track-99-a",
+    });
+    expect(pyDetSnippets.python).toContain("json.loads(");
+    expect(pyDetSnippets.python).not.toMatch(/json=\{.*:\s*true/);
   });
 });

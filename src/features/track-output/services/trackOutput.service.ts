@@ -249,9 +249,9 @@ export function buildDefaultInputPayload(
   mode: TrackOutputInputMode,
   sampleTrackKey = "265-208287",
 ): string {
-  const [rawSite, rawTrack] = sampleTrackKey.split("-");
+  const [rawSite, ...trackParts] = sampleTrackKey.split("-");
   const siteNum = Number(rawSite) || 265;
-  const trackStr = rawTrack || "208287";
+  const trackStr = trackParts.join("-") || "208287";
 
   if (mode === "classify_tracks") {
     return JSON.stringify({ tracks: [sampleTrackKey] }, null, 2);
@@ -423,6 +423,6 @@ export function buildIntegrationSnippets(params: {
     requiredScope,
     curl: `curl -X POST "${endpoint}" \\\n  -H "Content-Type: application/json" \\\n  -H "X-API-Key: ${safeKey}" \\\n  -d '${compactPayload}'`,
     typescript: `const res = await fetch("${endpoint}", {\n  method: "POST",\n  headers: {\n    "Content-Type": "application/json",\n    "X-API-Key": "${safeKey}",\n  },\n  body: JSON.stringify(${compactPayload}),\n});\nconst output = await res.json();`,
-    python: `import requests\n\nres = requests.post(\n  "${endpoint}",\n  headers={"X-API-Key": "${safeKey}"},\n  json=${compactPayload},\n  timeout=10,\n)\nprint(res.json())`,
+    python: `import json\nimport requests\n\npayload = json.loads(${JSON.stringify(compactPayload)})\nres = requests.post(\n  "${endpoint}",\n  headers={"X-API-Key": "${safeKey}"},\n  json=payload,\n  timeout=10,\n)\nprint(res.json())`,
   };
 }

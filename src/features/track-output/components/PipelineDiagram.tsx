@@ -134,12 +134,12 @@ export function PipelineDiagram({
       subtitle="Selecciona un canal de entrada y un formato de salida; al ejecutar verás cómo Analyzer verifica y emite los tracks."
       badge={
         executionMode === "simulado" ? (
-          <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700 dark:text-amber-300">
+          <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800 dark:text-amber-300">
             <IconAlertTriangle size={12} />
             Resultado simulado (demo)
           </span>
         ) : phase === "success" && executionMode === "api_real" ? (
-          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800 dark:text-emerald-300">
             <IconCheck size={12} />
             API real verificada
           </span>
@@ -149,7 +149,7 @@ export function PipelineDiagram({
         <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background/80 px-2.5 py-1 text-[11px] font-medium text-secondary">
           {phase === "running" && (
             <>
-              <IconLoader2 size={13} className="animate-spin text-sky-500" />
+              <IconLoader2 size={13} className="motion-safe:animate-spin text-sky-500" />
               Procesando flujo…
             </>
           )}
@@ -264,7 +264,7 @@ export function PipelineDiagram({
                   </p>
                 </div>
               </div>
-              <IconBrain size={17} className="shrink-0 text-brand-200" />
+              <IconBrain size={17} className="shrink-0 text-sky-600 dark:text-sky-400" />
             </div>
 
             <div className="space-y-1.5 rounded-xl border border-border bg-background/70 p-2.5 text-[11px]">
@@ -275,19 +275,25 @@ export function PipelineDiagram({
               <div className="flex items-center justify-between gap-2">
                 <span className="text-secondary">2. Modelo / Taxonomía</span>
                 {activeModel ? (
-                  <span className="truncate font-mono font-semibold text-emerald-700 dark:text-emerald-300">
+                  <span className="truncate font-mono font-semibold text-emerald-800 dark:text-emerald-300">
                     {activeModel.id}
                     {accuracyPct !== null ? ` (${accuracyPct}%)` : ""}
                   </span>
                 ) : (
-                  <span className="font-medium text-amber-700 dark:text-amber-300">
+                  <span className="font-medium text-amber-800 dark:text-amber-300">
                     Sin modelo ML activo
                   </span>
                 )}
               </div>
               <div className="flex items-center justify-between gap-2">
                 <span className="text-secondary">3. Regla anti-robo</span>
-                <span className="font-mono text-primary">Opción A activa</span>
+                <span className="font-mono text-primary">
+                  {lastOutput
+                    ? lastOutput.regla_alerta.categorias.length > 0
+                      ? `${lastOutput.regla_alerta.categorias.join("+")}${lastOutput.regla_alerta.solo_confiables_o_validados ? " · estricta" : ""}`
+                      : "Sin categorías"
+                    : "Opción A activa"}
+                </span>
               </div>
             </div>
 
@@ -395,8 +401,8 @@ export function PipelineDiagram({
                       className={cn(
                         "shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold",
                         alertsCount > 0
-                          ? "bg-rose-500/15 text-rose-700 dark:text-rose-300"
-                          : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
+                          ? "bg-rose-500/15 text-rose-800 dark:text-rose-300"
+                          : "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300",
                       )}
                     >
                       {alertsCount > 0

@@ -1,4 +1,4 @@
-import { useId, useState, type KeyboardEvent } from "react";
+import { useId, useRef, useState, type KeyboardEvent } from "react";
 import {
   IconBolt,
   IconCode,
@@ -42,6 +42,7 @@ export interface OutputInspectorPanelProps {
 export function OutputInspectorPanel({ flow }: OutputInspectorPanelProps) {
   const toast = useToast();
   const [activeTab, setActiveTab] = useState<InspectorTabId>("input");
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const baseId = useId();
   const keyInputId = useId();
   const payloadId = useId();
@@ -56,8 +57,12 @@ export function OutputInspectorPanel({ flow }: OutputInspectorPanelProps) {
 
   const handleCopyText = async (content: string, successLabel: string) => {
     if (!content) return;
+    if (!navigator.clipboard?.writeText) {
+      toast.error("Portapapeles no disponible en este navegador.");
+      return;
+    }
     try {
-      await navigator.clipboard?.writeText(content);
+      await navigator.clipboard.writeText(content);
       toast.success(successLabel);
     } catch {
       toast.error("No se pudo copiar al portapapeles.");
@@ -76,11 +81,20 @@ export function OutputInspectorPanel({ flow }: OutputInspectorPanelProps) {
   };
 
   const handleTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, idx: number) => {
-    if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+    let nextIdx: number | null = null;
+    if (event.key === "ArrowRight") {
+      nextIdx = (idx + 1) % TABS.length;
+    } else if (event.key === "ArrowLeft") {
+      nextIdx = (idx - 1 + TABS.length) % TABS.length;
+    } else if (event.key === "Home") {
+      nextIdx = 0;
+    } else if (event.key === "End") {
+      nextIdx = TABS.length - 1;
+    }
+    if (nextIdx === null) return;
     event.preventDefault();
-    const delta = event.key === "ArrowRight" ? 1 : -1;
-    const nextIdx = (idx + delta + TABS.length) % TABS.length;
     setActiveTab(TABS[nextIdx].id);
+    tabRefs.current[nextIdx]?.focus();
   };
 
   return (
@@ -133,17 +147,21 @@ export function OutputInspectorPanel({ flow }: OutputInspectorPanelProps) {
             return (
               <button
                 key={tab.id}
+                ref={(el) => {
+                  tabRefs.current[idx] = el;
+                }}
                 type="button"
                 role="tab"
                 id={`${baseId}-tab-${tab.id}`}
+                tabIndex={selected ? 0 : -1}
                 aria-selected={selected}
                 onClick={() => setActiveTab(tab.id)}
                 onKeyDown={(e) => handleTabKeyDown(e, idx)}
                 className={cn(
-                  "relative shrink-0 rounded-t-lg px-3 py-2 text-xs font-medium whitespace-nowrap transition-colors",
+                  "relative shrink-0 rounded-t-lg px-3 py-2 text-xs whitespace-nowrap transition-colors",
                   selected
-                    ? "text-primary after:absolute after:inset-x-1 after:bottom-0 after:border-b-2 after:border-brand-100"
-                    : "text-secondary hover:text-primary",
+                    ? "font-semibold text-primary after:absolute after:inset-x-1 after:bottom-0 after:border-b-2 after:border-sky-600 dark:after:border-sky-400"
+                    : "font-medium text-secondary hover:text-primary",
                 )}
               >
                 {tab.label}
@@ -194,6 +212,8 @@ export function OutputInspectorPanel({ flow }: OutputInspectorPanelProps) {
                 <input
                   id={keyInputId}
                   type="text"
+                  autoComplete="off"
+                  spellCheck={false}
                   value={flow.apiKey}
                   onChange={(e) => flow.setApiKey(e.target.value)}
                   placeholder="Pega una llave wsa_... (se mantiene solo en memoria durante esta sesión)"
@@ -309,6 +329,7 @@ export function OutputInspectorPanel({ flow }: OutputInspectorPanelProps) {
                   {CATEGORY_OPTIONS.map((opt) => (
                     <Checkbox
                       key={opt.id}
+                      id={`${baseId}-rule-cat-${opt.id}`}
                       aria-label={`Alertar categoría ${opt.id}`}
                       checked={flow.alertRule.categorias.includes(opt.id)}
                       onChange={() => flow.toggleRuleCategory(opt.id)}
@@ -320,6 +341,7 @@ export function OutputInspectorPanel({ flow }: OutputInspectorPanelProps) {
 
               <div className="border-t border-border/60 pt-3">
                 <Checkbox
+                  id={`${baseId}-rule-trusted`}
                   checked={flow.alertRule.solo_confiables_o_validados}
                   onChange={(e) =>
                     flow.setAlertRule((prev) => ({
@@ -380,8 +402,8 @@ export function OutputInspectorPanel({ flow }: OutputInspectorPanelProps) {
                         className={cn(
                           "rounded-full px-2.5 py-0.5 text-[11px] font-semibold",
                           item.alerta_robo_sugerida
-                            ? "bg-rose-500/15 text-rose-700 dark:text-rose-300"
-                            : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
+                            ? "bg-rose-500/15 text-rose-800 dark:text-rose-300"
+                            : "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300",
                         )}
                       >
                         {item.alerta_robo_sugerida

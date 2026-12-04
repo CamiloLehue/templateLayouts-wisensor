@@ -136,20 +136,55 @@ describe("TrackOutputPage integration", () => {
     expect(screen.getAllByText(/Resultado simulado \(demo\)/i).length).toBeGreaterThanOrEqual(2);
     expect(screen.getByText(/1 alerta sugerida/i)).toBeInTheDocument();
 
-    // Open Output JSON tab and toggle embarcacion category off to confirm reactive Option A update
-    fireEvent.click(screen.getByRole("tab", { name: /Output JSON/i }));
+    // ArrowRight moves focus across tabs (roving tabindex) so keyboard users reach all panels
+    const tabInput = screen.getByRole("tab", { name: /Entrada y API Key/i });
+    const tabVerif = screen.getByRole("tab", { name: /Verificación Analyzer/i });
+    const tabOutput = screen.getByRole("tab", { name: /Output JSON/i });
+    tabInput.focus();
+    fireEvent.keyDown(tabInput, { key: "ArrowRight" });
+    expect(tabVerif).toHaveFocus();
+    fireEvent.keyDown(tabVerif, { key: "ArrowRight" });
+    expect(tabOutput).toHaveFocus();
+
+    // Open Output JSON tab and toggle embarcacion + trusted checkboxes by accessible name/label
     const jsonPreview = await screen.findByTestId("track-output-json-preview");
     expect(jsonPreview.textContent).toContain('"alerta_robo_sugerida": true');
 
-    // Go back to Entrada tab, disable embarcacion rule checkbox, check Output JSON updates to false
-    fireEvent.click(screen.getByRole("tab", { name: /Entrada y API Key/i }));
+    // Go back to Entrada tab, disable embarcacion rule checkbox via label association, check Output JSON updates
+    fireEvent.click(tabInput);
+    const trustedCheckbox = screen.getByRole("checkbox", {
+      name: /Exigir estado validado o confiable/i,
+    }) as HTMLInputElement;
+    expect(trustedCheckbox.checked).toBe(true);
+    fireEvent.click(screen.getByText(/Exigir estado validado o confiable/i));
+    expect(trustedCheckbox.checked).toBe(false);
+
     const embCheckbox = screen.getByLabelText(/Alertar categoría embarcacion/i);
     fireEvent.click(embCheckbox);
 
-    fireEvent.click(screen.getByRole("tab", { name: /Output JSON/i }));
+    fireEvent.click(tabOutput);
     expect(screen.getByTestId("track-output-json-preview").textContent).toContain(
       '"alerta_robo_sugerida": false',
     );
+
+    // If a real API call fails afterwards (401/network), demo simulation banners remain visible because data shown is still demo
+    vi.spyOn(trackOutputService, "executeClassifyV1").mockRejectedValueOnce(
+      new Error("API key inválida (401)"),
+    );
+    fireEvent.click(tabInput);
+    fireEvent.change(screen.getByLabelText(/X-API-Key de acceso/i), {
+      target: { value: "wsa_bad_key" },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: /Ejecutar contra API real/i }),
+    );
+    expect(
+      await screen.findByText(/API key inválida \(401\)/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/estos valores ilustran el flujo visual/i),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText(/Resultado simulado \(demo\)/i).length).toBeGreaterThanOrEqual(2);
   });
 
   it("executes real classify, requires ConfirmDialog for detections, shows Verificación & Código tabs, and keeps localStorage empty", async () => {

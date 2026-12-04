@@ -86,8 +86,6 @@ export function useTrackOutputFlow() {
     useState<TrackAlertRuleConfig>(DEFAULT_ALERT_RULE);
 
   const [phase, setPhase] = useState<TrackFlowPhase>("idle");
-  const [executionMode, setExecutionMode] =
-    useState<TrackOutputExecutionMode | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [rawResult, setRawResult] = useState<{
     mode: TrackOutputInputMode;
@@ -95,6 +93,7 @@ export function useTrackOutputFlow() {
     raw: V1ClassifyResponse | V1DetectionsResponse | V1ClassifiedTrackRecord;
     generatedAtIso: string;
   } | null>(null);
+  const executionMode = rawResult?.execution ?? null;
   const [confirmIngestOpen, setConfirmIngestOpen] = useState(false);
 
   const modelsList = modelsQuery.data?.models ?? [];
@@ -195,7 +194,6 @@ export function useTrackOutputFlow() {
     }
 
     setPhase("running");
-    setExecutionMode("api_real");
     try {
       let raw: V1ClassifyResponse | V1DetectionsResponse | V1ClassifiedTrackRecord;
       if (inputMode === "classify_tracks") {
@@ -253,7 +251,6 @@ export function useTrackOutputFlow() {
       siteId: Number(siteIdInput) || 265,
       trackId: trackIdInput.trim() || "208287",
     });
-    setExecutionMode("simulado");
     setRawResult({
       mode: inputMode,
       execution: "simulado",
