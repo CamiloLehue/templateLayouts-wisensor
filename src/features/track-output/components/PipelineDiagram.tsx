@@ -299,10 +299,13 @@ export function PipelineDiagram({
           ) : (
             <div className="rounded-xl border border-sky-500/40 bg-background/80 p-3 text-xs">
               <p className="font-semibold text-primary">
-                Stream WebSocket multi-radar (`wsRadar`)
+                Stream WebSocket multi-radar (<code className="font-mono">wsRadar</code>)
               </p>
               <p className="mt-0.5 text-[11px] text-secondary">
-                Convierte `magosRadar`, `nanoRadar` y `spotter` (omitiendo excluidos y mapeando `bolla → boya`), acumula ticks y gestiona conexiones 24/7 del servidor abajo.
+                Convierte <code className="font-mono">magosRadar</code>,{" "}
+                <code className="font-mono">nanoRadar</code> y{" "}
+                <code className="font-mono">spotter</code> (omitiendo excluidos y mapeando{" "}
+                <code className="font-mono">bolla → boya</code>), acumula ticks y gestiona conexiones 24/7 del servidor abajo.
               </p>
             </div>
           )}

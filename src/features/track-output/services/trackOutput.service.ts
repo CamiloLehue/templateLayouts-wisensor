@@ -271,14 +271,14 @@ function parseProbsSafely(
 }
 
 /**
- * Convert recent server tracks (`POST /review/tracks`) into a live-output preview envelope
- * so operators immediately see how Analyzer categorizes tracks upon opening `/salida-tracks`.
+ * Build both the native `/api/v1/classify` response and normalized alert envelope
+ * from recent server tracks (`POST /review/tracks`).
  */
-export function buildRecentTracksPreview(
+export function buildRecentTracksPreviewResult(
   rows: readonly ReviewTrackRow[],
   rule: TrackAlertRuleConfig,
   activeModelId?: string | null,
-): NormalizedTrackOutputEnvelope | null {
+): TrackOutputRunResult | null {
   if (!rows || rows.length === 0) return null;
 
   const limited = rows.slice(0, 4);
@@ -317,16 +317,29 @@ export function buildRecentTracksPreview(
   });
 
   const maxEpoch = Math.max(...limited.map((r) => r.t_end || 0), 0);
-  return normalizeTrackOutputs({
+  const raw: V1ClassifyResponse = { results: records };
+  const normalized = normalizeTrackOutputs({
     mode: "classify_tracks",
     executionMode: "api_real",
     rule,
-    raw: { results: records },
+    raw,
     generatedAtIso: maxEpoch
       ? new Date(maxEpoch * 1000).toISOString()
       : new Date().toISOString(),
-    sourceEndpointOverride: "/api/v1/tracks/{site_id}/{track_id}",
   });
+  return { raw, normalized };
+}
+
+/**
+ * Convert recent server tracks (`POST /review/tracks`) into a live-output preview envelope
+ * so operators immediately see how Analyzer categorizes tracks upon opening `/salida-tracks`.
+ */
+export function buildRecentTracksPreview(
+  rows: readonly ReviewTrackRow[],
+  rule: TrackAlertRuleConfig,
+  activeModelId?: string | null,
+): NormalizedTrackOutputEnvelope | null {
+  return buildRecentTracksPreviewResult(rows, rule, activeModelId)?.normalized ?? null;
 }
 
 /** Build authentic JSON preset aligned with `rt_detalle` (`POINT_COLS`) for the chosen input mode. */

@@ -156,7 +156,7 @@ export function WsServerStreamsCard({
       <div className="flex flex-col gap-4">
         {streams.length === 0 && !isLoading ? (
           <div className="rounded-xl border border-dashed border-border bg-background/50 p-4 text-xs text-secondary">
-            Aún no hay streams `wsRadar` persistentes registrados en este servidor.
+            Aún no hay streams <code className="font-mono">wsRadar</code> persistentes registrados en este servidor.
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
@@ -220,7 +220,7 @@ export function WsServerStreamsCard({
                         <Link
                           key={tk}
                           to={`/revision?track=${encodeURIComponent(tk)}`}
-                          className="rounded border border-border bg-foreground px-2 py-0.5 font-mono text-[11px] text-sky-600 hover:underline dark:text-sky-400"
+                          className="rounded border border-border bg-foreground px-2 py-0.5 font-mono text-[11px] text-sky-700 hover:underline dark:text-sky-400"
                         >
                           {tk}
                         </Link>

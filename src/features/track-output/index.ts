@@ -7,6 +7,7 @@ export {
   buildDefaultInputPayload,
   buildIntegrationSnippets,
   buildRecentTracksPreview,
+  buildRecentTracksPreviewResult,
   DEFAULT_ALERT_RULE,
   evaluateTheftAlert,
   executeClassifyV1,

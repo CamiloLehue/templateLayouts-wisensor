@@ -176,6 +176,27 @@ describe("TrackOutputPage integration (unified UX)", () => {
       await screen.findByTestId("track-output-json-preview"),
     ).toBeInTheDocument();
 
+    // Switching to Contrato Nativo JSON v1 on auto-preview renders native { results } payload
+    fireEvent.click(
+      within(liveCard).getByRole("button", {
+        name: /Contrato Nativo JSON v1/i,
+      }),
+    );
+    const nativePreviewText = screen.getByTestId(
+      "track-output-json-preview",
+    ).textContent;
+    expect(nativePreviewText).toContain('"results"');
+    expect(nativePreviewText).not.toContain('"alerta_robo_sugerida"');
+
+    fireEvent.click(
+      within(liveCard).getByRole("button", {
+        name: /Payload Alerta Anti-Robo/i,
+      }),
+    );
+    expect(screen.getByTestId("track-output-json-preview").textContent).toContain(
+      '"alerta_robo_sugerida"',
+    );
+
     // Run visual demo simulation without API key -> JSON updates to simulado
     fireEvent.click(
       screen.getByRole("button", { name: /Simular flujo visual \(demo\)/i }),

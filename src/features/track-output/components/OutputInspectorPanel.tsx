@@ -3,6 +3,7 @@ import {
   IconBolt,
   IconBraces,
   IconBroadcast,
+  IconChevronRight,
   IconCode,
   IconCopy,
   IconDownload,
@@ -49,9 +50,9 @@ export function OutputInspectorPanel({ flow }: OutputInspectorPanelProps) {
   const wsFrameInputId = useId();
 
   const jsonObject = flow.liveOutput
-    ? flow.outputFormat === "alerta_normalizada" || !flow.rawResult
+    ? flow.outputFormat === "alerta_normalizada"
       ? flow.liveOutput
-      : flow.rawResult.raw
+      : flow.liveRawPayload
     : null;
 
   const displayedJson = jsonObject ? JSON.stringify(jsonObject, null, 2) : "";
@@ -390,7 +391,7 @@ export function OutputInspectorPanel({ flow }: OutputInspectorPanelProps) {
                 {flow.isAdmin && (
                   <Link
                     to="/integraciones"
-                    className="text-xs font-medium text-sky-600 hover:underline dark:text-sky-400"
+                    className="text-xs font-medium text-sky-700 hover:underline dark:text-sky-400"
                   >
                     Integraciones →
                   </Link>
@@ -420,9 +421,13 @@ export function OutputInspectorPanel({ flow }: OutputInspectorPanelProps) {
           </div>
 
           {/* Divulgación progresiva 1: Regla anti-robo Opción A */}
-          <details className="rounded-xl border border-border bg-background/50 p-3">
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-primary">
+          <details className="group rounded-xl border border-border bg-background/50 p-3">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-primary [&::-webkit-details-marker]:hidden">
               <span className="inline-flex items-center gap-1.5">
+                <IconChevronRight
+                  size={14}
+                  className="shrink-0 text-secondary transition-transform group-open:rotate-90"
+                />
                 <IconShieldCheck
                   size={15}
                   className="text-emerald-600 dark:text-emerald-400"
@@ -465,9 +470,15 @@ export function OutputInspectorPanel({ flow }: OutputInspectorPanelProps) {
 
           {/* Divulgación progresiva 2: Payload JSON HTTP manual */}
           {flow.inputMode !== "track_get" && flow.inputMode !== "ws_radar" && (
-            <details className="rounded-xl border border-border bg-background/50 p-3">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-primary">
-                <span>Editar payload JSON de entrada ({flow.snippets.endpoint})</span>
+            <details className="group rounded-xl border border-border bg-background/50 p-3">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-primary [&::-webkit-details-marker]:hidden">
+                <span className="inline-flex items-center gap-1.5">
+                  <IconChevronRight
+                    size={14}
+                    className="shrink-0 text-secondary transition-transform group-open:rotate-90"
+                  />
+                  <span>Editar payload JSON de entrada ({flow.snippets.endpoint})</span>
+                </span>
                 {flow.inputMode === "detections" && (
                   <span className="inline-flex items-center gap-1 text-[11px] font-medium text-amber-800 dark:text-amber-300">
                     <IconBolt size={12} />
@@ -491,9 +502,13 @@ export function OutputInspectorPanel({ flow }: OutputInspectorPanelProps) {
           )}
 
           {/* Divulgación progresiva 3: Código de integración */}
-          <details className="rounded-xl border border-border bg-background/50 p-3">
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-primary">
+          <details className="group rounded-xl border border-border bg-background/50 p-3">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-primary [&::-webkit-details-marker]:hidden">
               <span className="inline-flex items-center gap-1.5">
+                <IconChevronRight
+                  size={14}
+                  className="shrink-0 text-secondary transition-transform group-open:rotate-90"
+                />
                 <IconCode size={15} className="text-sky-600 dark:text-sky-400" />
                 Código de integración (cURL / TypeScript / Python)
               </span>
@@ -581,35 +596,41 @@ export function OutputInspectorPanel({ flow }: OutputInspectorPanelProps) {
             </Alert>
           )}
 
-          {/* Barra de resumen vivo accesible */}
-          {flow.liveOutput && (
-            <div
-              aria-live="polite"
-              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-background/60 px-3 py-2 text-xs"
-            >
+          {/* Barra de resumen vivo accesible siempre montada */}
+          <div
+            aria-live="polite"
+            className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-background/60 px-3 py-2 text-xs"
+          >
+            {flow.liveOutput ? (
+              <>
+                <span className="text-secondary">
+                  Mostrando{" "}
+                  <strong className="font-mono text-primary">
+                    {flow.liveOutput.total}
+                  </strong>{" "}
+                  {flow.liveOutput.total === 1 ? "track clasificado" : "tracks clasificados"}{" "}
+                  ·{" "}
+                  <strong
+                    className={cn(
+                      "font-mono",
+                      alertsCount > 0
+                        ? "text-rose-800 dark:text-rose-300"
+                        : "text-emerald-800 dark:text-emerald-300",
+                    )}
+                  >
+                    {alertsCount} {alertsCount === 1 ? "alerta sugerida" : "alertas sugeridas"}
+                  </strong>
+                </span>
+                <span className="font-mono text-[11px] text-secondary">
+                  {flow.liveOutput.fuente_endpoint}
+                </span>
+              </>
+            ) : (
               <span className="text-secondary">
-                Mostrando{" "}
-                <strong className="font-mono text-primary">
-                  {flow.liveOutput.total}
-                </strong>{" "}
-                {flow.liveOutput.total === 1 ? "track clasificado" : "tracks clasificados"}{" "}
-                ·{" "}
-                <strong
-                  className={cn(
-                    "font-mono",
-                    alertsCount > 0
-                      ? "text-rose-800 dark:text-rose-300"
-                      : "text-emerald-800 dark:text-emerald-300",
-                  )}
-                >
-                  {alertsCount} {alertsCount === 1 ? "alerta sugerida" : "alertas sugeridas"}
-                </strong>
+                Esperando tracks para mostrar la salida categorizada en vivo.
               </span>
-              <span className="font-mono text-[11px] text-secondary">
-                {flow.liveOutput.fuente_endpoint}
-              </span>
-            </div>
-          )}
+            )}
+          </div>
 
           {/* Tarjetas visuales de la salida categorizada en vivo */}
           {flow.liveOutput && flow.liveOutput.resultados.length > 0 ? (
@@ -659,7 +680,7 @@ export function OutputInspectorPanel({ flow }: OutputInspectorPanelProps) {
                       </span>
                       <Link
                         to={`/revision?track=${encodeURIComponent(item.track_key)}`}
-                        className="text-xs font-medium text-sky-600 hover:underline dark:text-sky-400"
+                        className="text-xs font-medium text-sky-700 hover:underline dark:text-sky-400"
                       >
                         Abrir en Revisión →
                       </Link>

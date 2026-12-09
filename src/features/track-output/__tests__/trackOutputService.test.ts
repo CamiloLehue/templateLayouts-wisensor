@@ -4,6 +4,7 @@ import {
   buildDefaultInputPayload,
   buildIntegrationSnippets,
   buildRecentTracksPreview,
+  buildRecentTracksPreviewResult,
   DEFAULT_ALERT_RULE,
   executeClassifyV1,
   executeDetectionsV1,
@@ -333,7 +334,30 @@ describe("trackOutput.service", () => {
 
     expect(env).not.toBeNull();
     expect(env!.total).toBe(3);
-    expect(env!.fuente_endpoint).toBe("/api/v1/tracks/{site_id}/{track_id}");
+    expect(env!.fuente_endpoint).toBe("/api/v1/classify");
+    const runRes = buildRecentTracksPreviewResult(
+      [
+        {
+          track_key: "265-208287",
+          site_id: 265,
+          n_points: 30,
+          t_start: 1700000000,
+          t_end: 1700000120,
+          duration_s: 120,
+          clase_fuente: "boatSmall",
+          label: null,
+          pred: "embarcacion",
+          conf: 0.94,
+          reliable: true,
+        },
+      ],
+      DEFAULT_ALERT_RULE,
+    );
+    expect(runRes).not.toBeNull();
+    const rawPreview = runRes!.raw;
+    const firstClass =
+      "results" in rawPreview ? rawPreview.results?.[0]?.final_class : null;
+    expect(firstClass).toBe("embarcacion");
     expect(env!.resultados[0]).toMatchObject({
       track_key: "265-208287",
       categoria_final: "embarcacion",

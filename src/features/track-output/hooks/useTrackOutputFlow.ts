@@ -10,7 +10,7 @@ import {
   DEFAULT_ALERT_RULE,
   buildDefaultInputPayload,
   buildIntegrationSnippets,
-  buildRecentTracksPreview,
+  buildRecentTracksPreviewResult,
   executeClassifyV1,
   executeDetectionsV1,
   fetchTrackV1,
@@ -364,12 +364,16 @@ export function useTrackOutputFlow() {
     });
   }, [alertRule, rawResult]);
 
-  const recentPreviewOutput = useMemo(
-    () => buildRecentTracksPreview(sampleTracks, alertRule, activeModelId),
+  const recentPreviewRun = useMemo(
+    () => buildRecentTracksPreviewResult(sampleTracks, alertRule, activeModelId),
     [sampleTracks, alertRule, activeModelId],
   );
+  const recentPreviewOutput = recentPreviewRun?.normalized ?? null;
 
   const liveOutput = normalizedOutput ?? recentPreviewOutput;
+  const liveRawPayload = rawResult
+    ? rawResult.raw
+    : (recentPreviewRun?.raw ?? null);
   const liveSource: TrackOutputLiveSource | null = rawResult
     ? rawResult.execution
     : recentPreviewOutput
@@ -679,6 +683,7 @@ export function useTrackOutputFlow() {
     normalizedOutput,
     recentPreviewOutput,
     liveOutput,
+    liveRawPayload,
     liveSource,
     resetToRecentPreview,
     snippets,
