@@ -1,3 +1,4 @@
+import type { ReviewTrackRow } from "@/features/review";
 import type {
   IntegrationSnippets,
   NormalizedTrackOutputEnvelope,
@@ -247,6 +248,85 @@ export function normalizeTrackOutputs(params: {
     total: resultados.length,
     resultados,
   };
+}
+
+function parseProbsSafely(
+  raw: ReviewTrackRow["probs"],
+): Record<string, number> | undefined {
+  if (!raw) return undefined;
+  if (typeof raw === "object" && !Array.isArray(raw)) {
+    return raw;
+  }
+  if (typeof raw === "string") {
+    try {
+      const parsed = JSON.parse(raw) as unknown;
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+        return parsed as Record<string, number>;
+      }
+    } catch {
+      return undefined;
+    }
+  }
+  return undefined;
+}
+
+/**
+ * Convert recent server tracks (`POST /review/tracks`) into a live-output preview envelope
+ * so operators immediately see how Analyzer categorizes tracks upon opening `/salida-tracks`.
+ */
+export function buildRecentTracksPreview(
+  rows: readonly ReviewTrackRow[],
+  rule: TrackAlertRuleConfig,
+  activeModelId?: string | null,
+): NormalizedTrackOutputEnvelope | null {
+  if (!rows || rows.length === 0) return null;
+
+  const limited = rows.slice(0, 4);
+  const records: V1ClassifiedTrackRecord[] = limited.map((row) => {
+    const status: TrackVerificationStatus = row.label
+      ? "validado"
+      : row.pred
+        ? row.reliable
+          ? "confiable"
+          : "revisar"
+        : "sin_modelo";
+
+    const probs = parseProbsSafely(row.probs);
+    return {
+      track_key: row.track_key,
+      final_class: row.label ?? row.pred ?? null,
+      status,
+      validated: row.label
+        ? { label: row.label, at: row.t_end || undefined }
+        : null,
+      prediction: row.pred
+        ? {
+            class: row.pred,
+            confidence: typeof row.conf === "number" ? row.conf : 0,
+            reliable: Boolean(row.reliable),
+            probs,
+            model_id: activeModelId ?? undefined,
+            predicted_at: row.t_end || undefined,
+          }
+        : null,
+      source: {
+        raw: row.clasificacion ?? row.clase_fuente ?? null,
+        normalized: row.clase_fuente ?? null,
+      },
+    };
+  });
+
+  const maxEpoch = Math.max(...limited.map((r) => r.t_end || 0), 0);
+  return normalizeTrackOutputs({
+    mode: "classify_tracks",
+    executionMode: "api_real",
+    rule,
+    raw: { results: records },
+    generatedAtIso: maxEpoch
+      ? new Date(maxEpoch * 1000).toISOString()
+      : new Date().toISOString(),
+    sourceEndpointOverride: "/api/v1/tracks/{site_id}/{track_id}",
+  });
 }
 
 /** Build authentic JSON preset aligned with `rt_detalle` (`POINT_COLS`) for the chosen input mode. */

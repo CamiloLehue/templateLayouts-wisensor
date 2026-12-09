@@ -70,7 +70,13 @@ export interface WsServerStreamTestResult {
 
 export type TrackOutputFormatMode = "nativo_v1" | "alerta_normalizada";
 
+export type TrackOutputIntakeChannel = "http" | "ws";
+
 export type TrackOutputExecutionMode = "api_real" | "simulado";
+
+export type TrackOutputLiveSource =
+  | TrackOutputExecutionMode
+  | "recientes_servidor";
 
 export type TrackFlowPhase = "idle" | "running" | "success" | "error";
 

@@ -3,6 +3,7 @@ import { onUnauthorized } from "@/services/analyzerHttp";
 import {
   buildDefaultInputPayload,
   buildIntegrationSnippets,
+  buildRecentTracksPreview,
   DEFAULT_ALERT_RULE,
   executeClassifyV1,
   executeDetectionsV1,
@@ -278,5 +279,78 @@ describe("trackOutput.service", () => {
     });
     expect(pyDetSnippets.python).toContain("json.loads(");
     expect(pyDetSnippets.python).not.toMatch(/json=\{.*:\s*true/);
+  });
+
+  it("builds a live recent-tracks preview envelope respecting Option A rules and string probs", () => {
+    expect(buildRecentTracksPreview([], DEFAULT_ALERT_RULE)).toBeNull();
+
+    const env = buildRecentTracksPreview(
+      [
+        {
+          track_key: "265-208287",
+          site_id: 265,
+          centro: "Centro Quellón",
+          n_points: 30,
+          t_start: 1700000000,
+          t_end: 1700000120,
+          duration_s: 120,
+          clase_fuente: "boatSmall",
+          label: null,
+          pred: "embarcacion",
+          conf: 0.94,
+          reliable: true,
+          probs: '{"embarcacion":0.94,"persona":0.04,"boya":0.02}',
+        },
+        {
+          track_key: "265-208288",
+          site_id: 265,
+          n_points: 12,
+          t_start: 1700000010,
+          t_end: 1700000050,
+          duration_s: 40,
+          clasificacion: "boya",
+          label: "boya",
+          pred: "boya",
+          conf: 0.81,
+          reliable: true,
+        },
+        {
+          track_key: "265-208289",
+          site_id: 265,
+          n_points: 8,
+          t_start: 1700000020,
+          t_end: 1700000040,
+          duration_s: 20,
+          clase_fuente: "unknown",
+          label: null,
+          pred: "persona",
+          conf: 0.52,
+          reliable: false,
+        },
+      ],
+      DEFAULT_ALERT_RULE,
+    );
+
+    expect(env).not.toBeNull();
+    expect(env!.total).toBe(3);
+    expect(env!.fuente_endpoint).toBe("/api/v1/tracks/{site_id}/{track_id}");
+    expect(env!.resultados[0]).toMatchObject({
+      track_key: "265-208287",
+      categoria_final: "embarcacion",
+      estado_verificacion: "confiable",
+      confianza_pct: 94,
+      alerta_robo_sugerida: true,
+      probs: { embarcacion: 0.94, persona: 0.04, boya: 0.02 },
+    });
+    expect(env!.resultados[1]).toMatchObject({
+      categoria_final: "boya",
+      estado_verificacion: "validado",
+      alerta_robo_sugerida: false,
+    });
+    expect(env!.resultados[2]).toMatchObject({
+      categoria_final: "persona",
+      estado_verificacion: "revisar",
+      alerta_robo_sugerida: false,
+    });
   });
 });

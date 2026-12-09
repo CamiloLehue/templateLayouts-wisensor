@@ -10,6 +10,7 @@ import {
   DEFAULT_ALERT_RULE,
   buildDefaultInputPayload,
   buildIntegrationSnippets,
+  buildRecentTracksPreview,
   executeClassifyV1,
   executeDetectionsV1,
   fetchTrackV1,
@@ -31,6 +32,8 @@ import type {
   TrackOutputExecutionMode,
   TrackOutputFormatMode,
   TrackOutputInputMode,
+  TrackOutputIntakeChannel,
+  TrackOutputLiveSource,
   TrackOutputRunResult,
   V1ClassifiedTrackRecord,
   V1ClassifyPointsPayload,
@@ -211,7 +214,10 @@ export function useTrackOutputFlow() {
   const activeModel =
     modelsList.find((m) => m.id === activeModelId || Boolean(m.active)) ?? null;
 
-  const sampleTracks = sampleTracksQuery.data ?? [];
+  const sampleTracks = useMemo(
+    () => sampleTracksQuery.data ?? [],
+    [sampleTracksQuery.data],
+  );
 
   const handleSelectInputMode = (nextMode: TrackOutputInputMode) => {
     setInputModeState(nextMode);
@@ -357,6 +363,35 @@ export function useTrackOutputFlow() {
       sourceEndpointOverride: rawResult.sourceEndpointOverride,
     });
   }, [alertRule, rawResult]);
+
+  const recentPreviewOutput = useMemo(
+    () => buildRecentTracksPreview(sampleTracks, alertRule, activeModelId),
+    [sampleTracks, alertRule, activeModelId],
+  );
+
+  const liveOutput = normalizedOutput ?? recentPreviewOutput;
+  const liveSource: TrackOutputLiveSource | null = rawResult
+    ? rawResult.execution
+    : recentPreviewOutput
+      ? "recientes_servidor"
+      : null;
+
+  const intakeChannel: TrackOutputIntakeChannel =
+    inputMode === "ws_radar" ? "ws" : "http";
+
+  const setIntakeChannel = (channel: TrackOutputIntakeChannel) => {
+    if (channel === "ws") {
+      if (inputMode !== "ws_radar") handleSelectInputMode("ws_radar");
+    } else if (inputMode === "ws_radar") {
+      handleSelectInputMode("classify_points");
+    }
+  };
+
+  const resetToRecentPreview = () => {
+    setRawResult(null);
+    setPhase("idle");
+    setErrorMsg(null);
+  };
 
   const wsSnippetPayload = useMemo(() => {
     if (wsBufferedPoints.length > 0) {
@@ -621,6 +656,8 @@ export function useTrackOutputFlow() {
     registeredKeys: apiKeysQuery.data?.keys ?? [],
     inputMode,
     setInputMode: handleSelectInputMode,
+    intakeChannel,
+    setIntakeChannel,
     outputFormat,
     setOutputFormat,
     apiKey,
@@ -640,6 +677,10 @@ export function useTrackOutputFlow() {
     errorMsg,
     rawResult,
     normalizedOutput,
+    recentPreviewOutput,
+    liveOutput,
+    liveSource,
+    resetToRecentPreview,
     snippets,
     triggerRealExecution,
     executeRealFlowNow,

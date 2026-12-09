@@ -6,6 +6,7 @@ export { useTrackOutputFlow } from "./hooks/useTrackOutputFlow";
 export {
   buildDefaultInputPayload,
   buildIntegrationSnippets,
+  buildRecentTracksPreview,
   DEFAULT_ALERT_RULE,
   evaluateTheftAlert,
   executeClassifyV1,
