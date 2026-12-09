@@ -213,4 +213,41 @@ describe("SourcesPage & RepoStatusPill", () => {
     expect(await screen.findByText(/Réplica activa/i)).toBeInTheDocument();
     expect(screen.getByRole("link")).toHaveAttribute("href", "/repositorio");
   });
+
+  it("guides user to select saved MongoDB connection and disables verify/sync until configured", async () => {
+    const unconfiguredRepo = {
+      config: {
+        enabled: false,
+        connection_id: null,
+        namespace: "seguridad",
+        interval_s: 60,
+        backfill_hours: 24,
+        retention_days: 14,
+        track_retention_days: 90,
+        site_ids: [],
+        auto_predict: true,
+      },
+      state: { running: false },
+      tables: {},
+      sites_24h: [],
+      pins: [],
+      import: {},
+    };
+    vi.spyOn(sourcesService, "getRepoStatus").mockResolvedValue(unconfiguredRepo);
+    vi.spyOn(sourcesService, "pollRepoStatus").mockResolvedValue(unconfiguredRepo);
+    vi.spyOn(homeService, "getCoverage").mockResolvedValue({
+      retention_days: 14,
+      source_error: "Configure la conexión MongoDB del repositorio en vivo",
+      collections: [],
+      days: [],
+    });
+
+    renderPage("/repositorio");
+
+    expect(
+      await screen.findByText(/Selecciona la conexión MongoDB abajo/i),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Verificar con la fuente/i })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /Sincronizar ahora/i })).toBeDisabled();
+  });
 });

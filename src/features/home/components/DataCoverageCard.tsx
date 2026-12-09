@@ -173,7 +173,8 @@ export function DataCoverageCard({
             <Button
               size="sm"
               variant="outline"
-              disabled={busy || Boolean(cov.audit?.running)}
+              disabled={busy || Boolean(cov.audit?.running) || Boolean(cov.source_error)}
+              title={cov.source_error || undefined}
               onClick={() => void handleAudit()}
               leftIcon={<IconRefresh size={13} />}
             >
@@ -195,9 +196,9 @@ export function DataCoverageCard({
         </div>
       </div>
 
-      {(cov.source_error || imp?.error) && (
+      {(cov.source_error || cov.audit?.error || imp?.error) && (
         <Alert variant="warning">
-          {cov.source_error || imp?.error}
+          {cov.source_error || cov.audit?.error || imp?.error}
         </Alert>
       )}
 

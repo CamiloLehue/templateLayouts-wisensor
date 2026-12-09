@@ -131,6 +131,14 @@ export function LiveRepoTab({ connections, isAdmin }: LiveRepoTabProps) {
 
       <DataCoverageCard admin={isAdmin} />
 
+      {!st.config?.connection_id && (
+        <Alert variant="info">
+          {mongoConnections.length > 0
+            ? `Selecciona la conexión MongoDB abajo en «Configuración de réplica» (${mongoConnections.map((c) => c.name).join(", ")}), activa «Sincronización automática» y pulsa «Guardar configuración».`
+            : "Crea una conexión MongoDB en la pestaña Conexiones y selecciónala abajo en «Configuración de réplica»."}
+        </Alert>
+      )}
+
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         {Object.entries(st.tables ?? {}).map(([k, v]) => (
           <div
@@ -307,7 +315,7 @@ export function LiveRepoTab({ connections, isAdmin }: LiveRepoTabProps) {
                 size="sm"
                 variant="outline"
                 leftIcon={<IconPlayerPlay size={14} />}
-                disabled={Boolean(s.running) || runCycle.isPending}
+                disabled={!st.config?.connection_id || Boolean(s.running) || runCycle.isPending}
                 onClick={() => runCycle.mutate()}
               >
                 Sincronizar ahora

@@ -135,6 +135,7 @@ export interface CoverageResponse {
   };
   audit?: {
     running?: boolean;
+    error?: string | null;
     progress?: { day?: string | null } | null;
   };
 }
