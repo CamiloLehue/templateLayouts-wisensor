@@ -360,7 +360,7 @@ describe("Mapbox 3D layers", () => {
 
       expect(mockState.mapInstance.addSource).toHaveBeenCalledWith("mapbox-dem", {
         type: "raster-dem",
-        url: "mapbox://mapbox.mapbox-dem-v1",
+        url: "mapbox://mapbox.mapbox-terrain-dem-v1",
         tileSize: 512,
         maxzoom: 14,
       });

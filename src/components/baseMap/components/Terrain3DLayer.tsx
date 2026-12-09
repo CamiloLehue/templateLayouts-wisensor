@@ -3,7 +3,7 @@ import { useMap } from "react-map-gl";
 import { resolveMapInstance } from "../libs/mapInstance";
 import type { Terrain3DLayerProps } from "../types";
 
-const DEM_SOURCE_URL = "mapbox://mapbox.mapbox-dem-v1";
+const DEM_SOURCE_URL = "mapbox://mapbox.mapbox-terrain-dem-v1";
 const SKY_LAYER_ID = "sky-atmosphere";
 
 /**
