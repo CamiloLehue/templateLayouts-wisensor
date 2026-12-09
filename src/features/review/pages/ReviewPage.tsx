@@ -477,7 +477,7 @@ export function ReviewPage() {
                 selectedKey={selectedKey}
                 onRowClick={(row) => selectTrack(row.track_key)}
                 compact
-                pageSize={10}
+                pageSize={20}
               />
             </section>
           )}

@@ -121,8 +121,8 @@ export function SpeedProfile({
 
   const cursorX =
     currentIndex !== null &&
-    currentIndex >= 0 &&
-    currentIndex < points.length
+      currentIndex >= 0 &&
+      currentIndex < points.length
       ? (currentIndex / (points.length - 1)) * width
       : null;
 
@@ -465,11 +465,10 @@ export function TrackDetail({
               )}
               {detail.prediction && (
                 <span
-                  className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                    detail.prediction.reliable
+                  className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${detail.prediction.reliable
                       ? "bg-emerald-500/15 text-emerald-400"
                       : "bg-amber-500/15 text-amber-400"
-                  }`}
+                    }`}
                 >
                   modelo: {detail.prediction.pred}{" "}
                   {fmtPct(detail.prediction.conf)}
@@ -575,7 +574,7 @@ export function TrackDetail({
             )}
           </div>
 
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-3 ">
             <div className="rounded-lg border border-border bg-background/50 p-3">
               <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-secondary">
                 Clasificar / Etiquetar
