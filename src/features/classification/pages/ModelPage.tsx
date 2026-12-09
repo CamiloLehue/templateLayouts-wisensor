@@ -119,12 +119,17 @@ export function ModelPage() {
   >(null);
 
   const modelsData = modelsQuery.data;
+  const modelRows = Array.isArray(modelsData?.models) ? modelsData.models : [];
   const effectiveSelectedId =
     selectedId === undefined
-      ? (modelsData?.active ?? modelsData?.models[0]?.id ?? null)
+      ? (modelsData?.active ?? modelRows[0]?.id ?? null)
       : selectedId;
 
-  const summary = labelsQuery.data?.summary ?? { total: 0, by_label: {} };
+  const rawSummary = labelsQuery.data?.summary;
+  const summary = {
+    total: Number(rawSummary?.total ?? 0),
+    by_label: rawSummary?.by_label ?? {},
+  };
   const labelBars = useMemo(
     () =>
       Object.entries(summary.by_label)
@@ -500,7 +505,7 @@ export function ModelPage() {
 
       <DataTableWidget
         title="Modelos"
-        data={modelsData?.models ?? []}
+        data={modelRows}
         columns={modelColumns}
         rowKey={(row) => row.id}
         selectedKey={effectiveSelectedId}
@@ -528,14 +533,14 @@ export function ModelPage() {
 
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             <DataTableWidget
-              data={rel.weekly}
+              data={rel.weekly ?? []}
               columns={WEEKLY_COLUMNS}
               pageSize={0}
               compact
               rowKey={(row) => row.week}
             />
             <DataTableWidget
-              data={rel.sites}
+              data={rel.sites ?? []}
               columns={SITE_COLUMNS}
               pageSize={8}
               compact

@@ -244,10 +244,14 @@ export function ModelDetailPanel({ modelId }: ModelDetailPanelProps) {
 
   const metrics = model.metrics ?? {};
   const hi = metrics.high_confidence;
-  const confusion = metrics.confusion ?? { labels: [], matrix: [] };
+  const confusion = {
+    labels: Array.isArray(metrics.confusion?.labels) ? metrics.confusion.labels : [],
+    matrix: Array.isArray(metrics.confusion?.matrix) ? metrics.confusion.matrix : [],
+  };
   const rowMax = confusion.matrix.map((row) => Math.max(1, ...row));
   const droppedEntries = Object.entries(metrics.dropped_classes ?? {});
-  const importanceItems: HorizontalBarItem[] = (metrics.importance ?? [])
+  const importanceList = Array.isArray(metrics.importance) ? metrics.importance : [];
+  const importanceItems: HorizontalBarItem[] = importanceList
     .slice(0, 12)
     .map((item) => ({
       label: item.feature,
@@ -364,7 +368,7 @@ export function ModelDetailPanel({ modelId }: ModelDetailPanelProps) {
 
       <DataTableWidget
         title="Por clase"
-        data={metrics.per_class ?? []}
+        data={Array.isArray(metrics.per_class) ? metrics.per_class : []}
         columns={PER_CLASS_COLUMNS}
         pageSize={0}
         compact

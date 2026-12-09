@@ -768,4 +768,30 @@ describe("ClassCheckPage, TrackClassCheck & ModelPage", () => {
     expect(removeSpy).not.toHaveBeenCalled();
     expect(within(document.body).queryByText("Modelo entrenado")).not.toBeInTheDocument();
   });
+
+  it("renders gracefully without crashing when /ml/models omits models array", async () => {
+    let resolved = false;
+    vi.spyOn(mlModelService, "getLabelsSummary").mockResolvedValue({
+      summary: { total: 0, by_label: {} },
+    });
+    vi.spyOn(mlModelService, "listModels").mockImplementation(async () => {
+      resolved = true;
+      return {} as unknown as MlModelsListResponse;
+    });
+    vi.spyOn(mlModelService, "getReliability").mockResolvedValue({
+      total: 0,
+      weekly: [],
+      sites: [],
+    });
+
+    renderWithQuery(<ModelPage />, queryClient);
+
+    await waitFor(() => {
+      expect(resolved).toBe(true);
+    });
+    expect(
+      await screen.findByRole("heading", { name: /Modelo y confiabilidad/i }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/0 etiquetas/i)).toBeInTheDocument();
+  });
 });
