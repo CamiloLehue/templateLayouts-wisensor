@@ -19,54 +19,48 @@ import { cn } from "@/libs/clsx";
 import type {
   NormalizedTrackOutputEnvelope,
   TrackFlowPhase,
-  TrackOutputExecutionMode,
   TrackOutputFormatMode,
   TrackOutputInputMode,
+  TrackOutputIntakeChannel,
+  TrackOutputLiveSource,
 } from "../types/trackOutput.types";
 
 interface InputNodeMeta {
   id: TrackOutputInputMode;
   title: string;
+  subtitle: string;
   endpoint: string;
-  scope: "read" | "ingest" | "live";
   icon: ReactNode;
 }
 
-const INPUT_NODES: readonly InputNodeMeta[] = [
+const HTTP_INPUT_NODES: readonly InputNodeMeta[] = [
   {
     id: "classify_points",
     title: "JSON Puntos crudos",
+    subtitle: "Evalúa puntos sin guardar en BD",
     endpoint: "POST /v1/classify",
-    scope: "read",
-    icon: <IconCube size={16} />,
+    icon: <IconCube size={15} />,
   },
   {
     id: "classify_tracks",
     title: "Lista Track ID",
+    subtitle: "Reclasifica tracks existentes",
     endpoint: "POST /v1/classify",
-    scope: "read",
-    icon: <IconRoute size={16} />,
+    icon: <IconRoute size={15} />,
   },
   {
     id: "detections",
     title: "Ingesta en vivo",
+    subtitle: "Guarda en rt_detalle y clasifica",
     endpoint: "POST /v1/detections",
-    scope: "ingest",
-    icon: <IconBolt size={16} />,
+    icon: <IconBolt size={15} />,
   },
   {
     id: "track_get",
     title: "Consulta individual",
+    subtitle: "Estado actual de un track",
     endpoint: "GET /v1/tracks/{id}",
-    scope: "read",
-    icon: <IconApi size={16} />,
-  },
-  {
-    id: "ws_radar",
-    title: "Stream WS (wsRadar)",
-    endpoint: "wsRadar → /v1/*",
-    scope: "live",
-    icon: <IconBroadcast size={16} />,
+    icon: <IconApi size={15} />,
   },
 ];
 
@@ -81,7 +75,7 @@ const OUTPUT_NODES: readonly OutputNodeMeta[] = [
   {
     id: "alerta_normalizada",
     title: "Payload Alerta Anti-Robo",
-    subtitle: "Normalizado para sistemas externos",
+    subtitle: "Listo para sistemas de vigilancia",
     icon: <IconShieldCheck size={16} />,
   },
   {
@@ -94,26 +88,32 @@ const OUTPUT_NODES: readonly OutputNodeMeta[] = [
 
 export interface PipelineDiagramProps {
   inputMode: TrackOutputInputMode;
+  intakeChannel: TrackOutputIntakeChannel;
   outputFormat: TrackOutputFormatMode;
   phase: TrackFlowPhase;
-  executionMode: TrackOutputExecutionMode | null;
+  liveSource: TrackOutputLiveSource | null;
+  connectedWsCount: number;
   activeModel: MlModelSummary | null;
   lastOutput: NormalizedTrackOutputEnvelope | null;
+  onSelectChannel: (channel: TrackOutputIntakeChannel) => void;
   onSelectInput: (mode: TrackOutputInputMode) => void;
   onSelectOutput: (format: TrackOutputFormatMode) => void;
 }
 
 /**
- * Representación visual interactiva Input → Plataforma Analyzer → Output clasificado.
- * Inspirada en arquitectura de nodos conectados con rutas discontinuas animadas.
+ * Representación visual simplificada en 3 pasos:
+ * 1. Recepción (API HTTP vs WebSocket 24/7) → 2. Plataforma Analyzer → 3. Salida categorizada.
  */
 export function PipelineDiagram({
   inputMode,
+  intakeChannel,
   outputFormat,
   phase,
-  executionMode,
+  liveSource,
+  connectedWsCount,
   activeModel,
   lastOutput,
+  onSelectChannel,
   onSelectInput,
   onSelectOutput,
 }: PipelineDiagramProps) {
@@ -125,7 +125,7 @@ export function PipelineDiagram({
   const alertsCount =
     lastOutput?.resultados.filter((r) => r.alerta_robo_sugerida).length ?? 0;
 
-  const isFlowActive = phase === "running" || phase === "success";
+  const isFlowActive = phase === "running" || phase === "success" || Boolean(lastOutput);
   const lineTone =
     phase === "error"
       ? "text-rose-500/80"
@@ -138,116 +138,203 @@ export function PipelineDiagram({
       variant="spotlight"
       headingLevel="h2"
       aria-label="Diagrama visual de flujo API de tracks"
-      title="Flujo visual: Entrada → Plataforma Analyzer → Output clasificado"
-      subtitle="Selecciona un canal de entrada y un formato de salida; al ejecutar verás cómo Analyzer verifica y emite los tracks."
+      title="Cómo funciona: Entrada de tracks → Plataforma Analyzer → Salida en vivo"
+      subtitle="Elige si recibes tracks por API HTTP o por Radar WebSocket 24/7; Analyzer los categoriza y los deja listos abajo en vista visual o JSON."
       badge={
-        executionMode === "simulado" ? (
+        liveSource === "simulado" ? (
           <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800 dark:text-amber-300">
             <IconAlertTriangle size={12} />
             Resultado simulado (demo)
           </span>
-        ) : phase === "success" && executionMode === "api_real" ? (
+        ) : liveSource === "api_real" ? (
           <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800 dark:text-emerald-300">
             <IconCheck size={12} />
             API real verificada
           </span>
+        ) : liveSource === "recientes_servidor" ? (
+          <span className="inline-flex items-center gap-1 rounded-full border border-sky-500/40 bg-sky-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-sky-800 dark:text-sky-300">
+            <IconBroadcast size={12} />
+            En vivo · Recientes del centro
+          </span>
         ) : null
       }
       action={
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background/80 px-2.5 py-1 text-[11px] font-medium text-secondary">
-          {phase === "running" && (
-            <>
-              <IconLoader2 size={13} className="motion-safe:animate-spin text-sky-500" />
-              Procesando flujo…
-            </>
+        <div className="flex flex-wrap items-center gap-2">
+          {connectedWsCount > 0 && (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-800 dark:text-emerald-300">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+              {connectedWsCount} {connectedWsCount === 1 ? "stream 24/7 conectado" : "streams 24/7 conectados"}
+            </span>
           )}
-          {phase === "idle" && "Listo para recibir entrada"}
-          {phase === "success" &&
-            `${lastOutput?.total ?? 0} ${(lastOutput?.total ?? 0) === 1 ? "track emitido" : "tracks emitidos"}`}
-          {phase === "error" && "Error en el flujo"}
-        </span>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background/80 px-2.5 py-1 text-[11px] font-medium text-secondary">
+            {phase === "running" && (
+              <>
+                <IconLoader2 size={13} className="motion-safe:animate-spin text-sky-500" />
+                Procesando flujo…
+              </>
+            )}
+            {phase === "idle" &&
+              (lastOutput
+                ? `${lastOutput.total} ${lastOutput.total === 1 ? "track en vivo" : "tracks en vivo"}`
+                : "Listo para recibir entrada")}
+            {phase === "success" &&
+              `${lastOutput?.total ?? 0} ${(lastOutput?.total ?? 0) === 1 ? "track emitido" : "tracks emitidos"}`}
+            {phase === "error" && "Error en el flujo"}
+          </span>
+        </div>
       }
     >
-      <div className="grid grid-cols-1 items-center gap-4 pt-1 lg:grid-cols-[minmax(0,1fr)_56px_minmax(0,1.1fr)_56px_minmax(0,1fr)]">
-        {/* Columna 1: Entradas API */}
+      <div className="grid grid-cols-1 items-center gap-4 pt-1 lg:grid-cols-[minmax(0,1.05fr)_48px_minmax(0,1.05fr)_48px_minmax(0,1fr)]">
+        {/* Columna 1: Recepción de tracks (2 canales simples) */}
         <div
           role="group"
-          aria-label="Entradas de tracks hacia Analyzer"
-          className="flex min-w-0 flex-col gap-2"
+          aria-label="Canal de recepción de tracks"
+          className="flex min-w-0 flex-col gap-2.5"
         >
           <p className="text-[11px] font-semibold uppercase tracking-wider text-secondary">
-            1. Entrada (Input)
+            1. Cómo llegan los tracks
           </p>
-          {INPUT_NODES.map((node) => {
-            const active = inputMode === node.id;
-            return (
-              <button
-                key={node.id}
-                type="button"
-                aria-pressed={active}
-                onClick={() => onSelectInput(node.id)}
+
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              aria-pressed={intakeChannel === "http"}
+              onClick={() => onSelectChannel("http")}
+              className={cn(
+                "flex items-center gap-2 rounded-2xl border px-3 py-2.5 text-left transition-all",
+                intakeChannel === "http"
+                  ? "border-sky-500/80 bg-background shadow-sm ring-1 ring-sky-500/30"
+                  : "border-border/80 bg-background/50 opacity-85 hover:opacity-100",
+              )}
+            >
+              <IconApi
+                size={16}
                 className={cn(
-                  "flex items-center justify-between gap-2 rounded-2xl border px-3 py-2.5 text-left transition-all",
-                  active
-                    ? "border-sky-500/80 bg-background shadow-sm ring-1 ring-sky-500/30"
-                    : "border-dashed border-border/90 bg-background/40 opacity-80 hover:border-border hover:opacity-100",
+                  "shrink-0",
+                  intakeChannel === "http"
+                    ? "text-sky-600 dark:text-sky-400"
+                    : "text-secondary",
                 )}
-              >
-                <span className="flex min-w-0 items-center gap-2.5">
-                  <span
+              />
+              <span className="min-w-0">
+                <span className="block truncate text-xs font-semibold text-primary">
+                  Vía API HTTP
+                </span>
+                <span className="block truncate font-mono text-[10px] text-secondary">
+                  /api/v1/*
+                </span>
+              </span>
+            </button>
+
+            <button
+              type="button"
+              aria-pressed={intakeChannel === "ws"}
+              onClick={() => onSelectChannel("ws")}
+              className={cn(
+                "flex items-center gap-2 rounded-2xl border px-3 py-2.5 text-left transition-all",
+                intakeChannel === "ws"
+                  ? "border-sky-500/80 bg-background shadow-sm ring-1 ring-sky-500/30"
+                  : "border-border/80 bg-background/50 opacity-85 hover:opacity-100",
+              )}
+            >
+              <IconBroadcast
+                size={16}
+                className={cn(
+                  "shrink-0",
+                  intakeChannel === "ws"
+                    ? "text-sky-600 dark:text-sky-400"
+                    : "text-secondary",
+                )}
+              />
+              <span className="min-w-0">
+                <span className="block truncate text-xs font-semibold text-primary">
+                  Radar WebSocket 24/7
+                </span>
+                <span className="block truncate font-mono text-[10px] text-secondary">
+                  wsRadar multi-radar
+                </span>
+              </span>
+            </button>
+          </div>
+
+          {intakeChannel === "http" ? (
+            <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+              {HTTP_INPUT_NODES.map((node) => {
+                const active = inputMode === node.id;
+                return (
+                  <button
+                    key={node.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => onSelectInput(node.id)}
                     className={cn(
-                      "flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border",
+                      "flex items-center gap-2 rounded-xl border px-2.5 py-2 text-left transition-colors",
                       active
-                        ? "border-sky-500/50 bg-sky-500/10 text-sky-600 dark:text-sky-400"
-                        : "border-border bg-foreground text-secondary",
+                        ? "border-sky-500/70 bg-foreground ring-1 ring-sky-500/20"
+                        : "border-border/70 bg-background/50 hover:border-border",
                     )}
                   >
-                    {node.icon}
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block truncate text-xs font-semibold text-primary">
-                      {node.title}
+                    <span
+                      className={cn(
+                        "flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border",
+                        active
+                          ? "border-sky-500/50 bg-sky-500/10 text-sky-600 dark:text-sky-400"
+                          : "border-border bg-foreground text-secondary",
+                      )}
+                    >
+                      {node.icon}
                     </span>
-                    <span className="block truncate font-mono text-[10px] text-secondary">
-                      {node.endpoint}
+                    <span className="min-w-0">
+                      <span className="block truncate text-[11px] font-semibold text-primary">
+                        {node.title}
+                      </span>
+                      <span className="block truncate font-mono text-[10px] text-secondary">
+                        {node.endpoint}
+                      </span>
                     </span>
-                  </span>
-                </span>
-                <span className="shrink-0 rounded border border-border bg-foreground px-1.5 py-0.5 font-mono text-[10px] text-secondary">
-                  {node.scope}
-                </span>
-              </button>
-            );
-          })}
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="rounded-xl border border-sky-500/40 bg-background/80 p-3 text-xs">
+              <p className="font-semibold text-primary">
+                Stream WebSocket multi-radar (`wsRadar`)
+              </p>
+              <p className="mt-0.5 text-[11px] text-secondary">
+                Convierte `magosRadar`, `nanoRadar` y `spotter` (omitiendo excluidos y mapeando `bolla → boya`), acumula ticks y gestiona conexiones 24/7 del servidor abajo.
+              </p>
+            </div>
+          )}
         </div>
 
         {/* Conector Entrada -> Analyzer */}
         <div
           aria-hidden="true"
-          className={cn("hidden h-44 items-center justify-center lg:flex", lineTone)}
+          className={cn("hidden h-36 items-center justify-center lg:flex", lineTone)}
         >
           <svg
-            viewBox="0 0 60 160"
+            viewBox="0 0 48 140"
             className="h-full w-full overflow-visible"
             fill="none"
           >
             <path
-              d="M 0 24 L 28 24 L 28 80 L 60 80"
+              d="M 0 44 L 22 44 L 22 70 L 48 70"
               stroke="currentColor"
               strokeWidth="2"
               strokeDasharray="5 5"
               className={cn(isFlowActive && "motion-safe:animate-pulse")}
             />
             <path
-              d="M 0 136 L 28 136 L 28 80"
+              d="M 0 104 L 22 104 L 22 70"
               stroke="currentColor"
               strokeOpacity="0.35"
               strokeWidth="1.5"
               strokeDasharray="4 5"
             />
             <circle
-              cx="56"
-              cy="80"
+              cx="44"
+              cy="70"
               r="3.5"
               fill="currentColor"
               className={cn(phase === "running" && "motion-safe:animate-ping")}
@@ -257,31 +344,31 @@ export function PipelineDiagram({
 
         {/* Columna Central: Plataforma Analyzer */}
         <div className="min-w-0 rounded-3xl border-2 border-sky-500/35 bg-background/70 p-2 shadow-sm">
-          <div className="flex flex-col gap-3 rounded-2xl border border-sky-500/20 bg-foreground p-4">
+          <div className="flex flex-col gap-2.5 rounded-2xl border border-sky-500/20 bg-foreground p-3.5">
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-2.5">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-sky-500/40 bg-sky-500/10 text-sky-600 dark:text-sky-400">
-                  <IconRadar2 size={20} />
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-sky-500/40 bg-sky-500/10 text-sky-600 dark:text-sky-400">
+                  <IconRadar2 size={18} />
                 </span>
                 <div>
                   <p className="text-sm font-bold text-primary">
                     Plataforma Analyzer
                   </p>
                   <p className="text-[11px] text-secondary">
-                    Verificación y clasificación automática
+                    2. Categorización automática
                   </p>
                 </div>
               </div>
-              <IconBrain size={17} className="shrink-0 text-sky-600 dark:text-sky-400" />
+              <IconBrain size={16} className="shrink-0 text-sky-600 dark:text-sky-400" />
             </div>
 
             <div className="space-y-1.5 rounded-xl border border-border bg-background/70 p-2.5 text-[11px]">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-secondary">1. Rasgos cinemáticos</span>
-                <span className="font-mono text-primary">trackfeatures</span>
+                <span className="text-secondary">Cinemática + Taxonomía</span>
+                <span className="font-mono text-primary">bolla → boya</span>
               </div>
               <div className="flex items-center justify-between gap-2">
-                <span className="text-secondary">2. Modelo / Taxonomía</span>
+                <span className="text-secondary">Modelo activo</span>
                 {activeModel ? (
                   <span className="truncate font-mono font-semibold text-emerald-800 dark:text-emerald-300">
                     {activeModel.id}
@@ -294,7 +381,7 @@ export function PipelineDiagram({
                 )}
               </div>
               <div className="flex items-center justify-between gap-2">
-                <span className="text-secondary">3. Regla anti-robo</span>
+                <span className="text-secondary">Regla anti-robo</span>
                 <span className="font-mono text-primary">
                   {lastOutput
                     ? lastOutput.regla_alerta.categorias.length > 0
@@ -306,7 +393,7 @@ export function PipelineDiagram({
             </div>
 
             {lastOutput && lastOutput.resultados.length > 0 && (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/80 bg-background px-2.5 py-2 text-[11px]">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/80 bg-background px-2.5 py-1.5 text-[11px]">
                 <span className="font-medium text-primary">
                   Último veredicto:{" "}
                   <strong className="uppercase">
@@ -327,51 +414,45 @@ export function PipelineDiagram({
         {/* Conector Analyzer -> Salida */}
         <div
           aria-hidden="true"
-          className={cn(
-            "hidden h-40 items-center justify-center lg:flex",
-            phase === "success" ? "text-emerald-500" : lineTone,
-          )}
+          className={cn("hidden h-36 items-center justify-center lg:flex", lineTone)}
         >
           <svg
-            viewBox="0 0 60 150"
+            viewBox="0 0 48 140"
             className="h-full w-full overflow-visible"
             fill="none"
           >
             <path
-              d="M 0 75 L 30 75 L 30 32 L 60 32"
+              d="M 0 70 L 24 70 L 24 38 L 48 38"
               stroke="currentColor"
-              strokeWidth={outputFormat === "alerta_normalizada" ? "2" : "1.5"}
-              strokeOpacity={outputFormat === "alerta_normalizada" ? "1" : "0.4"}
+              strokeWidth="2"
               strokeDasharray="5 5"
-              className={cn(
-                phase === "success" &&
-                  outputFormat === "alerta_normalizada" &&
-                  "motion-safe:animate-pulse",
-              )}
+              className={cn(isFlowActive && "motion-safe:animate-pulse")}
             />
             <path
-              d="M 30 75 L 30 118 L 60 118"
+              d="M 24 70 L 24 102 L 48 102"
               stroke="currentColor"
-              strokeWidth={outputFormat === "nativo_v1" ? "2" : "1.5"}
-              strokeOpacity={outputFormat === "nativo_v1" ? "1" : "0.4"}
-              strokeDasharray="5 5"
-              className={cn(
-                phase === "success" &&
-                  outputFormat === "nativo_v1" &&
-                  "motion-safe:animate-pulse",
-              )}
+              strokeOpacity="0.45"
+              strokeWidth="1.5"
+              strokeDasharray="4 5"
+            />
+            <circle
+              cx="4"
+              cy="70"
+              r="3.5"
+              fill="currentColor"
+              className={cn(phase === "running" && "motion-safe:animate-ping")}
             />
           </svg>
         </div>
 
-        {/* Columna 3: Salidas formateadas (Output) */}
+        {/* Columna 3: Formatos de Salida */}
         <div
           role="group"
           aria-label="Destinos y formato de salida JSON"
-          className="flex min-w-0 flex-col gap-2.5"
+          className="flex min-w-0 flex-col gap-2"
         >
           <p className="text-[11px] font-semibold uppercase tracking-wider text-secondary">
-            3. Salida lista (Output)
+            3. Salida categorizada
           </p>
           {OUTPUT_NODES.map((node) => {
             const active = outputFormat === node.id;
@@ -382,10 +463,10 @@ export function PipelineDiagram({
                 aria-pressed={active}
                 onClick={() => onSelectOutput(node.id)}
                 className={cn(
-                  "flex flex-col gap-1.5 rounded-2xl border px-3.5 py-3 text-left transition-all",
+                  "flex flex-col gap-1 rounded-2xl border px-3 py-2.5 text-left transition-all",
                   active
-                    ? "border-emerald-500/70 bg-background shadow-sm ring-1 ring-emerald-500/25"
-                    : "border-dashed border-border/90 bg-background/40 opacity-80 hover:border-border hover:opacity-100",
+                    ? "border-sky-500/80 bg-background shadow-sm ring-1 ring-sky-500/30"
+                    : "border-dashed border-border/90 bg-background/40 opacity-85 hover:border-border hover:opacity-100",
                 )}
               >
                 <span className="flex items-center justify-between gap-2">
@@ -394,7 +475,7 @@ export function PipelineDiagram({
                       className={cn(
                         "flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border",
                         active
-                          ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                          ? "border-sky-500/50 bg-sky-500/10 text-sky-600 dark:text-sky-400"
                           : "border-border bg-foreground text-secondary",
                       )}
                     >

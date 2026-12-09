@@ -1,4 +1,5 @@
-import { ConfirmDialog, HelpHint, WorkflowContextBar } from "@/components/ui";
+import { IconBroadcast } from "@tabler/icons-react";
+import { Button, ConfirmDialog, HelpHint, WorkflowContextBar } from "@/components/ui";
 import { AnalyzerSessionBridge } from "@/features/auth";
 import { OutputInspectorPanel } from "../components/OutputInspectorPanel";
 import { PipelineDiagram } from "../components/PipelineDiagram";
@@ -14,10 +15,13 @@ const OUTPUT_WORKFLOW_STEPS = [
 ];
 
 /**
- * Módulo de salida e integración visual de tracks clasificados (`/salida-tracks`).
+ * Módulo unificado de entrada y salida en vivo de tracks clasificados (`/salida-tracks`).
  */
 export function TrackOutputPage() {
   const flow = useTrackOutputFlow();
+  const connectedWsCount = flow.serverStreams.filter(
+    (s) => s.runtime?.connected,
+  ).length;
 
   return (
     <div className="flex flex-col gap-4 p-4 lg:p-6">
@@ -36,48 +40,70 @@ export function TrackOutputPage() {
             Salidas API de tracks clasificados
           </h1>
           <p className="mt-0.5 text-xs text-secondary">
-            Visualiza y prueba cómo ingresan tracks crudos al motor Analyzer, se verifican contra el modelo activo y salen listos en JSON para sistemas externos contra robo de cultivo.
+            1) Recibe tracks por API HTTP o WebSocket 24/7, 2) Analyzer los categoriza y 3) visualiza abajo la salida en vivo (con JSON opcional para sistemas anti-robo).
           </p>
           <div className="mt-2">
             <HelpHint
               label="¿Cómo consumen este output otros sistemas?"
-              description="Un sistema externo envía detecciones o track_keys con su X-API-Key a POST /api/v1/classify (sin guardar) o POST /api/v1/detections (ingesta + clasificación), recibiendo la categoría final, confianza y bandera alerta_robo_sugerida."
+              description="Un sistema externo envía detecciones o track_keys con su X-API-Key a POST /api/v1/classify o conecta un stream multi-radar wsRadar, recibiendo categoría final, confianza y bandera alerta_robo_sugerida."
             />
           </div>
         </div>
+
+        {flow.intakeChannel === "http" && flow.serverStreams.length > 0 && (
+          <div className="flex shrink-0 items-center gap-2 rounded-xl border border-border bg-background/70 px-3 py-2 text-xs">
+            <IconBroadcast size={15} className="text-sky-600 dark:text-sky-400" />
+            <span className="text-secondary">
+              {connectedWsCount}/{flow.serverStreams.length} streams 24/7
+            </span>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => flow.setIntakeChannel("ws")}
+            >
+              Ver streams WS
+            </Button>
+          </div>
+        )}
       </header>
 
-      {/* Representación visual interactiva primero */}
+      {/* 1. Diagrama visual claro: Recepción (HTTP vs WS) -> Analyzer -> Salida */}
       <PipelineDiagram
         inputMode={flow.inputMode}
+        intakeChannel={flow.intakeChannel}
         outputFormat={flow.outputFormat}
         phase={flow.phase}
-        executionMode={flow.executionMode}
+        liveSource={flow.liveSource}
+        connectedWsCount={connectedWsCount}
         activeModel={flow.activeModel}
-        lastOutput={flow.normalizedOutput}
+        lastOutput={flow.liveOutput}
+        onSelectChannel={flow.setIntakeChannel}
         onSelectInput={flow.setInputMode}
         onSelectOutput={flow.setOutputFormat}
       />
 
-      {/* Lógica completa: API Input, Verificación ML, JSON Output y Snippets */}
+      {/* 2. Mesa operativa unificada: Lo que entra ↔ Cómo se ve la salida en vivo + Toggle JSON */}
       <OutputInspectorPanel flow={flow} />
 
-      {/* Etapa 2: Streams WebSocket persistentes 24/7 gestionados en backend */}
-      <WsServerStreamsCard
-        isAdmin={flow.isAdmin}
-        canMutate={flow.canMutate}
-        streams={flow.serverStreams}
-        isLoading={flow.serverStreamsLoading}
-        isFetching={flow.serverStreamsFetching}
-        isCreating={flow.isCreatingServerStream}
-        isDeleting={flow.isDeletingServerStream}
-        isTesting={flow.isTestingServerStream}
-        onRefresh={flow.refetchServerStreams}
-        onCreate={flow.createServerStream}
-        onToggle={flow.toggleServerStream}
-        onDelete={flow.deleteServerStream}
-        onTest={flow.testServerStream}
-      />
+      {/* 3. Gestión e ingesta WebSocket 24/7 integrada dentro del canal WebSocket */}
+      {flow.intakeChannel === "ws" && (
+        <WsServerStreamsCard
+          isAdmin={flow.isAdmin}
+          canMutate={flow.canMutate}
+          streams={flow.serverStreams}
+          isLoading={flow.serverStreamsLoading}
+          isFetching={flow.serverStreamsFetching}
+          isCreating={flow.isCreatingServerStream}
+          isDeleting={flow.isDeletingServerStream}
+          isTesting={flow.isTestingServerStream}
+          onRefresh={flow.refetchServerStreams}
+          onCreate={flow.createServerStream}
+          onToggle={flow.toggleServerStream}
+          onDelete={flow.deleteServerStream}
+          onTest={flow.testServerStream}
+        />
+      )}
 
       <ConfirmDialog
         open={flow.confirmIngestOpen}

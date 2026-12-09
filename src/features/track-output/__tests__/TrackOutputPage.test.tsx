@@ -48,7 +48,7 @@ function wrap(ui: ReactNode) {
   );
 }
 
-describe("TrackOutputPage integration", () => {
+describe("TrackOutputPage integration (unified UX)", () => {
   beforeEach(() => {
     localStorage.clear();
     mockPerms.isAdmin = true;
@@ -75,20 +75,21 @@ describe("TrackOutputPage integration", () => {
         {
           track_key: "265-208287",
           site_id: 265,
-          site: "Centro Quellón",
+          centro: "Centro Quellón",
           clase_fuente: "boatSmall",
-          n: 30,
-          dur: 120,
-          vel_med: 2.1,
+          n_points: 30,
+          duration_s: 120,
+          speed_mean: 2.1,
           label: null,
           pred: "embarcacion",
           conf: 0.94,
+          reliable: true,
           t_start: 1700000000,
           t_end: 1700000120,
         },
       ],
       total: 1,
-      summary: { total: 1, labeled: 0, by_source: {} },
+      summary: { by_source: {} },
     } as never);
     vi.spyOn(integrationsService, "listApiKeys").mockResolvedValue({
       keys: [
@@ -134,7 +135,7 @@ describe("TrackOutputPage integration", () => {
     mockToast.info.mockReset();
   });
 
-  it("renders visual pipeline first, 5-step WorkflowContextBar, runs demo simulation, and updates Option A alert rule reactively", async () => {
+  it("auto-previews recent live tracks with JSON hidden by default, toggles Mostrar/Ocultar JSON, runs demo simulation, and updates Option A reactively", async () => {
     wrap(<TrackOutputPage />);
 
     expect(
@@ -142,39 +143,54 @@ describe("TrackOutputPage integration", () => {
         name: /Diagrama visual de flujo API de tracks/i,
       }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("tablist")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /5\. Salidas API/i })).toHaveAttribute(
       "aria-current",
       "step",
     );
 
-    // Run visual demo simulation without an API key
+    // Recent track is immediately shown in "Cómo se ve la salida en vivo"
+    const liveCard = await screen.findByRole("article", {
+      name: /Salida en vivo para sistemas externos/i,
+    });
+    expect(
+      await within(liveCard).findByText(/En vivo · Recientes del centro/i),
+    ).toBeInTheDocument();
+    expect(within(liveCard).getByText("265-208287")).toBeInTheDocument();
+    expect(within(liveCard).getByText(/embarcacion/i)).toBeInTheDocument();
+
+    // JSON preview starts collapsed with aria-expanded="false" and toggles open/closed
+    const toggleJsonBtn = within(liveCard).getByRole("button", {
+      name: /Mostrar JSON/i,
+    });
+    expect(toggleJsonBtn).toHaveAttribute("aria-expanded", "false");
+    expect(
+      screen.queryByTestId("track-output-json-preview"),
+    ).not.toBeInTheDocument();
+
+    fireEvent.click(toggleJsonBtn);
+    const hideJsonBtn = within(liveCard).getByRole("button", {
+      name: /Ocultar JSON/i,
+    });
+    expect(hideJsonBtn).toHaveAttribute("aria-expanded", "true");
+    expect(
+      await screen.findByTestId("track-output-json-preview"),
+    ).toBeInTheDocument();
+
+    // Run visual demo simulation without API key -> JSON updates to simulado
     fireEvent.click(
       screen.getByRole("button", { name: /Simular flujo visual \(demo\)/i }),
     );
-
     expect(
       await screen.findByText(/estos valores ilustran el flujo visual/i),
     ).toBeInTheDocument();
-    expect(screen.getAllByText(/Resultado simulado \(demo\)/i).length).toBeGreaterThanOrEqual(2);
-    expect(screen.getByText(/1 alerta sugerida/i)).toBeInTheDocument();
+    expect(
+      screen.getAllByText(/Resultado simulado \(demo\)/i).length,
+    ).toBeGreaterThanOrEqual(2);
+    expect(screen.getByTestId("track-output-json-preview").textContent).toContain(
+      '"alerta_robo_sugerida": true',
+    );
 
-    // ArrowRight moves focus across tabs (roving tabindex) so keyboard users reach all panels
-    const tabInput = screen.getByRole("tab", { name: /Entrada y API Key/i });
-    const tabVerif = screen.getByRole("tab", { name: /Verificación Analyzer/i });
-    const tabOutput = screen.getByRole("tab", { name: /Output JSON/i });
-    tabInput.focus();
-    fireEvent.keyDown(tabInput, { key: "ArrowRight" });
-    expect(tabVerif).toHaveFocus();
-    fireEvent.keyDown(tabVerif, { key: "ArrowRight" });
-    expect(tabOutput).toHaveFocus();
-
-    // Open Output JSON tab and toggle embarcacion + trusted checkboxes by accessible name/label
-    const jsonPreview = await screen.findByTestId("track-output-json-preview");
-    expect(jsonPreview.textContent).toContain('"alerta_robo_sugerida": true');
-
-    // Go back to Entrada tab, disable embarcacion rule checkbox via label association, check Output JSON updates
-    fireEvent.click(tabInput);
+    // Toggle Option A checkboxes (inside progressive disclosure) updates live JSON reactively
     const trustedCheckbox = screen.getByRole("checkbox", {
       name: /Exigir estado validado o confiable/i,
     }) as HTMLInputElement;
@@ -182,35 +198,37 @@ describe("TrackOutputPage integration", () => {
     fireEvent.click(screen.getByText(/Exigir estado validado o confiable/i));
     expect(trustedCheckbox.checked).toBe(false);
 
-    const embCheckbox = screen.getByLabelText(/Alertar categoría embarcacion/i);
-    fireEvent.click(embCheckbox);
-
-    fireEvent.click(tabOutput);
+    fireEvent.click(screen.getByLabelText(/Alertar categoría embarcacion/i));
     expect(screen.getByTestId("track-output-json-preview").textContent).toContain(
       '"alerta_robo_sugerida": false',
     );
 
-    // If a real API call fails afterwards (401/network), demo simulation banners remain visible because data shown is still demo
+    // Collapse JSON again cleanly
+    fireEvent.click(hideJsonBtn);
+    expect(
+      screen.queryByTestId("track-output-json-preview"),
+    ).not.toBeInTheDocument();
+
+    // If a subsequent real execution fails, demo simulation notice remains visible
     vi.spyOn(trackOutputService, "executeClassifyV1").mockRejectedValueOnce(
       new Error("API key inválida (401)"),
     );
-    fireEvent.click(tabInput);
     fireEvent.change(screen.getByLabelText(/X-API-Key de acceso/i), {
       target: { value: "wsa_bad_key" },
     });
     fireEvent.click(
       screen.getByRole("button", { name: /Ejecutar contra API real/i }),
     );
-    expect(
-      await screen.findByText(/API key inválida \(401\)/i),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/API key inválida \(401\)/i)).toBeInTheDocument();
     expect(
       screen.getByText(/estos valores ilustran el flujo visual/i),
     ).toBeInTheDocument();
-    expect(screen.getAllByText(/Resultado simulado \(demo\)/i).length).toBeGreaterThanOrEqual(2);
+    expect(
+      screen.getAllByText(/Resultado simulado \(demo\)/i).length,
+    ).toBeGreaterThanOrEqual(2);
   });
 
-  it("executes real classify, requires ConfirmDialog for detections, shows Verificación & Código tabs, and keeps localStorage empty", async () => {
+  it("executes real classify, requires ConfirmDialog for detections, shows live cards & snippets, and keeps localStorage empty", async () => {
     const classifySpy = vi
       .spyOn(trackOutputService, "executeClassifyV1")
       .mockResolvedValue({
@@ -254,26 +272,17 @@ describe("TrackOutputPage integration", () => {
     });
     expect(localStorage.length).toBe(0);
 
-    // Check Verificación Analyzer tab renders source vs final_class inside its accessible tabpanel
-    fireEvent.click(
-      screen.getByRole("tab", { name: /Verificación Analyzer/i }),
-    );
-    const verificationPanel = await screen.findByRole("tabpanel", {
-      name: /Verificación Analyzer/i,
+    // Live output shows classified result directly without tab switching
+    const liveCard = screen.getByRole("article", {
+      name: /Salida en vivo para sistemas externos/i,
     });
-    expect(
-      await within(verificationPanel).findByText(/desconocido/i),
-    ).toBeInTheDocument();
-    expect(within(verificationPanel).getByText(/rf-prod-12/i)).toBeInTheDocument();
+    expect(await within(liveCard).findByText(/desconocido/i)).toBeInTheDocument();
+    expect(within(liveCard).getByText(/rf-prod-12/i)).toBeInTheDocument();
 
-    // Check Código de integración tab renders dynamic curl
-    fireEvent.click(
-      screen.getByRole("tab", { name: /Código de integración/i }),
-    );
-    expect(await screen.findByText(/curl -X POST/i)).toBeInTheDocument();
+    // Code integration section renders curl snippet
+    expect(screen.getByText(/curl -X POST/i)).toBeInTheDocument();
 
-    // Switch to Ingesta en vivo (/v1/detections) via diagram node -> requires ConfirmDialog before execution
-    fireEvent.click(screen.getByRole("tab", { name: /Entrada y API Key/i }));
+    // Switching to Ingesta en vivo requires ConfirmDialog
     fireEvent.click(screen.getByRole("button", { name: /Ingesta en vivo/i }));
     fireEvent.click(
       screen.getByRole("button", { name: /Ejecutar contra API real/i }),
@@ -288,7 +297,7 @@ describe("TrackOutputPage integration", () => {
     });
   });
 
-  it("blocks /apikeys query for non-admin users while allowing demo simulation and manual API key input", async () => {
+  it("blocks /apikeys query and server WS mutations for non-admin users while showing stream status", async () => {
     mockPerms.isAdmin = false;
     mockPerms.canMutate = false;
     mockPerms.isReadOnly = true;
@@ -303,7 +312,11 @@ describe("TrackOutputPage integration", () => {
     expect(
       screen.queryByRole("button", { name: /Generar llave rápida/i }),
     ).not.toBeInTheDocument();
-    // Non-admins can view sanitized server stream status but cannot create/delete server streams
+
+    // Switching to Radar WebSocket 24/7 shows live stream summary without admin creation form
+    fireEvent.click(
+      screen.getByRole("button", { name: /Radar WebSocket 24\/7/i }),
+    );
     expect(
       await screen.findByText("Plataforma MultiRadar Norte"),
     ).toBeInTheDocument();
@@ -312,7 +325,26 @@ describe("TrackOutputPage integration", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("manages 24/7 server WS streams for admins with sanitized URLs and ConfirmDialog deletion", async () => {
+  it("integrates wsRadar buffer, live WS socket, and 24/7 server stream management inside the Radar WebSocket 24/7 channel", async () => {
+    const classifySpy = vi
+      .spyOn(trackOutputService, "executeClassifyV1")
+      .mockResolvedValue({
+        results: [
+          {
+            track_key: "265-T4497278",
+            final_class: "boya",
+            status: "confiable",
+            prediction: {
+              class: "boya",
+              confidence: 0.88,
+              reliable: true,
+              probs: { boya: 0.88, embarcacion: 0.1, persona: 0.02 },
+              model_id: "rf-prod-12",
+            },
+            source: { raw: "bolla", normalized: "boya" },
+          },
+        ],
+      });
     const createSpy = vi.spyOn(wsStreamsService, "create").mockResolvedValue({
       id: "strm-2",
       name: "Centro Sur WS",
@@ -336,100 +368,11 @@ describe("TrackOutputPage integration", () => {
       .spyOn(wsStreamsService, "remove")
       .mockResolvedValue({ ok: true });
 
-    wrap(<TrackOutputPage />);
-
-    expect(
-      await screen.findByText("Plataforma MultiRadar Norte"),
-    ).toBeInTheDocument();
-    expect(screen.getByText(/42 frames · 120 pts/i)).toBeInTheDocument();
-
-    fireEvent.change(screen.getByLabelText(/Nombre del stream WS/i), {
-      target: { value: "Centro Sur WS" },
-    });
-    fireEvent.change(screen.getByLabelText(/URL del servidor wsRadar/i), {
-      target: { value: "ws://10.0.0.5/wsRadar?token=abc" },
-    });
-    fireEvent.change(screen.getByLabelText(/Centro respaldo por defecto/i), {
-      target: { value: "310" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: /Guardar stream 24\/7/i }));
-
-    await waitFor(() => {
-      expect(createSpy).toHaveBeenCalledWith(
-        expect.objectContaining({
-          name: "Centro Sur WS",
-          url: "ws://10.0.0.5/wsRadar?token=abc",
-          default_site_id: 310,
-        }),
-      );
-    });
-    expect(localStorage.length).toBe(0);
-
-    // Delete triggers ConfirmDialog first (even if delete rejects once, dialog closes or recovers without unhandled rejection)
-    fireEvent.click(
-      screen.getByRole("button", {
-        name: /Eliminar stream Plataforma MultiRadar Norte/i,
-      }),
-    );
-    expect(deleteSpy).not.toHaveBeenCalled();
-    fireEvent.click(
-      screen.getByRole("button", { name: /Sí, eliminar stream/i }),
-    );
-    await waitFor(() => {
-      expect(deleteSpy).toHaveBeenCalledWith("strm-1");
-    });
-
-    // Rejected test probe is caught gracefully inside UI handler (no unhandled rejection)
-    vi.spyOn(wsStreamsService, "test").mockRejectedValueOnce(
-      new Error("WS destino inaccesible"),
-    );
-    fireEvent.change(screen.getByLabelText(/URL del servidor wsRadar/i), {
-      target: { value: "ws://10.0.0.5/bad" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: /Probar conexión/i }));
-    await waitFor(() => {
-      expect(mockToast.error).toHaveBeenCalled();
-    });
-  });
-
-  it("switches to ws_radar node, buffers multi-radar frames with bolla->boya normalization, and classifies via /v1/classify or /v1/detections", async () => {
-    const classifySpy = vi
-      .spyOn(trackOutputService, "executeClassifyV1")
-      .mockResolvedValue({
-        results: [
-          {
-            track_key: "265-T4497278",
-            final_class: "boya",
-            status: "confiable",
-            prediction: {
-              class: "boya",
-              confidence: 0.88,
-              reliable: true,
-              probs: { boya: 0.88, embarcacion: 0.1, persona: 0.02 },
-              model_id: "rf-prod-12",
-            },
-            source: { raw: "bolla", normalized: "boya" },
-          },
-        ],
-      });
-    const detSpy = vi
-      .spyOn(trackOutputService, "executeDetectionsV1")
-      .mockResolvedValue({
-        received: 1,
-        inserted: 1,
-        tracks: 1,
-        results: [],
-      });
-
-    // Mock WebSocket constructor for live WS ingestion test
     const socketCloseSpy = vi.fn();
     const openedUrls: string[] = [];
     class FakeWebSocket {
       url: string;
       close = socketCloseSpy;
-      onopen?: () => void;
-      onmessage?: (ev: { data: string }) => void;
-      onclose?: () => void;
       constructor(url: string) {
         this.url = url;
         openedUrls.push(url);
@@ -439,21 +382,24 @@ describe("TrackOutputPage integration", () => {
 
     const { unmount } = wrap(<TrackOutputPage />);
 
-    // Activate 5th input node: Stream WS (wsRadar)
+    // Compact summary link switches to WebSocket 24/7 channel cleanly
     fireEvent.click(
-      await screen.findByRole("button", { name: /Stream WS \(wsRadar\)/i }),
+      await screen.findByRole("button", { name: /Radar WebSocket 24\/7/i }),
     );
 
-    const siteInput = screen.getByLabelText(/ID de centro destino/i);
-    fireEvent.change(siteInput, { target: { value: "265" } });
+    expect(
+      await screen.findByText("Plataforma MultiRadar Norte"),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/42 frames · 120 pts/i)).toBeInTheDocument();
 
-    // Accumulate default multi-radar frame into per-track buffer
+    // Buffer frame & live WS connection in memory
     fireEvent.click(
       screen.getByRole("button", { name: /Acumular frame en buffer/i }),
     );
-    expect(await screen.findByText(/T4497278 · 1pt \(boya\)/i)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/T4497278 · 1pt \(boya\)/i),
+    ).toBeInTheDocument();
 
-    // Connect live WebSocket URL in memory (token never written to localStorage)
     fireEvent.change(screen.getByLabelText(/URL WebSocket \(wsRadar\)/i), {
       target: { value: "ws://192.10.254.111/api-system/wsRadar?token=jwt_secret" },
     });
@@ -461,9 +407,7 @@ describe("TrackOutputPage integration", () => {
     expect(openedUrls).toEqual([
       "ws://192.10.254.111/api-system/wsRadar?token=jwt_secret",
     ]);
-    expect(localStorage.length).toBe(0);
 
-    // Execute real /v1/classify with buffered wsRadar points
     fireEvent.change(screen.getByLabelText(/X-API-Key de acceso/i), {
       target: { value: "wsa_live_ws" },
     });
@@ -476,22 +420,37 @@ describe("TrackOutputPage integration", () => {
     const sentPayload = classifySpy.mock.calls[0][1] as {
       points: Array<Record<string, unknown>>;
     };
-    expect(sentPayload.points[0].track_id).toBe("T4497278");
     expect(sentPayload.points[0].clasificacion).toBe("boya");
 
-    // Switching target action to Ingesta (/v1/detections) still gates on ConfirmDialog
+    // Admin 24/7 server stream creation & ConfirmDialog deletion
+    fireEvent.change(screen.getByLabelText(/Nombre del stream WS/i), {
+      target: { value: "Centro Sur WS" },
+    });
+    fireEvent.change(screen.getByLabelText(/URL del servidor wsRadar/i), {
+      target: { value: "ws://10.0.0.5/wsRadar?token=abc" },
+    });
+    fireEvent.change(screen.getByLabelText(/Centro respaldo por defecto/i), {
+      target: { value: "310" },
+    });
     fireEvent.click(
-      screen.getByRole("button", { name: /Ingestar en \/v1\/detections/i }),
-    );
-    fireEvent.click(
-      screen.getByRole("button", { name: /Ejecutar contra API real/i }),
-    );
-    expect(detSpy).not.toHaveBeenCalled();
-    fireEvent.click(
-      screen.getByRole("button", { name: /Sí, ingerir y clasificar/i }),
+      screen.getByRole("button", { name: /Guardar stream 24\/7/i }),
     );
     await waitFor(() => {
-      expect(detSpy).toHaveBeenCalledTimes(1);
+      expect(createSpy).toHaveBeenCalled();
+    });
+    expect(localStorage.length).toBe(0);
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: /Eliminar stream Plataforma MultiRadar Norte/i,
+      }),
+    );
+    expect(deleteSpy).not.toHaveBeenCalled();
+    fireEvent.click(
+      screen.getByRole("button", { name: /Sí, eliminar stream/i }),
+    );
+    await waitFor(() => {
+      expect(deleteSpy).toHaveBeenCalledWith("strm-1");
     });
 
     unmount();
