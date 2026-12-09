@@ -204,15 +204,17 @@ export function adaptPlatformOutputToEnvelope(
 export function buildPlatformSnippets(
   platform: PlatformPipelineRecord,
   origin = typeof window !== "undefined" ? window.location.origin : "http://localhost:8000",
+  apiKey?: string,
 ) {
   const cleanOrigin = origin.replace(/\/+$/, "");
+  const keyToken = apiKey?.trim() || `<API_KEY_DE_${platform.slug.toUpperCase()}>`;
   const ingestUrl = `${cleanOrigin}${platform.ingest_endpoint}`;
   const outputUrl = `${cleanOrigin}${platform.output_endpoint}`;
   return {
     ingestUrl,
     outputUrl,
-    outputCurl: `curl -sS "${outputUrl}?limit=50" \\\n  -H "X-API-Key: <API_KEY_DE_${platform.slug.toUpperCase()}>"`,
-    ingestCurl: `curl -sS -X POST "${ingestUrl}" \\\n  -H "Content-Type: application/json" \\\n  -H "X-API-Key: <API_KEY_DE_${platform.slug.toUpperCase()}>" \\\n  -d '{"points":[{"track_id":"T-101","lat":-42.53,"lon":-73.77,"velocidad":2.1,"clasificacion":"boatSmall"}]}'`,
-    outputPython: `import httpx\nr = httpx.get("${outputUrl}", headers={"X-API-Key": "<TU_API_KEY>"})\nprint(r.json()["resultados"])`,
+    outputCurl: `curl -sS "${outputUrl}?limit=50" \\\n  -H "X-API-Key: ${keyToken}"`,
+    ingestCurl: `curl -sS -X POST "${ingestUrl}" \\\n  -H "Content-Type: application/json" \\\n  -H "X-API-Key: ${keyToken}" \\\n  -d '{"points":[{"track_id":"T-101","lat":-42.53,"lon":-73.77,"velocidad":2.1,"clasificacion":"boatSmall"}]}'`,
+    outputPython: `import httpx\nr = httpx.get("${outputUrl}", headers={"X-API-Key": "${keyToken}"})\nprint(r.json()["resultados"])`,
   };
 }

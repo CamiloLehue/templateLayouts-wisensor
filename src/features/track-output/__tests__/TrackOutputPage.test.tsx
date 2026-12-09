@@ -8,6 +8,7 @@ import { integrationsService } from "@/features/integrations";
 import { reviewService } from "@/features/review";
 import { TrackOutputPage } from "../pages/TrackOutputPage";
 import * as trackOutputService from "../services/trackOutput.service";
+import * as platformsServiceMod from "../services/platforms.service";
 import { platformsService } from "../services/platforms.service";
 import { wsStreamsService } from "../services/wsRadarAdapter";
 
@@ -601,6 +602,74 @@ describe("TrackOutputPage integration (unified UX)", () => {
       expect(previewSpy).toHaveBeenCalledWith("p-beta", { limit: 50 }, expect.anything());
     });
     expect(await screen.findByText("265-BETA-77")).toBeInTheDocument();
+
+    // Clicking Consultar salida (beta) calls fetchPlatformOutputV1 with dedicated API Key
+    const fetchOutSpy = vi
+      .spyOn(platformsServiceMod, "fetchPlatformOutputV1")
+      .mockResolvedValue({
+        platform: { id: "p-beta", slug: "beta", name: "Plataforma Beta", input_kind: "http_push" },
+        generado_en: "2026-12-09T12:15:00Z",
+        regla_alerta: { categorias: ["persona"], solo_confiables_o_validados: true },
+        total: 1,
+        resultados: [
+          {
+            track_key: "265-BETA-API",
+            final_class: "persona",
+            status: "confiable",
+            alerta_robo_sugerida: true,
+          },
+        ],
+      });
+    fireEvent.change(screen.getByLabelText(/X-API-Key de acceso/i), {
+      target: { value: "wsa_beta_dedicated_key" },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: /Consultar salida \(beta\)/i }),
+    );
+    await waitFor(() => {
+      expect(fetchOutSpy).toHaveBeenCalledWith(
+        "beta",
+        "wsa_beta_dedicated_key",
+        { limit: 50 },
+      );
+    });
+    expect(await screen.findByText("265-BETA-API")).toBeInTheDocument();
+
+    // Edit Plataforma Alfa: verify Probar conexión, accessible checkbox labels, and incompatible scheme validation
+    const testSpy = vi
+      .spyOn(platformsService, "testInput")
+      .mockResolvedValue({
+        ok: true,
+        input_kind: "http_poll",
+        sample_count: 2,
+        sample_points: [],
+      });
+    fireEvent.click(
+      screen.getByRole("button", { name: /Editar Plataforma Alfa/i }),
+    );
+    // Clicking accessible label text toggles checkbox cleanly
+    const autoPredictCheckbox = screen.getByLabelText(
+      /Autoclasificar con modelo ML activo/i,
+    ) as HTMLInputElement;
+    expect(autoPredictCheckbox.checked).toBe(true);
+    fireEvent.click(screen.getByText(/Autoclasificar con modelo ML activo/i));
+    expect(autoPredictCheckbox.checked).toBe(false);
+
+    fireEvent.click(screen.getByRole("button", { name: /Probar conexión/i }));
+    await waitFor(() => {
+      expect(testSpy).toHaveBeenCalled();
+    });
+    expect(await screen.findByText(/2 puntos de muestra/i)).toBeInTheDocument();
+
+    // Switching http_poll -> ws_radar without entering ws:// URL shows validation error
+    fireEvent.click(
+      screen.getByRole("button", { name: /WebSocket multi-radar 24\/7/i }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Guardar plataforma/i }));
+    expect(
+      await screen.findByText(/Indica la URL ws:\/\/ o wss:\/\//i),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Cancelar/i }));
 
     // Register new platform via modal -> shows one-time X-API-Key banner in memory
     fireEvent.click(screen.getByRole("button", { name: /Registrar plataforma/i }));

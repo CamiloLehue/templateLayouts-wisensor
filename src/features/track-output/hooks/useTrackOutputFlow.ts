@@ -30,6 +30,8 @@ import {
   PLATFORMS_QUERY_KEY,
   adaptPlatformOutputToEnvelope,
   buildPlatformSnippets,
+  fetchPlatformOutputV1,
+  ingestPlatformV1,
   platformsService,
 } from "../services/platforms.service";
 import type {
@@ -163,11 +165,7 @@ export function useTrackOutputFlow() {
     enabled: Boolean(analyzerUser),
     staleTime: 10_000,
     refetchInterval: (query) =>
-      query.state.data?.some(
-        (p) => p.enabled && p.input_kind !== "http_push",
-      )
-        ? 15_000
-        : false,
+      query.state.data?.some((p) => p.enabled) ? 15_000 : false,
     retry: false,
   });
 
@@ -246,7 +244,15 @@ export function useTrackOutputFlow() {
     mutationFn: (id: string) => platformsService.remove(id),
     onSuccess: (_res, id) => {
       void qc.invalidateQueries({ queryKey: PLATFORMS_QUERY_KEY });
+      const removedSlug = platformsList.find((p) => p.id === id)?.slug;
       if (selectedPlatformId === id) setSelectedPlatformId(null);
+      if (
+        lastCreatedPlatformKey &&
+        removedSlug &&
+        lastCreatedPlatformKey.slug === removedSlug
+      ) {
+        setLastCreatedPlatformKey(null);
+      }
       toast.success("Plataforma eliminada");
     },
     onError: (err) => toast.error(getErrorMessage(err)),
@@ -529,10 +535,14 @@ export function useTrackOutputFlow() {
     [platformPreviewQuery.data],
   );
 
-  const selectedPlatformSnippets = useMemo(
-    () => (selectedPlatform ? buildPlatformSnippets(selectedPlatform) : null),
-    [selectedPlatform],
-  );
+  const selectedPlatformSnippets = useMemo(() => {
+    if (!selectedPlatform) return null;
+    const origin =
+      typeof window !== "undefined"
+        ? window.location.origin
+        : "https://analyzer.wisensor.cl";
+    return buildPlatformSnippets(selectedPlatform, origin, apiKey);
+  }, [selectedPlatform, apiKey]);
 
   const liveOutput =
     normalizedOutput ?? platformPreviewEnvelope ?? recentPreviewOutput;
@@ -762,6 +772,99 @@ export function useTrackOutputFlow() {
     void executeRealFlowNow();
   };
 
+  const executeSelectedPlatformOutput = async () => {
+    if (!selectedPlatform) return;
+    setErrorMsg(null);
+    const trimmedKey = apiKey.trim();
+    if (!trimmedKey) {
+      setPhase("error");
+      setErrorMsg(
+        `Ingresa la X-API-Key dedicada de "${selectedPlatform.name}" (o usa la vista previa integrada).`,
+      );
+      return;
+    }
+    setPhase("running");
+    try {
+      const out = await fetchPlatformOutputV1(selectedPlatform.slug, trimmedKey, {
+        limit: 50,
+      });
+      setRawResult({
+        mode: inputMode,
+        execution: "api_real",
+        raw: { results: out.resultados ?? [] },
+        generatedAtIso: out.generado_en,
+        sourceEndpointOverride: selectedPlatform.output_endpoint,
+      });
+      setPhase("success");
+      toast.success(`Salida aislada /v1/platforms/${selectedPlatform.slug}/output OK`);
+    } catch (err) {
+      setPhase("error");
+      setErrorMsg(
+        err instanceof Error
+          ? err.message
+          : "No se pudo consultar la salida de la plataforma.",
+      );
+    }
+  };
+
+  const executeSelectedPlatformIngest = async () => {
+    if (!selectedPlatform) return;
+    setErrorMsg(null);
+    const trimmedKey = apiKey.trim();
+    if (!trimmedKey) {
+      setPhase("error");
+      setErrorMsg(
+        `Ingresa la X-API-Key de "${selectedPlatform.name}" para probar su endpoint de ingesta.`,
+      );
+      return;
+    }
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(
+        inputMode === "ws_radar" ? wsFrameText : payloadText,
+      );
+    } catch {
+      setPhase("error");
+      setErrorMsg("El JSON de entrada tiene errores de sintaxis.");
+      return;
+    }
+    setPhase("running");
+    try {
+      const res = await ingestPlatformV1(
+        selectedPlatform.slug,
+        trimmedKey,
+        parsed,
+      );
+      void qc.invalidateQueries({
+        queryKey: ["track-output", "platform-preview", selectedPlatform.id],
+      });
+      void qc.invalidateQueries({ queryKey: PLATFORMS_QUERY_KEY });
+      setRawResult({
+        mode: inputMode,
+        execution: "api_real",
+        raw: {
+          received: res.received,
+          inserted: res.inserted,
+          tracks: res.tracks.length,
+          results: res.results ?? [],
+        },
+        generatedAtIso: new Date().toISOString(),
+        sourceEndpointOverride: selectedPlatform.ingest_endpoint,
+      });
+      setPhase("success");
+      toast.success(
+        `Ingesta en ${selectedPlatform.slug}: ${res.inserted} puntos insertados`,
+      );
+    } catch (err) {
+      setPhase("error");
+      setErrorMsg(
+        err instanceof Error
+          ? err.message
+          : "No se pudo ingestar en la plataforma.",
+      );
+    }
+  };
+
   const runDemoSimulation = () => {
     setErrorMsg(null);
     setPhase("running");
@@ -893,6 +996,8 @@ export function useTrackOutputFlow() {
     isRotatingPlatformKey: rotatePlatformKeyMutation.isPending,
     snippets,
     triggerRealExecution,
+    executeSelectedPlatformOutput,
+    executeSelectedPlatformIngest,
     executeRealFlowNow,
     confirmIngestOpen,
     setConfirmIngestOpen,

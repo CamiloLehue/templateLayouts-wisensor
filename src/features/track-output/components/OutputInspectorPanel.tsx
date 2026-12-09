@@ -104,17 +104,42 @@ export function OutputInspectorPanel({ flow }: OutputInspectorPanelProps) {
 
           {/* Botones principales de acción */}
           <div className="flex flex-wrap items-center gap-2">
-            <Button
-              type="button"
-              size="sm"
-              variant="solid"
-              isLoading={flow.phase === "running"}
-              loadingText="Clasificando…"
-              leftIcon={<IconPlayerPlay size={14} />}
-              onClick={() => flow.triggerRealExecution()}
-            >
-              Ejecutar contra API real
-            </Button>
+            {flow.selectedPlatform ? (
+              <>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="solid"
+                  isLoading={flow.phase === "running"}
+                  loadingText="Consultando…"
+                  leftIcon={<IconPlayerPlay size={14} />}
+                  onClick={() => void flow.executeSelectedPlatformOutput()}
+                >
+                  Consultar salida ({flow.selectedPlatform.slug})
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  isLoading={flow.phase === "running"}
+                  onClick={() => void flow.executeSelectedPlatformIngest()}
+                >
+                  Enviar a /ingest ({flow.selectedPlatform.slug})
+                </Button>
+              </>
+            ) : (
+              <Button
+                type="button"
+                size="sm"
+                variant="solid"
+                isLoading={flow.phase === "running"}
+                loadingText="Clasificando…"
+                leftIcon={<IconPlayerPlay size={14} />}
+                onClick={() => flow.triggerRealExecution()}
+              >
+                Ejecutar contra API real
+              </Button>
+            )}
             <Button
               type="button"
               size="sm"

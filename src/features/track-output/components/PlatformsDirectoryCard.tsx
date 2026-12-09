@@ -102,7 +102,19 @@ export function PlatformsDirectoryCard({
   const toast = useToast();
   const [platformToDelete, setPlatformToDelete] =
     useState<PlatformPipelineRecord | null>(null);
+  const [rotatingPlatformId, setRotatingPlatformId] = useState<string | null>(
+    null,
+  );
   const canManage = isAdmin && canMutate;
+
+  const handleRotate = async (id: string) => {
+    setRotatingPlatformId(id);
+    try {
+      await onRotateKey(id);
+    } finally {
+      setRotatingPlatformId(null);
+    }
+  };
 
   const copyText = async (text: string, msg: string) => {
     if (!navigator.clipboard?.writeText) {
@@ -316,6 +328,11 @@ export function PlatformsDirectoryCard({
                         {plat.runtime.last_error}
                       </p>
                     )}
+                    {plat.runtime?.last_webhook_error && (
+                      <p className="text-[11px] text-amber-800 dark:text-amber-300">
+                        Webhook: {plat.runtime.last_webhook_error}
+                      </p>
+                    )}
                   </div>
 
                   {canManage && (
@@ -355,8 +372,8 @@ export function PlatformsDirectoryCard({
                           size="sm"
                           variant="ghost"
                           aria-label={`Nueva llave ${plat.name}`}
-                          isLoading={isRotatingKey}
-                          onClick={() => void onRotateKey(plat.id)}
+                          isLoading={isRotatingKey && rotatingPlatformId === plat.id}
+                          onClick={() => void handleRotate(plat.id)}
                         >
                           <IconKey size={13} />
                         </Button>
@@ -395,8 +412,8 @@ export function PlatformsDirectoryCard({
         onConfirm={async () => {
           if (!platformToDelete) return;
           const targetId = platformToDelete.id;
-          setPlatformToDelete(null);
           await onDelete(targetId);
+          setPlatformToDelete(null);
         }}
       />
     </BentoTile>
