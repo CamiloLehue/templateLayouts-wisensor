@@ -1,7 +1,17 @@
 export { TrackOutputPage, default } from "./pages/TrackOutputPage";
 export { PipelineDiagram } from "./components/PipelineDiagram";
 export { OutputInspectorPanel } from "./components/OutputInspectorPanel";
+export { PlatformsDirectoryCard } from "./components/PlatformsDirectoryCard";
+export { PlatformFormModal } from "./components/PlatformFormModal";
 export { WsServerStreamsCard } from "./components/WsServerStreamsCard";
+export {
+  PLATFORMS_QUERY_KEY,
+  adaptPlatformOutputToEnvelope,
+  buildPlatformSnippets,
+  fetchPlatformOutputV1,
+  ingestPlatformV1,
+  platformsService,
+} from "./services/platforms.service";
 export { useTrackOutputFlow } from "./hooks/useTrackOutputFlow";
 export {
   buildDefaultInputPayload,

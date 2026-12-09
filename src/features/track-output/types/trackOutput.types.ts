@@ -76,7 +76,143 @@ export type TrackOutputExecutionMode = "api_real" | "simulado";
 
 export type TrackOutputLiveSource =
   | TrackOutputExecutionMode
-  | "recientes_servidor";
+  | "recientes_servidor"
+  | "plataforma_aislada";
+
+export type PlatformInputKind = "http_poll" | "ws_radar" | "http_push";
+
+export interface PlatformRuntimeState {
+  connected: boolean;
+  status: string;
+  frames_rx: number;
+  points_ingested: number;
+  last_message_at: number | null;
+  last_error: string | null;
+  last_webhook_at: number | null;
+  last_webhook_error: string | null;
+  last_track_keys: string[];
+}
+
+export interface PlatformApiKeySummary {
+  id: string;
+  name: string;
+  prefix: string;
+  scopes: string[];
+  platform_id?: string | null;
+  revoked?: boolean;
+  created_at?: number | null;
+  last_used_at?: number | null;
+}
+
+export interface PlatformCreatedKey {
+  id: string;
+  name: string;
+  key: string;
+  prefix: string;
+  scopes: string[];
+  platform_id?: string | null;
+}
+
+export interface PlatformPipelineRecord {
+  id: string;
+  slug: string;
+  name: string;
+  input_kind: PlatformInputKind;
+  input_url_masked?: string | null;
+  input_method: "GET" | "POST" | string;
+  has_input_headers: boolean;
+  has_input_body: boolean;
+  input_json_path: string;
+  input_format: string;
+  poll_interval_s: number;
+  default_site_id: number | null;
+  channels: WsRadarChannel[];
+  webhook_url_masked?: string | null;
+  has_webhook_headers: boolean;
+  alert_rule: TrackAlertRuleConfig;
+  enabled: boolean;
+  auto_predict: boolean;
+  ingest_endpoint: string;
+  output_endpoint: string;
+  tracks_count: number;
+  api_keys: PlatformApiKeySummary[];
+  created_at?: number | null;
+  updated_at?: number | null;
+  runtime: PlatformRuntimeState;
+  created_key?: PlatformCreatedKey;
+}
+
+export interface PlatformPipelineInput {
+  name: string;
+  slug?: string;
+  input_kind: PlatformInputKind;
+  input_url?: string;
+  input_method?: "GET" | "POST";
+  input_headers?: Record<string, string> | string;
+  input_body?: string | Record<string, unknown>;
+  input_json_path?: string;
+  input_format?: string;
+  poll_interval_s?: number;
+  default_site_id?: number | null;
+  channels?: WsRadarChannel[];
+  webhook_url?: string;
+  webhook_headers?: Record<string, string> | string;
+  alert_rule?: TrackAlertRuleConfig;
+  enabled?: boolean;
+  auto_predict?: boolean;
+  generate_key?: boolean;
+}
+
+export interface PlatformTestResult {
+  ok: boolean;
+  input_kind: PlatformInputKind;
+  url_masked?: string;
+  sample_count: number;
+  sample_points: Array<Record<string, unknown>>;
+  message?: string;
+}
+
+export interface PlatformOutputTrackItem extends V1ClassifiedTrackRecord {
+  track_id?: string;
+  codigo_centro?: number | null;
+  estado_verificacion?: TrackVerificationStatus | string;
+  categoria_final?: string | null;
+  alerta_robo_sugerida: boolean;
+  ultima_posicion?: {
+    lat?: number | null;
+    lon?: number | null;
+    velocidad?: number | null;
+    heading?: number | null;
+    zona?: string | null;
+    ts?: number | null;
+  } | null;
+  metricas?: {
+    duracion?: number;
+    distancia?: number;
+  } | null;
+  updated_at?: number | null;
+}
+
+export interface PlatformOutputResponse {
+  platform: {
+    id: string;
+    slug: string;
+    name: string;
+    input_kind: PlatformInputKind;
+  };
+  generado_en: string;
+  regla_alerta: TrackAlertRuleConfig;
+  total: number;
+  resultados: PlatformOutputTrackItem[];
+}
+
+export interface PlatformIngestResponse {
+  received: number;
+  inserted: number;
+  skipped: number;
+  tracks: string[];
+  results?: PlatformOutputTrackItem[];
+}
 
 export type TrackFlowPhase = "idle" | "running" | "success" | "error";
 

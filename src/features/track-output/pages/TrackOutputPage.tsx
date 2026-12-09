@@ -1,10 +1,14 @@
+import { useState } from "react";
 import { IconBroadcast } from "@tabler/icons-react";
 import { Button, ConfirmDialog, HelpHint, WorkflowContextBar } from "@/components/ui";
 import { AnalyzerSessionBridge } from "@/features/auth";
 import { OutputInspectorPanel } from "../components/OutputInspectorPanel";
 import { PipelineDiagram } from "../components/PipelineDiagram";
+import { PlatformFormModal } from "../components/PlatformFormModal";
+import { PlatformsDirectoryCard } from "../components/PlatformsDirectoryCard";
 import { WsServerStreamsCard } from "../components/WsServerStreamsCard";
 import { useTrackOutputFlow } from "../hooks/useTrackOutputFlow";
+import type { PlatformPipelineRecord } from "../types/trackOutput.types";
 
 const OUTPUT_WORKFLOW_STEPS = [
   { id: "review", label: "1. Revisión", to: "/revision", preserveSite: true, preserveTrack: true },
@@ -19,6 +23,9 @@ const OUTPUT_WORKFLOW_STEPS = [
  */
 export function TrackOutputPage() {
   const flow = useTrackOutputFlow();
+  const [platformModalOpen, setPlatformModalOpen] = useState(false);
+  const [editingPlatform, setEditingPlatform] =
+    useState<PlatformPipelineRecord | null>(null);
   const connectedWsCount = flow.serverStreams.filter(
     (s) => s.runtime?.connected,
   ).length;
@@ -68,7 +75,36 @@ export function TrackOutputPage() {
         )}
       </header>
 
-      {/* 1. Diagrama visual claro: Recepción (HTTP vs WS) -> Analyzer -> Salida */}
+      {/* 1. Plataformas externas registradas (entrada cruda → salida única aislada por plataforma) */}
+      <PlatformsDirectoryCard
+        isAdmin={flow.isAdmin}
+        canMutate={flow.canMutate}
+        platforms={flow.platforms}
+        selectedPlatformId={flow.selectedPlatform?.id ?? null}
+        isLoading={flow.platformsLoading}
+        isFetching={flow.platformsFetching}
+        isDeleting={flow.isDeletingPlatform}
+        isRotatingKey={flow.isRotatingPlatformKey}
+        lastCreatedKey={flow.lastCreatedPlatformKey}
+        onDismissCreatedKey={flow.dismissCreatedPlatformKey}
+        onSelectPlatform={flow.selectPlatform}
+        onOpenCreate={() => {
+          setEditingPlatform(null);
+          setPlatformModalOpen(true);
+        }}
+        onOpenEdit={(plat) => {
+          setEditingPlatform(plat);
+          setPlatformModalOpen(true);
+        }}
+        onToggle={flow.togglePlatform}
+        onDelete={flow.deletePlatform}
+        onRotateKey={(id) =>
+          flow.rotatePlatformKey(id, { revokePrevious: false })
+        }
+        onRefresh={flow.refetchPlatforms}
+      />
+
+      {/* 2. Diagrama visual claro: Recepción (HTTP vs WS) -> Analyzer -> Salida */}
       <PipelineDiagram
         inputMode={flow.inputMode}
         intakeChannel={flow.intakeChannel}
@@ -78,6 +114,7 @@ export function TrackOutputPage() {
         connectedWsCount={connectedWsCount}
         activeModel={flow.activeModel}
         lastOutput={flow.liveOutput}
+        selectedPlatform={flow.selectedPlatform}
         onSelectChannel={flow.setIntakeChannel}
         onSelectInput={flow.setInputMode}
         onSelectOutput={flow.setOutputFormat}
@@ -104,6 +141,23 @@ export function TrackOutputPage() {
           onTest={flow.testServerStream}
         />
       )}
+
+      <PlatformFormModal
+        open={platformModalOpen}
+        editingPlatform={editingPlatform}
+        isSaving={flow.isCreatingPlatform || flow.isUpdatingPlatform}
+        isTesting={flow.isTestingPlatform}
+        onClose={() => {
+          setPlatformModalOpen(false);
+          setEditingPlatform(null);
+        }}
+        onSave={(payload, editId) =>
+          editId
+            ? flow.updatePlatform(editId, payload)
+            : flow.createPlatform(payload)
+        }
+        onTest={flow.testPlatformInput}
+      />
 
       <ConfirmDialog
         open={flow.confirmIngestOpen}

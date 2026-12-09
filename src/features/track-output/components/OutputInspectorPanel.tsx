@@ -518,6 +518,22 @@ export function OutputInspectorPanel({ flow }: OutputInspectorPanelProps) {
             </summary>
             <div className="mt-3 space-y-2.5 border-t border-border/60 pt-2.5">
               {[
+                ...(flow.selectedPlatformSnippets
+                  ? [
+                      {
+                        title: `Salida dedicada (${flow.selectedPlatform?.slug}) · cURL`,
+                        code: flow.selectedPlatformSnippets.outputCurl,
+                      },
+                      {
+                        title: `Ingesta Push (${flow.selectedPlatform?.slug}) · cURL`,
+                        code: flow.selectedPlatformSnippets.ingestCurl,
+                      },
+                      {
+                        title: `Salida dedicada (${flow.selectedPlatform?.slug}) · Python`,
+                        code: flow.selectedPlatformSnippets.outputPython,
+                      },
+                    ]
+                  : []),
                 { title: "cURL", code: flow.snippets.curl },
                 { title: "TypeScript / fetch", code: flow.snippets.typescript },
                 { title: "Python (requests)", code: flow.snippets.python },
@@ -567,6 +583,10 @@ export function OutputInspectorPanel({ flow }: OutputInspectorPanelProps) {
           ) : flow.liveSource === "api_real" ? (
             <span className="rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800 dark:text-emerald-300">
               API real verificada
+            </span>
+          ) : flow.liveSource === "plataforma_aislada" && flow.selectedPlatform ? (
+            <span className="rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800 dark:text-emerald-300">
+              Plataforma · {flow.selectedPlatform.slug}
             </span>
           ) : flow.liveSource === "recientes_servidor" ? (
             <span className="rounded-full border border-sky-500/40 bg-sky-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-sky-800 dark:text-sky-300">

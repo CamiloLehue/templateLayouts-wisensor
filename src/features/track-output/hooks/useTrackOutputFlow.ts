@@ -26,7 +26,15 @@ import {
   summarizeWsBuffer,
   wsStreamsService,
 } from "../services/wsRadarAdapter";
+import {
+  PLATFORMS_QUERY_KEY,
+  adaptPlatformOutputToEnvelope,
+  buildPlatformSnippets,
+  platformsService,
+} from "../services/platforms.service";
 import type {
+  PlatformCreatedKey,
+  PlatformPipelineInput,
   TrackAlertRuleConfig,
   TrackFlowPhase,
   TrackOutputExecutionMode,
@@ -135,6 +143,149 @@ export function useTrackOutputFlow() {
       toast.success(
         `Conexión OK (${res.sample_count} puntos de muestra capturados)`,
       );
+    },
+    onError: (err) => toast.error(getErrorMessage(err)),
+  });
+
+  // Multi-platform isolated pipelines (parallel to DB/Mongo connections)
+  const [selectedPlatformId, setSelectedPlatformId] = useState<string | null>(
+    null,
+  );
+  const [lastCreatedPlatformKey, setLastCreatedPlatformKey] = useState<{
+    platformName: string;
+    slug: string;
+    key: PlatformCreatedKey;
+  } | null>(null);
+
+  const platformsQuery = useQuery({
+    queryKey: PLATFORMS_QUERY_KEY,
+    queryFn: ({ signal }) => platformsService.list(signal),
+    enabled: Boolean(analyzerUser),
+    staleTime: 10_000,
+    refetchInterval: (query) =>
+      query.state.data?.some(
+        (p) => p.enabled && p.input_kind !== "http_push",
+      )
+        ? 15_000
+        : false,
+    retry: false,
+  });
+
+  const platformsList = useMemo(
+    () => platformsQuery.data ?? [],
+    [platformsQuery.data],
+  );
+  const selectedPlatform = useMemo(
+    () =>
+      platformsList.find((p) => p.id === selectedPlatformId) ??
+      platformsList[0] ??
+      null,
+    [platformsList, selectedPlatformId],
+  );
+
+  const platformPreviewQuery = useQuery({
+    queryKey: [
+      "track-output",
+      "platform-preview",
+      selectedPlatform?.id ?? null,
+    ],
+    queryFn: ({ signal }) =>
+      platformsService.previewOutput(selectedPlatform!.id, { limit: 50 }, signal),
+    enabled: Boolean(analyzerUser && selectedPlatform),
+    staleTime: 10_000,
+    refetchInterval: selectedPlatform?.enabled ? 15_000 : false,
+    retry: false,
+  });
+
+  const createPlatformMutation = useMutation({
+    mutationFn: (payload: PlatformPipelineInput) =>
+      platformsService.create(payload),
+    onSuccess: (created) => {
+      void qc.invalidateQueries({ queryKey: PLATFORMS_QUERY_KEY });
+      setSelectedPlatformId(created.id);
+      if (created.created_key) {
+        setLastCreatedPlatformKey({
+          platformName: created.name,
+          slug: created.slug,
+          key: created.created_key,
+        });
+      }
+      toast.success(`Plataforma "${created.name}" registrada`);
+    },
+    onError: (err) => toast.error(getErrorMessage(err)),
+  });
+
+  const updatePlatformMutation = useMutation({
+    mutationFn: ({
+      id,
+      payload,
+    }: {
+      id: string;
+      payload: Partial<PlatformPipelineInput>;
+    }) => platformsService.update(id, payload),
+    onSuccess: (updated) => {
+      void qc.invalidateQueries({ queryKey: PLATFORMS_QUERY_KEY });
+      void qc.invalidateQueries({
+        queryKey: ["track-output", "platform-preview", updated.id],
+      });
+      toast.success(`Plataforma "${updated.name}" actualizada`);
+    },
+    onError: (err) => toast.error(getErrorMessage(err)),
+  });
+
+  const togglePlatformMutation = useMutation({
+    mutationFn: ({ id, enabled }: { id: string; enabled: boolean }) =>
+      platformsService.toggle(id, enabled),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: PLATFORMS_QUERY_KEY });
+    },
+    onError: (err) => toast.error(getErrorMessage(err)),
+  });
+
+  const deletePlatformMutation = useMutation({
+    mutationFn: (id: string) => platformsService.remove(id),
+    onSuccess: (_res, id) => {
+      void qc.invalidateQueries({ queryKey: PLATFORMS_QUERY_KEY });
+      if (selectedPlatformId === id) setSelectedPlatformId(null);
+      toast.success("Plataforma eliminada");
+    },
+    onError: (err) => toast.error(getErrorMessage(err)),
+  });
+
+  const testPlatformMutation = useMutation({
+    mutationFn: (payload: Partial<PlatformPipelineInput> & { id?: string }) =>
+      platformsService.testInput(payload),
+    onSuccess: (res) => {
+      toast.success(
+        `Conexión OK (${res.sample_count} puntos de muestra capturados)`,
+      );
+    },
+    onError: (err) => toast.error(getErrorMessage(err)),
+  });
+
+  const rotatePlatformKeyMutation = useMutation({
+    mutationFn: ({
+      id,
+      name,
+      revokePrevious,
+    }: {
+      id: string;
+      name?: string;
+      revokePrevious?: boolean;
+    }) =>
+      platformsService.rotateKey(id, {
+        name,
+        revoke_previous: revokePrevious,
+      }),
+    onSuccess: (createdKey, vars) => {
+      void qc.invalidateQueries({ queryKey: PLATFORMS_QUERY_KEY });
+      const plat = platformsList.find((p) => p.id === vars.id);
+      setLastCreatedPlatformKey({
+        platformName: plat?.name ?? "Plataforma",
+        slug: plat?.slug ?? vars.id,
+        key: createdKey,
+      });
+      toast.success("Nueva API Key dedicada generada (cópiala ahora)");
     },
     onError: (err) => toast.error(getErrorMessage(err)),
   });
@@ -370,15 +521,31 @@ export function useTrackOutputFlow() {
   );
   const recentPreviewOutput = recentPreviewRun?.normalized ?? null;
 
-  const liveOutput = normalizedOutput ?? recentPreviewOutput;
+  const platformPreviewEnvelope = useMemo(
+    () =>
+      platformPreviewQuery.data
+        ? adaptPlatformOutputToEnvelope(platformPreviewQuery.data, "api_real")
+        : null,
+    [platformPreviewQuery.data],
+  );
+
+  const selectedPlatformSnippets = useMemo(
+    () => (selectedPlatform ? buildPlatformSnippets(selectedPlatform) : null),
+    [selectedPlatform],
+  );
+
+  const liveOutput =
+    normalizedOutput ?? platformPreviewEnvelope ?? recentPreviewOutput;
   const liveRawPayload = rawResult
     ? rawResult.raw
-    : (recentPreviewRun?.raw ?? null);
+    : (platformPreviewQuery.data ?? recentPreviewRun?.raw ?? null);
   const liveSource: TrackOutputLiveSource | null = rawResult
     ? rawResult.execution
-    : recentPreviewOutput
-      ? "recientes_servidor"
-      : null;
+    : platformPreviewEnvelope
+      ? "plataforma_aislada"
+      : recentPreviewOutput
+        ? "recientes_servidor"
+        : null;
 
   const intakeChannel: TrackOutputIntakeChannel =
     inputMode === "ws_radar" ? "ws" : "http";
@@ -686,6 +853,44 @@ export function useTrackOutputFlow() {
     liveRawPayload,
     liveSource,
     resetToRecentPreview,
+    platforms: platformsList,
+    platformsLoading: platformsQuery.isLoading,
+    platformsFetching: platformsQuery.isFetching,
+    selectedPlatform,
+    selectPlatform: (id: string) => {
+      setSelectedPlatformId(id);
+      setRawResult(null);
+      setErrorMsg(null);
+    },
+    refetchPlatforms: () => {
+      void platformsQuery.refetch();
+      void platformPreviewQuery.refetch();
+    },
+    selectedPlatformSnippets,
+    platformPreviewFetching: platformPreviewQuery.isFetching,
+    lastCreatedPlatformKey,
+    dismissCreatedPlatformKey: () => setLastCreatedPlatformKey(null),
+    createPlatform: createPlatformMutation.mutateAsync,
+    isCreatingPlatform: createPlatformMutation.isPending,
+    updatePlatform: (id: string, payload: Partial<PlatformPipelineInput>) =>
+      updatePlatformMutation.mutateAsync({ id, payload }),
+    isUpdatingPlatform: updatePlatformMutation.isPending,
+    togglePlatform: (id: string, enabled: boolean) =>
+      togglePlatformMutation.mutateAsync({ id, enabled }),
+    deletePlatform: deletePlatformMutation.mutateAsync,
+    isDeletingPlatform: deletePlatformMutation.isPending,
+    testPlatformInput: testPlatformMutation.mutateAsync,
+    isTestingPlatform: testPlatformMutation.isPending,
+    rotatePlatformKey: (
+      id: string,
+      opts?: { name?: string; revokePrevious?: boolean },
+    ) =>
+      rotatePlatformKeyMutation.mutateAsync({
+        id,
+        name: opts?.name,
+        revokePrevious: opts?.revokePrevious,
+      }),
+    isRotatingPlatformKey: rotatePlatformKeyMutation.isPending,
     snippets,
     triggerRealExecution,
     executeRealFlowNow,

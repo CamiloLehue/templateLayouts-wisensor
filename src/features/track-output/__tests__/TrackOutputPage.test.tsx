@@ -8,6 +8,7 @@ import { integrationsService } from "@/features/integrations";
 import { reviewService } from "@/features/review";
 import { TrackOutputPage } from "../pages/TrackOutputPage";
 import * as trackOutputService from "../services/trackOutput.service";
+import { platformsService } from "../services/platforms.service";
 import { wsStreamsService } from "../services/wsRadarAdapter";
 
 const mockToast = vi.hoisted(() => ({
@@ -124,6 +125,7 @@ describe("TrackOutputPage integration (unified UX)", () => {
         },
       },
     ]);
+    vi.spyOn(platformsService, "list").mockResolvedValue([]);
   });
 
   afterEach(() => {
@@ -476,5 +478,172 @@ describe("TrackOutputPage integration (unified UX)", () => {
 
     unmount();
     expect(socketCloseSpy).toHaveBeenCalled();
+  });
+
+  it("manages multi-platform pipelines: switches isolated output preview, registers new platform with one-time API key banner, confirms delete, and enforces non-admin RBAC", async () => {
+    const platAlfa = {
+      id: "p-alfa",
+      slug: "alfa",
+      name: "Plataforma Alfa",
+      input_kind: "http_poll" as const,
+      input_url_masked: "https://radar.alfa.cl/tracks?token=***",
+      input_method: "GET",
+      has_input_headers: false,
+      has_input_body: false,
+      input_json_path: "data.tracks",
+      input_format: "auto",
+      poll_interval_s: 15,
+      default_site_id: 265,
+      channels: ["magosRadar", "nanoRadar", "spotter"] as ("magosRadar" | "nanoRadar" | "spotter")[],
+      webhook_url_masked: null,
+      has_webhook_headers: false,
+      alert_rule: { categorias: ["persona", "embarcacion"], solo_confiables_o_validados: true },
+      enabled: true,
+      auto_predict: true,
+      ingest_endpoint: "/api/v1/platforms/alfa/ingest",
+      output_endpoint: "/api/v1/platforms/alfa/output",
+      tracks_count: 1,
+      api_keys: [{ id: "k-a", name: "key-alfa", prefix: "wsa_alfa", scopes: ["read", "ingest"] }],
+      runtime: {
+        connected: true,
+        status: "connected",
+        frames_rx: 5,
+        points_ingested: 12,
+        last_message_at: 1796408392,
+        last_error: null,
+        last_webhook_at: null,
+        last_webhook_error: null,
+        last_track_keys: ["265-A-100"],
+      },
+    };
+    const platBeta = {
+      ...platAlfa,
+      id: "p-beta",
+      slug: "beta",
+      name: "Plataforma Beta",
+      input_kind: "http_push" as const,
+      input_url_masked: null,
+      ingest_endpoint: "/api/v1/platforms/beta/ingest",
+      output_endpoint: "/api/v1/platforms/beta/output",
+    };
+
+    vi.spyOn(platformsService, "list").mockResolvedValue([platAlfa, platBeta]);
+    const previewSpy = vi
+      .spyOn(platformsService, "previewOutput")
+      .mockImplementation(async (id) => {
+        if (id === "p-beta") {
+          return {
+            platform: { id: "p-beta", slug: "beta", name: "Plataforma Beta", input_kind: "http_push" },
+            generado_en: "2026-12-09T12:00:00Z",
+            regla_alerta: { categorias: ["persona", "embarcacion"], solo_confiables_o_validados: true },
+            total: 1,
+            resultados: [
+              {
+                track_key: "265-BETA-77",
+                final_class: "persona",
+                status: "confiable",
+                estado_verificacion: "confiable",
+                alerta_robo_sugerida: true,
+                prediction: { class: "persona", confidence: 0.92, margin: 0.4, probs: { persona: 0.92 }, model_id: "rf-prod-12" },
+                source: { raw: "person", normalized: "persona" },
+              },
+            ],
+          };
+        }
+        return {
+          platform: { id: "p-alfa", slug: "alfa", name: "Plataforma Alfa", input_kind: "http_poll" },
+          generado_en: "2026-12-09T12:00:00Z",
+          regla_alerta: { categorias: ["persona", "embarcacion"], solo_confiables_o_validados: true },
+          total: 1,
+          resultados: [
+            {
+              track_key: "265-ALFA-11",
+              final_class: "embarcacion",
+              status: "validado",
+              estado_verificacion: "validado",
+              alerta_robo_sugerida: true,
+              source: { raw: "boatSmall", normalized: "embarcacion" },
+            },
+          ],
+        };
+      });
+
+    const createPlatSpy = vi
+      .spyOn(platformsService, "create")
+      .mockResolvedValue({
+        ...platBeta,
+        id: "p-gamma",
+        slug: "gamma",
+        name: "Plataforma Gamma",
+        output_endpoint: "/api/v1/platforms/gamma/output",
+        ingest_endpoint: "/api/v1/platforms/gamma/ingest",
+        created_key: {
+          id: "k-g",
+          name: "key-gamma",
+          key: "wsa_gamma_one_time_secret",
+          prefix: "wsa_gamm",
+          scopes: ["read", "ingest"],
+        },
+      });
+    const removePlatSpy = vi
+      .spyOn(platformsService, "remove")
+      .mockResolvedValue({ ok: true });
+
+    const { unmount } = wrap(<TrackOutputPage />);
+
+    // First platform's isolated preview appears automatically
+    expect(await screen.findByText("265-ALFA-11")).toBeInTheDocument();
+    expect(screen.getAllByText(/\/api\/v1\/platforms\/alfa\/output/i).length).toBeGreaterThanOrEqual(1);
+
+    // Clicking Plataforma Beta switches preview exclusively to Beta's processed track
+    fireEvent.click(screen.getByRole("button", { name: /Seleccionar Plataforma Beta/i }));
+    await waitFor(() => {
+      expect(previewSpy).toHaveBeenCalledWith("p-beta", { limit: 50 }, expect.anything());
+    });
+    expect(await screen.findByText("265-BETA-77")).toBeInTheDocument();
+
+    // Register new platform via modal -> shows one-time X-API-Key banner in memory
+    fireEvent.click(screen.getByRole("button", { name: /Registrar plataforma/i }));
+    fireEvent.change(screen.getByLabelText(/Nombre de la plataforma/i), {
+      target: { value: "Plataforma Gamma" },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: /Recepción Push hacia Analyzer/i }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Guardar plataforma/i }));
+    await waitFor(() => {
+      expect(createPlatSpy).toHaveBeenCalled();
+    });
+    expect(
+      await screen.findByText(/wsa_gamma_one_time_secret/i),
+    ).toBeInTheDocument();
+
+    // Delete requires ConfirmDialog confirmation
+    fireEvent.click(
+      screen.getByRole("button", { name: /Eliminar Plataforma Alfa/i }),
+    );
+    expect(removePlatSpy).not.toHaveBeenCalled();
+    fireEvent.click(
+      screen.getByRole("button", { name: /Sí, eliminar plataforma/i }),
+    );
+    await waitFor(() => {
+      expect(removePlatSpy).toHaveBeenCalledWith("p-alfa");
+    });
+
+    expect(localStorage.length).toBe(0);
+    unmount();
+
+    // Non-admin operator sees platforms & isolated previews, but NOT register/delete actions
+    mockPerms.isAdmin = false;
+    mockPerms.canMutate = false;
+    mockPerms.analyzerUser = { id: 2, name: "Operador", role: "operador" };
+    wrap(<TrackOutputPage />);
+    expect(await screen.findByText("Plataforma Alfa")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /Registrar plataforma/i }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /Eliminar Plataforma Alfa/i }),
+    ).not.toBeInTheDocument();
   });
 });

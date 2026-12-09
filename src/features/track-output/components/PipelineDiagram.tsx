@@ -18,6 +18,7 @@ import type { MlModelSummary } from "@/features/classification";
 import { cn } from "@/libs/clsx";
 import type {
   NormalizedTrackOutputEnvelope,
+  PlatformPipelineRecord,
   TrackFlowPhase,
   TrackOutputFormatMode,
   TrackOutputInputMode,
@@ -95,6 +96,7 @@ export interface PipelineDiagramProps {
   connectedWsCount: number;
   activeModel: MlModelSummary | null;
   lastOutput: NormalizedTrackOutputEnvelope | null;
+  selectedPlatform?: PlatformPipelineRecord | null;
   onSelectChannel: (channel: TrackOutputIntakeChannel) => void;
   onSelectInput: (mode: TrackOutputInputMode) => void;
   onSelectOutput: (format: TrackOutputFormatMode) => void;
@@ -113,6 +115,7 @@ export function PipelineDiagram({
   connectedWsCount,
   activeModel,
   lastOutput,
+  selectedPlatform = null,
   onSelectChannel,
   onSelectInput,
   onSelectOutput,
@@ -150,6 +153,11 @@ export function PipelineDiagram({
           <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800 dark:text-emerald-300">
             <IconCheck size={12} />
             API real verificada
+          </span>
+        ) : liveSource === "plataforma_aislada" && selectedPlatform ? (
+          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800 dark:text-emerald-300">
+            <IconShieldCheck size={12} />
+            Salida aislada · {selectedPlatform.slug}
           </span>
         ) : liveSource === "recientes_servidor" ? (
           <span className="inline-flex items-center gap-1 rounded-full border border-sky-500/40 bg-sky-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-sky-800 dark:text-sky-300">
@@ -506,6 +514,11 @@ export function PipelineDiagram({
                 <span className="text-[11px] text-secondary">
                   {node.subtitle}
                 </span>
+                {active && selectedPlatform && (
+                  <code className="mt-0.5 truncate rounded bg-foreground px-1.5 py-0.5 font-mono text-[10px] text-sky-700 dark:text-sky-300">
+                    GET {selectedPlatform.output_endpoint}
+                  </code>
+                )}
               </button>
             );
           })}
