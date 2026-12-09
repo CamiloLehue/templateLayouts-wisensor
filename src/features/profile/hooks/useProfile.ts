@@ -5,11 +5,9 @@ import { getErrorMessage } from "@/services/analyzerHttp";
 import {
   PROFILE_DEVICES_KEY,
   PROFILE_LOG_KEY,
-  PROFILE_THRESHOLDS_KEY,
   PROFILE_USERS_KEY,
   profileService,
 } from "../services/profile.service";
-import type { BiometricThresholdsConfig } from "../types/profile.types";
 
 export function useTrustedDevices() {
   return useQuery({
@@ -23,14 +21,6 @@ export function useManagedUsers(isAdmin: boolean) {
     queryKey: PROFILE_USERS_KEY,
     enabled: isAdmin,
     queryFn: ({ signal }) => profileService.listUsers(signal),
-  });
-}
-
-export function useBiometricThresholds(isAdmin: boolean) {
-  return useQuery({
-    queryKey: PROFILE_THRESHOLDS_KEY,
-    enabled: isAdmin,
-    queryFn: ({ signal }) => profileService.getThresholds(signal),
   });
 }
 
@@ -84,16 +74,5 @@ export function useProfileMutations() {
       toast.error(getErrorMessage(err, "No se pudo revocar dispositivo")),
   });
 
-  const saveThresholds = useMutation({
-    mutationFn: (payload: Partial<BiometricThresholdsConfig>) =>
-      profileService.saveThresholds(payload),
-    onSuccess: async () => {
-      toast.success("Umbrales biométricos guardados");
-      await qc.invalidateQueries({ queryKey: PROFILE_THRESHOLDS_KEY });
-    },
-    onError: (err) =>
-      toast.error(getErrorMessage(err, "No se pudieron guardar umbrales")),
-  });
-
-  return { updateName, changePassword, trustDevice, revokeDevice, saveThresholds };
+  return { updateName, changePassword, trustDevice, revokeDevice };
 }

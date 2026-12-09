@@ -1,22 +1,38 @@
 import { analyzerHttp } from "@/services/analyzerHttp";
 import type { AnalyzerUser } from "@/features/auth";
 import type {
-  AuthAccessLogEntry,
-  BiometricChallengeResponse,
-  BiometricLivenessSample,
-  BiometricThresholdsConfig,
-  BiometricVerifyResult,
   AnalyzerManagedUser,
+  AuthAccessLogEntry,
   TrustedDevice,
-  VoiceFeaturesSample,
 } from "../types/profile.types";
+
+const TRUSTED_DEVICE_KEY = "wa_trusted_device_token";
 
 export const PROFILE_DEVICES_KEY = ["profile", "devices"] as const;
 export const PROFILE_USERS_KEY = ["profile", "users"] as const;
-export const PROFILE_THRESHOLDS_KEY = ["profile", "thresholds"] as const;
 export const PROFILE_LOG_KEY = ["profile", "log"] as const;
 
-/** HTTP client for user profile, password, trusted devices, biometrics, and admin thresholds. */
+export function getTrustedDeviceToken(): string | null {
+  try {
+    return localStorage.getItem(TRUSTED_DEVICE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function setTrustedDeviceToken(token: string | null | undefined): void {
+  try {
+    if (token) {
+      localStorage.setItem(TRUSTED_DEVICE_KEY, token);
+    } else {
+      localStorage.removeItem(TRUSTED_DEVICE_KEY);
+    }
+  } catch {
+    // Ignore storage errors in restricted environments
+  }
+}
+
+/** HTTP client for user profile, password, trusted devices, and user administration. */
 export const profileService = {
   updateName(name: string): Promise<AnalyzerUser> {
     return analyzerHttp.put<AnalyzerUser>("/auth/me", { name });
@@ -48,61 +64,6 @@ export const profileService = {
     );
   },
 
-  newChallenge(): Promise<BiometricChallengeResponse> {
-    return analyzerHttp.post<BiometricChallengeResponse>("/auth/challenge");
-  },
-
-  identifyFace(
-    deviceToken: string,
-    descriptor: number[],
-  ): Promise<{ known_device: boolean; name?: string | null; face?: BiometricVerifyResult["face"] }> {
-    return analyzerHttp.post("/auth/identify", {
-      device_token: deviceToken,
-      descriptor,
-    });
-  },
-
-  loginBiometric(payload: {
-    device_token: string;
-    challenge_id: string;
-    descriptor: number[];
-    voice: VoiceFeaturesSample | null;
-    transcript: string | null;
-    speech_supported: boolean;
-    liveness: BiometricLivenessSample;
-  }): Promise<{ ok: boolean; metrics: BiometricVerifyResult; user?: AnalyzerUser }> {
-    return analyzerHttp.post("/auth/biometric", payload);
-  },
-
-  enrollFace(descriptors: number[][]): Promise<{ ok: boolean }> {
-    return analyzerHttp.post<{ ok: boolean }>("/auth/enroll/face", {
-      descriptors,
-    });
-  },
-
-  enrollVoice(samples: VoiceFeaturesSample[]): Promise<{ ok: boolean }> {
-    return analyzerHttp.post<{ ok: boolean }>("/auth/enroll/voice", {
-      samples,
-    });
-  },
-
-  verifySample(
-    descriptor: number[] | null,
-    voice: VoiceFeaturesSample | null,
-  ): Promise<BiometricVerifyResult> {
-    return analyzerHttp.post<BiometricVerifyResult>("/auth/verify-sample", {
-      descriptor,
-      voice,
-    });
-  },
-
-  clearBiometrics(opts?: { face?: boolean; voice?: boolean }): Promise<AnalyzerUser> {
-    return analyzerHttp.post<AnalyzerUser>("/auth/clear-biometrics", {
-      face: opts?.face ?? true,
-      voice: opts?.voice ?? true,
-    });
-  },
-
   listUsers(signal?: AbortSignal): Promise<AnalyzerManagedUser[]> {
     return analyzerHttp.get<AnalyzerManagedUser[]>(
       "/auth/users",
@@ -121,11 +82,7 @@ export const profileService = {
 
   updateUser(
     uid: string,
-    payload: Partial<AnalyzerManagedUser> & {
-      password?: string;
-      clear_face?: boolean;
-      clear_voice?: boolean;
-    },
+    payload: Partial<AnalyzerManagedUser> & { password?: string },
   ): Promise<AnalyzerManagedUser> {
     return analyzerHttp.put<AnalyzerManagedUser>(
       `/auth/users/${encodeURIComponent(uid)}`,
@@ -137,22 +94,6 @@ export const profileService = {
     return analyzerHttp.get<AuthAccessLogEntry[]>(
       "/auth/log",
       signal ? { signal } : undefined,
-    );
-  },
-
-  getThresholds(signal?: AbortSignal): Promise<BiometricThresholdsConfig> {
-    return analyzerHttp.get<BiometricThresholdsConfig>(
-      "/auth/thresholds",
-      signal ? { signal } : undefined,
-    );
-  },
-
-  saveThresholds(
-    thresholds: Partial<BiometricThresholdsConfig>,
-  ): Promise<BiometricThresholdsConfig> {
-    return analyzerHttp.put<BiometricThresholdsConfig>(
-      "/auth/thresholds",
-      thresholds,
     );
   },
 };

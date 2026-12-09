@@ -1,26 +1,26 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { analyzerHttp } from "@/services/analyzerHttp";
 import {
-  getBiometricDeviceToken,
-  setBiometricDeviceToken,
-} from "../services/biometrics";
-import { profileService } from "../services/profile.service";
+  getTrustedDeviceToken,
+  profileService,
+  setTrustedDeviceToken,
+} from "../services/profile.service";
 
-describe("profileService & biometric token helper", () => {
+describe("profileService & trusted device token helper", () => {
   afterEach(() => {
     localStorage.clear();
     vi.restoreAllMocks();
   });
 
-  it("reads and writes device token in localStorage", () => {
-    expect(getBiometricDeviceToken()).toBeNull();
-    setBiometricDeviceToken("dev-tok-123");
-    expect(getBiometricDeviceToken()).toBe("dev-tok-123");
-    setBiometricDeviceToken(null);
-    expect(getBiometricDeviceToken()).toBeNull();
+  it("reads and writes trusted device token in localStorage", () => {
+    expect(getTrustedDeviceToken()).toBeNull();
+    setTrustedDeviceToken("dev-tok-123");
+    expect(getTrustedDeviceToken()).toBe("dev-tok-123");
+    setTrustedDeviceToken(null);
+    expect(getTrustedDeviceToken()).toBeNull();
   });
 
-  it("calls analyzer auth profile, password, devices, biometrics, and admin endpoints", async () => {
+  it("calls analyzer auth profile, password, devices, and admin endpoints without biometrics", async () => {
     const getSpy = vi.spyOn(analyzerHttp, "get").mockResolvedValue({} as never);
     const postSpy = vi.spyOn(analyzerHttp, "post").mockResolvedValue({} as never);
     const putSpy = vi.spyOn(analyzerHttp, "put").mockResolvedValue({} as never);
@@ -31,11 +31,6 @@ describe("profileService & biometric token helper", () => {
     await profileService.listDevices();
     await profileService.trustDevice("MacBook Pro");
     await profileService.revokeDevice("d1");
-    await profileService.newChallenge();
-    await profileService.enrollFace([[0.1, 0.2]]);
-    await profileService.enrollVoice([{ pitch_hz: 130, voiced_s: 2.1 }]);
-    await profileService.verifySample([0.1], { pitch_hz: 130, voiced_s: 2.1 });
-    await profileService.clearBiometrics({ face: true, voice: true });
     await profileService.listUsers();
     await profileService.createUser({
       email: "a@b.cl",
@@ -45,8 +40,6 @@ describe("profileService & biometric token helper", () => {
     });
     await profileService.updateUser("u2", { role: "admin" });
     await profileService.getAuthLog();
-    await profileService.getThresholds();
-    await profileService.saveThresholds({ face_max_dist: 0.45 });
 
     expect(putSpy).toHaveBeenCalledWith("/auth/me", { name: "Javier" });
     expect(postSpy).toHaveBeenCalledWith("/auth/password", {
@@ -56,21 +49,6 @@ describe("profileService & biometric token helper", () => {
     expect(getSpy).toHaveBeenCalledWith("/auth/devices", undefined);
     expect(postSpy).toHaveBeenCalledWith("/auth/devices", { name: "MacBook Pro" });
     expect(delSpy).toHaveBeenCalledWith("/auth/devices/d1");
-    expect(postSpy).toHaveBeenCalledWith("/auth/challenge");
-    expect(postSpy).toHaveBeenCalledWith("/auth/enroll/face", {
-      descriptors: [[0.1, 0.2]],
-    });
-    expect(postSpy).toHaveBeenCalledWith("/auth/enroll/voice", {
-      samples: [{ pitch_hz: 130, voiced_s: 2.1 }],
-    });
-    expect(postSpy).toHaveBeenCalledWith("/auth/verify-sample", {
-      descriptor: [0.1],
-      voice: { pitch_hz: 130, voiced_s: 2.1 },
-    });
-    expect(postSpy).toHaveBeenCalledWith("/auth/clear-biometrics", {
-      face: true,
-      voice: true,
-    });
     expect(getSpy).toHaveBeenCalledWith("/auth/users", undefined);
     expect(postSpy).toHaveBeenCalledWith("/auth/users", {
       email: "a@b.cl",
@@ -80,7 +58,8 @@ describe("profileService & biometric token helper", () => {
     });
     expect(putSpy).toHaveBeenCalledWith("/auth/users/u2", { role: "admin" });
     expect(getSpy).toHaveBeenCalledWith("/auth/log", undefined);
-    expect(getSpy).toHaveBeenCalledWith("/auth/thresholds", undefined);
-    expect(putSpy).toHaveBeenCalledWith("/auth/thresholds", { face_max_dist: 0.45 });
+    expect("enrollFace" in profileService).toBe(false);
+    expect("enrollVoice" in profileService).toBe(false);
+    expect("getThresholds" in profileService).toBe(false);
   });
 });

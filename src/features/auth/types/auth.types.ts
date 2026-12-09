@@ -25,8 +25,6 @@ export interface AnalyzerUser {
   email: string;
   name: string;
   role: AnalyzerBackendRole;
-  face_enrolled?: boolean;
-  voice_enrolled?: boolean;
 }
 
 /** Permisos efectivos derivados de ambas sesiones. */

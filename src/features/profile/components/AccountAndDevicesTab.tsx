@@ -5,11 +5,11 @@ import { useToast } from "@/libs/sonner";
 import { fmtDate } from "@/utils/format";
 import { useProfileMutations, useTrustedDevices } from "../hooks/useProfile";
 import {
-  getBiometricDeviceToken,
-  setBiometricDeviceToken,
-} from "../services/biometrics";
+  getTrustedDeviceToken,
+  setTrustedDeviceToken,
+} from "../services/profile.service";
 
-/** Display-name editor, password change form, and trusted biometric device manager. */
+/** Display-name editor, password change form, and trusted device manager. */
 export function AccountAndDevicesTab({ initialName }: { initialName: string }) {
   const toast = useToast();
   const devicesQuery = useTrustedDevices();
@@ -22,7 +22,7 @@ export function AccountAndDevicesTab({ initialName }: { initialName: string }) {
   const [newPass, setNewPass] = useState("");
   const [confirmPass, setConfirmPass] = useState("");
   const [hasLocalToken, setHasLocalToken] = useState(() =>
-    Boolean(getBiometricDeviceToken()),
+    Boolean(getTrustedDeviceToken()),
   );
 
   const handlePasswordSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -43,7 +43,7 @@ export function AccountAndDevicesTab({ initialName }: { initialName: string }) {
   const linkCurrentDevice = () => {
     trustDevice.mutate(navigator.userAgent.slice(0, 120), {
       onSuccess: (dev) => {
-        setBiometricDeviceToken(dev.token);
+        setTrustedDeviceToken(dev.token);
         setHasLocalToken(true);
         toast.success("Dispositivo vinculado");
       },
@@ -51,7 +51,7 @@ export function AccountAndDevicesTab({ initialName }: { initialName: string }) {
   };
 
   const forgetLocal = () => {
-    setBiometricDeviceToken(null);
+    setTrustedDeviceToken(null);
     setHasLocalToken(false);
     toast.info("Vínculo local eliminado");
   };
@@ -161,7 +161,7 @@ export function AccountAndDevicesTab({ initialName }: { initialName: string }) {
         </div>
 
         <p className="text-secondary">
-          Solo los dispositivos vinculados pueden iniciar sesión mediante biometría facial y vocal.
+          Registra o revoca los dispositivos de confianza asociados a tu cuenta.
         </p>
 
         {devices.length === 0 ? (

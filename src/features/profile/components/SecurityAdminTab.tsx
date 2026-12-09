@@ -8,37 +8,18 @@ import { getErrorMessage } from "@/services/analyzerHttp";
 import { fmtDate } from "@/utils/format";
 import {
   useAuthAccessLog,
-  useBiometricThresholds,
   useManagedUsers,
-  useProfileMutations,
 } from "../hooks/useProfile";
 import { PROFILE_USERS_KEY, profileService } from "../services/profile.service";
-import type {
-  AnalyzerManagedUser,
-  BiometricThresholdsConfig,
-} from "../types/profile.types";
+import type { AnalyzerManagedUser } from "../types/profile.types";
 
-const pct = (v?: number | null) => (v == null ? "" : `${Math.round(v * 100)}%`);
-
-interface ThresholdsDraft {
-  face_max_dist: string;
-  voice_max_z: string;
-  phrase_min: string;
-  mouth_motion_min: string;
-  require_voice: boolean;
-  require_liveness: boolean;
-}
-
-/** Admin-only user management, biometric threshold tuning, and access log viewer. */
+/** Admin-only user management and access log viewer. */
 export function SecurityAdminTab({ currentUserId }: { currentUserId: string }) {
   const qc = useQueryClient();
   const toast = useToast();
   const usersQuery = useManagedUsers(true);
-  const thresholdsQuery = useBiometricThresholds(true);
   const logQuery = useAuthAccessLog(true);
-  const { saveThresholds } = useProfileMutations();
 
-  const [thDraft, setThDraft] = useState<ThresholdsDraft | null>(null);
   const [editing, setEditing] = useState<{
     id?: string;
     email: string;
@@ -48,40 +29,6 @@ export function SecurityAdminTab({ currentUserId }: { currentUserId: string }) {
     active: boolean;
   } | null>(null);
   const [savingUser, setSavingUser] = useState(false);
-
-  const th: ThresholdsDraft | null =
-    thDraft ??
-    (thresholdsQuery.data
-      ? {
-          face_max_dist: String(thresholdsQuery.data.face_max_dist),
-          voice_max_z: String(thresholdsQuery.data.voice_max_z),
-          phrase_min: String(thresholdsQuery.data.phrase_min),
-          mouth_motion_min: String(thresholdsQuery.data.mouth_motion_min),
-          require_voice: Boolean(thresholdsQuery.data.require_voice),
-          require_liveness: Boolean(thresholdsQuery.data.require_liveness),
-        }
-      : null);
-
-  const thInvalid =
-    !th ||
-    [th.face_max_dist, th.voice_max_z, th.phrase_min, th.mouth_motion_min].some(
-      (v) => !v.trim() || !Number.isFinite(Number(v)),
-    );
-
-  const handleSaveThresholds = () => {
-    if (!th || thInvalid) return;
-    const payload: BiometricThresholdsConfig = {
-      face_max_dist: Number(th.face_max_dist),
-      voice_max_z: Number(th.voice_max_z),
-      phrase_min: Number(th.phrase_min),
-      mouth_motion_min: Number(th.mouth_motion_min),
-      require_voice: th.require_voice,
-      require_liveness: th.require_liveness,
-    };
-    saveThresholds.mutate(payload, {
-      onSuccess: () => setThDraft(null),
-    });
-  };
 
   const saveUser = async () => {
     if (!editing) return;
@@ -113,16 +60,6 @@ export function SecurityAdminTab({ currentUserId }: { currentUserId: string }) {
     }
   };
 
-  const clearUserBiometrics = async (uid: string) => {
-    try {
-      await profileService.updateUser(uid, { clear_face: true, clear_voice: true });
-      await qc.invalidateQueries({ queryKey: PROFILE_USERS_KEY });
-      toast.success("Biometría del usuario borrada");
-    } catch (err) {
-      toast.error(getErrorMessage(err, "Error limpiando biometría"));
-    }
-  };
-
   const users = usersQuery.data ?? [];
   const logs = logQuery.data ?? [];
 
@@ -130,7 +67,7 @@ export function SecurityAdminTab({ currentUserId }: { currentUserId: string }) {
     <div className="space-y-4">
       <div className="space-y-3 rounded-xl border border-border bg-foreground p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-sm font-semibold text-primary">Usuarios del analizador</h3>
+          <h3 className="text-sm font-semibold text-primary">Usuarios del sistema</h3>
           <Button
             type="button"
             size="sm"
@@ -174,8 +111,6 @@ export function SecurityAdminTab({ currentUserId }: { currentUserId: string }) {
             { key: "name", header: "Nombre" },
             { key: "role", header: "Rol" },
             { key: "active", header: "Activo", render: (v) => (v ? "sí" : "no") },
-            { key: "face_enrolled", header: "Rostro", render: (v) => (v ? "sí" : "no") },
-            { key: "voice_enrolled", header: "Voz", render: (v) => (v ? "sí" : "no") },
             {
               key: "last_login_at",
               header: "Último ingreso",
@@ -184,90 +119,6 @@ export function SecurityAdminTab({ currentUserId }: { currentUserId: string }) {
           ]}
         />
       </div>
-
-      {thresholdsQuery.isError && (
-        <Alert variant="error">No se pudieron cargar los umbrales biométricos.</Alert>
-      )}
-
-      {th && (
-        <div className="space-y-3 rounded-xl border border-border bg-foreground p-4 text-xs">
-          <h3 className="text-sm font-semibold text-primary">Umbrales biométricos</h3>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <div>
-              <Label htmlFor="th-face">Distancia facial máx.</Label>
-              <Input
-                id="th-face"
-                type="text"
-                inputMode="decimal"
-                value={th.face_max_dist}
-                onChange={(e) =>
-                  setThDraft({ ...th, face_max_dist: e.target.value })
-                }
-              />
-            </div>
-            <div>
-              <Label htmlFor="th-voice">Desvío de voz máx.</Label>
-              <Input
-                id="th-voice"
-                type="text"
-                inputMode="decimal"
-                value={th.voice_max_z}
-                onChange={(e) =>
-                  setThDraft({ ...th, voice_max_z: e.target.value })
-                }
-              />
-            </div>
-            <div>
-              <Label htmlFor="th-phrase">Fracción mínima oída</Label>
-              <Input
-                id="th-phrase"
-                type="text"
-                inputMode="decimal"
-                value={th.phrase_min}
-                onChange={(e) =>
-                  setThDraft({ ...th, phrase_min: e.target.value })
-                }
-              />
-            </div>
-            <div>
-              <Label htmlFor="th-mouth">Movimiento boca mín.</Label>
-              <Input
-                id="th-mouth"
-                type="text"
-                inputMode="decimal"
-                value={th.mouth_motion_min}
-                onChange={(e) =>
-                  setThDraft({ ...th, mouth_motion_min: e.target.value })
-                }
-              />
-            </div>
-          </div>
-
-          <div className="flex flex-wrap gap-4">
-            <Checkbox
-              checked={th.require_voice}
-              onChange={(e) => setThDraft({ ...th, require_voice: e.target.checked })}
-              label="Exigir voz"
-            />
-            <Checkbox
-              checked={th.require_liveness}
-              onChange={(e) => setThDraft({ ...th, require_liveness: e.target.checked })}
-              label="Exigir vivacidad"
-            />
-          </div>
-
-          <Button
-            type="button"
-            size="sm"
-            variant="solid"
-            disabled={thInvalid || saveThresholds.isPending}
-            isLoading={saveThresholds.isPending}
-            onClick={handleSaveThresholds}
-          >
-            Guardar umbrales
-          </Button>
-        </div>
-      )}
 
       {logQuery.isError && (
         <Alert variant="error">No se pudo cargar la bitácora de accesos.</Alert>
@@ -282,15 +133,6 @@ export function SecurityAdminTab({ currentUserId }: { currentUserId: string }) {
           { key: "email", header: "Correo" },
           { key: "method", header: "Método" },
           { key: "ok", header: "Resultado", render: (v) => (v ? "ok" : "rechazado") },
-          {
-            key: "detail",
-            header: "Rostro / Voz",
-            render: (_, row) => {
-              const f = pct(row.detail?.face?.match);
-              const v = pct(row.detail?.voice?.match);
-              return f || v ? `${f || "—"} / ${v || "—"}` : "—";
-            },
-          },
           { key: "ip", header: "IP", render: (v) => String(v || "—") },
         ]}
       />
@@ -354,31 +196,19 @@ export function SecurityAdminTab({ currentUserId }: { currentUserId: string }) {
                 label="Activo"
               />
             )}
-            <div className="flex flex-wrap justify-between gap-2 pt-2">
-              {editing.id && (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() => void clearUserBiometrics(editing.id!)}
-                >
-                  Borrar rostro y voz
-                </Button>
-              )}
-              <div className="flex gap-2">
-                <Button type="button" size="sm" variant="outline" onClick={() => setEditing(null)}>
-                  Cancelar
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="solid"
-                  isLoading={savingUser}
-                  onClick={() => void saveUser()}
-                >
-                  Guardar
-                </Button>
-              </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <Button type="button" size="sm" variant="outline" onClick={() => setEditing(null)}>
+                Cancelar
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="solid"
+                isLoading={savingUser}
+                onClick={() => void saveUser()}
+              >
+                Guardar
+              </Button>
             </div>
           </div>
         </Modal>
