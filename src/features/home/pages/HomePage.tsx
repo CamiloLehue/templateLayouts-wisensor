@@ -20,6 +20,7 @@ import {
   usePermissions,
 } from "@/features/auth";
 import { ALERT_SEVERITY_META } from "@/features/live";
+import { ServicesDotBar } from "@/features/services-status";
 import { RepoStatusPill } from "@/features/sources/components/RepoStatusPill";
 import { getErrorMessage } from "@/services/analyzerHttp";
 import { fmtNum } from "@/utils/format";
@@ -282,6 +283,7 @@ export function HomePage() {
                     </span>
                   </button>
                 )}
+                <ServicesDotBar />
                 <RepoStatusPill />
               </div>
             </div>

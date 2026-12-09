@@ -21,9 +21,9 @@ import { GeoAnalysisPage, RelationsPage, WorkspacePage } from "@/features/worksp
 import { ZonesPage } from "@/features/zones";
 
 // Imports del template (rutas base de la plantilla)
+import { ServicesStatusPage } from "@/features/services-status";
 import { AdminPage } from "@/template/admin";
 import { CompaniesPage } from "@/template/companies";
-import { ServicesPanelPage } from "@/template/services-panel";
 import { NotificationsPage } from "@/template/notifications";
 import Live from "@/features/live/pages/Live";
 
@@ -334,7 +334,7 @@ export const configServer = () => {
       link: "/template/servicios",
       icon: IconLayoutDashboard,
       category: "system",
-      component: ServicesPanelPage,
+      component: ServicesStatusPage,
       target: false,
       state: true,
     },
