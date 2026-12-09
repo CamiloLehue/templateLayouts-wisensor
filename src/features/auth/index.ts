@@ -1,6 +1,5 @@
 export type {
   AnalyzerBackendRole,
-  AnalyzerLoginPayload,
   AnalyzerUser,
   AppRole,
   AuthPermissions,
@@ -15,16 +14,13 @@ export {
 } from "./services/auth.service";
 
 export {
+  useAuthIdentity,
   useAuthSession,
+  type UseAuthIdentityResult,
   type UseAuthSessionOptions,
-  type UseAuthSessionReturn,
+  type UseAuthSessionResult,
 } from "./hooks/useAuthSession";
 
 export { usePermissions } from "./hooks/usePermissions";
-
-export {
-  AnalyzerSessionModal,
-  type AnalyzerSessionModalProps,
-} from "./components/AnalyzerSessionModal";
 
 export { AnalyzerSessionBridge } from "./components/AnalyzerSessionBridge";

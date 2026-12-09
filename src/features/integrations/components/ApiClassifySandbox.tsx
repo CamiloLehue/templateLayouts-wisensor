@@ -86,7 +86,7 @@ export function ApiClassifySandbox({
   const [result, setResult] = useState<ClassifyV1Response | null>(null);
 
   const originUrl =
-    typeof window !== "undefined" ? window.location.origin : "http://localhost:8090";
+    typeof window !== "undefined" ? window.location.origin : "http://127.0.0.1:8000";
 
   const curlSnippet = `curl -X POST "${originUrl}/api/v1/classify" \\\n  -H "Content-Type: application/json" \\\n  -H "X-API-Key: ${apiKey.trim() || "TU_API_KEY"}" \\\n  -d '${payloadText.replace(/\s+/g, " ").trim()}'`;
 

@@ -1,36 +1,21 @@
 import { analyzerHttp } from "@/services/analyzerHttp";
 import type {
-  AnalyzerLoginPayload,
   AnalyzerUser,
   AuthPermissions,
   BetterAuthExtendedUser,
 } from "../types/auth.types";
 
-/** Clave TanStack Query para el perfil activo del backend analizador (`GET /auth/me`). */
+/** Clave TanStack Query para el perfil activo del backend unificado (`GET /auth/me`). */
 export const ANALYZER_AUTH_QUERY_KEY = ["analyzer-auth", "me"] as const;
 
-/** Cliente de endpoints de autenticación del backend analizador (`:8090`). */
+/** Cliente de identidad unificada del backend (`analyzer-back` :8000). */
 export const authService = {
-  /** Obtiene el usuario autenticado actualmente en el backend analizador. */
+  /** Obtiene el usuario autenticado vía BetterAuth (`GET /api/auth/me`). */
   async me(signal?: AbortSignal): Promise<AnalyzerUser> {
     const res = await analyzerHttp.get<{ user: AnalyzerUser }>("/auth/me", {
       signal,
     });
     return res.user;
-  },
-
-  /** Inicia sesión en el backend analizador estableciendo la cookie `nx_session`. */
-  async login(payload: AnalyzerLoginPayload): Promise<AnalyzerUser> {
-    const res = await analyzerHttp.post<{ user: AnalyzerUser }>(
-      "/auth/login",
-      payload,
-    );
-    return res.user;
-  },
-
-  /** Cierra la sesión activa en el backend analizador. */
-  async logout(): Promise<void> {
-    await analyzerHttp.post<{ ok: boolean }>("/auth/logout", {});
   },
 };
 

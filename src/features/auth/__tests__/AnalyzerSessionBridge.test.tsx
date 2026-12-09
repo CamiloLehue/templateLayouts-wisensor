@@ -1,19 +1,11 @@
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
-import {
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { analyzerHttp } from "@/services/analyzerHttp";
-import { resetAnalyzerSessionStore } from "../hooks/analyzerSessionStore";
-import { authService } from "../services/auth.service";
 import { AnalyzerSessionBridge } from "../components/AnalyzerSessionBridge";
 
 const mockBetterState = vi.hoisted(() => ({
-  user: { email: "operador@wisensor.cl", name: "Operador" },
+  user: { email: "operador@wisensor.cl", name: "Operador", role: "admin" },
   isAuthenticated: true,
   isLoading: false,
   signOut: vi.fn().mockResolvedValue(undefined),
@@ -24,6 +16,8 @@ const mockToast = vi.hoisted(() => ({
   error: vi.fn(),
   info: vi.fn(),
 }));
+
+const mockRegisterSW = vi.hoisted(() => vi.fn());
 
 vi.mock("@/libs/better-auth", () => ({
   useBetterSession: () => ({
@@ -40,6 +34,14 @@ vi.mock("@/libs/sonner", () => ({
   useToast: () => mockToast,
 }));
 
+vi.mock("@/features/profile/services/pwa", () => ({
+  registerServiceWorker: () => mockRegisterSW(),
+}));
+
+vi.mock("@/features/reports/components/ReportJobsTray", () => ({
+  ReportJobsTray: () => <div data-testid="report-jobs-tray" />,
+}));
+
 function SitesConsumer() {
   const q = useQuery({
     queryKey: ["sites"],
@@ -53,41 +55,36 @@ function SitesConsumer() {
 describe("AnalyzerSessionBridge", () => {
   afterEach(() => {
     cleanup();
-    resetAnalyzerSessionStore();
     vi.restoreAllMocks();
     mockToast.success.mockReset();
     mockToast.error.mockReset();
+    mockRegisterSW.mockReset();
   });
 
-  it("opens AnalyzerSessionModal on HTTP 401, allows dismiss/reopen, and refetches domain queries on login", async () => {
-    let authed = false;
+  it("mounts ReportJobsTray when authenticated without rendering a secondary login modal on 401", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () => {
-        if (!authed) {
-          return new Response(JSON.stringify({ detail: "Sesión requerida" }), {
-            status: 401,
-            headers: { "Content-Type": "application/json" },
-          });
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes("/auth/me")) {
+          return new Response(
+            JSON.stringify({
+              user: {
+                id: "u-1",
+                email: "operador@wisensor.cl",
+                name: "Operador",
+                role: "admin",
+              },
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } },
+          );
         }
-        return new Response(JSON.stringify([{ name: "Centro Quellón" }]), {
-          status: 200,
+        return new Response(JSON.stringify({ detail: "Sesión expirada" }), {
+          status: 401,
           headers: { "Content-Type": "application/json" },
         });
       }),
     );
-
-    const loginSpy = vi
-      .spyOn(authService, "login")
-      .mockImplementation(async ({ email }) => {
-        authed = true;
-        return {
-          id: "u-1",
-          email,
-          name: "Admin",
-          role: "admin",
-        };
-      });
 
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
@@ -100,44 +97,18 @@ describe("AnalyzerSessionBridge", () => {
       </QueryClientProvider>,
     );
 
-    // 401 from /api/sites automatically opens the AnalyzerSessionModal with prefilled email
+    expect(await screen.findByTestId("report-jobs-tray")).toBeInTheDocument();
+    await waitFor(() => expect(mockRegisterSW).toHaveBeenCalledTimes(1));
+
+    // Nunca muestra modal ni botón secundario de segundo login
+    await waitFor(() =>
+      expect(screen.getByText(/Error:/i)).toBeInTheDocument(),
+    );
     expect(
-      await screen.findByText("Autenticación del Analizador"),
-    ).toBeInTheDocument();
-    const emailInput = screen.getByLabelText(/Correo electrónico/i) as HTMLInputElement;
-    expect(emailInput.value).toBe("operador@wisensor.cl");
-
-    // Dismissing shows the subtle reopen pill
-    fireEvent.click(screen.getByRole("button", { name: /Cancelar/i }));
-    await waitFor(() => {
-      expect(
-        screen.queryByText("Autenticación del Analizador"),
-      ).not.toBeInTheDocument();
-    });
-    const reopenBtn = await screen.findByRole("button", {
-      name: /Iniciar sesión en Analizador/i,
-    });
-    fireEvent.click(reopenBtn);
-
+      screen.queryByText("Autenticación del Analizador"),
+    ).not.toBeInTheDocument();
     expect(
-      await screen.findByText("Autenticación del Analizador"),
-    ).toBeInTheDocument();
-
-    fireEvent.change(screen.getByLabelText(/Contraseña/i), {
-      target: { value: "clave1234" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: /Ingresar/i }));
-
-    await waitFor(() => {
-      expect(loginSpy).toHaveBeenCalledWith({
-        email: "operador@wisensor.cl",
-        password: "clave1234",
-      });
-    });
-
-    // Domain queries automatically refetch once authenticated
-    expect(
-      await screen.findByText("Centros: Centro Quellón"),
-    ).toBeInTheDocument();
+      screen.queryByRole("button", { name: /Iniciar sesión en Analizador/i }),
+    ).not.toBeInTheDocument();
   });
 });

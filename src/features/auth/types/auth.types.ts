@@ -3,7 +3,7 @@ import type { BetterAuthUser } from "@/libs/better-auth";
 /** Roles emitidos por `analyzer-back` (BetterAuth central). */
 export type BetterAuthRole = "superadmin" | "admin" | "cliente";
 
-/** Roles emitidos por `analyzer/backend` (FastAPI analizador :8090). */
+/** Roles de dominio emitidos por `analyzer-back` (:8000). */
 export type AnalyzerBackendRole = "admin" | "operador" | "lector";
 
 /** Unión de roles reconocidos en el frontend Wisensor Analyzer. */
@@ -19,7 +19,7 @@ export interface BetterAuthExtendedUser extends BetterAuthUser {
   is_official_company?: boolean;
 }
 
-/** Perfil autenticado en el backend analizador (:8090). */
+/** Perfil autenticado en el backend unificado (`analyzer-back` :8000). */
 export interface AnalyzerUser {
   id: string;
   email: string;
@@ -36,10 +36,4 @@ export interface AuthPermissions {
   isAdmin: boolean;
   isReadOnly: boolean;
   canMutate: boolean;
-}
-
-/** Credenciales para autenticar en el backend analizador (`POST /auth/login`). */
-export interface AnalyzerLoginPayload {
-  email: string;
-  password: string;
 }

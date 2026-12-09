@@ -19,13 +19,13 @@ export default defineConfig(({ mode }) => {
         // /api-system debe ir ANTES que /api para evitar que la regla
         // más corta capture primero las rutas del sistema de monitoreo.
         "/api-system": {
-          target: env.VITE_API_SYSTEM_PROXY_TARGET,
+          target: env.VITE_API_SYSTEM_PROXY_TARGET || "http://127.0.0.1:8000",
           changeOrigin: true,
           secure: false,
         },
         // Reenvía todas las peticiones /api al backend principal
         "/api": {
-          target: env.VITE_API_PROXY_TARGET || "http://10.20.7.98:3005",
+          target: env.VITE_API_PROXY_TARGET || "http://127.0.0.1:8000",
           changeOrigin: true,
           secure: false,
         },

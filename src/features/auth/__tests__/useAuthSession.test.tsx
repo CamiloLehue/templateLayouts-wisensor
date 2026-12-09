@@ -3,7 +3,6 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ANALYZER_AUTH_QUERY_KEY } from "../services/auth.service";
-import { resetAnalyzerSessionStore } from "../hooks/analyzerSessionStore";
 import { useAuthSession } from "../hooks/useAuthSession";
 import { usePermissions } from "../hooks/usePermissions";
 import type { AnalyzerUser, BetterAuthExtendedUser } from "../types/auth.types";
@@ -16,9 +15,7 @@ vi.mock("@/libs/better-auth", () => ({
   useBetterAuth: () => mockUseBetterAuth(),
 }));
 
-const unauthorizedListeners = new Set<() => void>();
 const mockHttpGet = vi.fn();
-const mockHttpPost = vi.fn();
 
 vi.mock("@/services/analyzerHttp", async () => {
   const actual = await vi.importActual<typeof import("@/services/analyzerHttp")>(
@@ -29,22 +26,9 @@ vi.mock("@/services/analyzerHttp", async () => {
     analyzerHttp: {
       ...actual.analyzerHttp,
       get: (...args: unknown[]) => mockHttpGet(...args),
-      post: (...args: unknown[]) => mockHttpPost(...args),
-    },
-    onUnauthorized: (cb: () => void) => {
-      unauthorizedListeners.add(cb);
-      return () => {
-        unauthorizedListeners.delete(cb);
-      };
     },
   };
 });
-
-function emitUnauthorized() {
-  for (const listener of unauthorizedListeners) {
-    listener();
-  }
-}
 
 function createWrapper(queryClient: QueryClient) {
   return function Wrapper({ children }: { children: ReactNode }) {
@@ -71,12 +55,11 @@ const sampleAnalyzerUser: AnalyzerUser = {
   role: "admin",
 };
 
-describe("useAuthSession", () => {
+describe("useAuthSession (unified BetterAuth session)", () => {
   let queryClient: QueryClient;
   let mockSignOut: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
-    resetAnalyzerSessionStore();
     queryClient = new QueryClient({
       defaultOptions: {
         queries: { retry: false },
@@ -99,36 +82,24 @@ describe("useAuthSession", () => {
       refreshSession: vi.fn(),
     });
     mockHttpGet.mockReset();
-    mockHttpPost.mockReset();
-    unauthorizedListeners.clear();
+    mockHttpGet.mockResolvedValue({ user: sampleAnalyzerUser });
   });
 
   afterEach(() => {
     cleanup();
-    resetAnalyzerSessionStore();
     queryClient.clear();
     vi.clearAllMocks();
   });
 
-  it("does not query /auth/me by default when checkAnalyzerSession is omitted", () => {
+  it("automatically queries /auth/me using BetterAuth JWT when authenticated", async () => {
     const { result } = renderHook(() => useAuthSession(), {
       wrapper: createWrapper(queryClient),
     });
 
-    expect(mockHttpGet).not.toHaveBeenCalled();
     expect(result.current.betterUser).toEqual(sampleBetterUser);
-    expect(result.current.analyzerUser).toBeNull();
     expect(result.current.isAuthenticated).toBe(true);
-    expect(result.current.analyzerSessionRequired).toBe(false);
-  });
-
-  it("queries /auth/me when checkAnalyzerSession is true and user is authenticated", async () => {
-    mockHttpGet.mockResolvedValueOnce({ user: sampleAnalyzerUser });
-
-    const { result } = renderHook(
-      () => useAuthSession({ checkAnalyzerSession: true }),
-      { wrapper: createWrapper(queryClient) },
-    );
+    expect("analyzerSessionRequired" in result.current).toBe(false);
+    expect("loginAnalyzer" in result.current).toBe(false);
 
     await waitFor(() => {
       expect(result.current.analyzerUser).toEqual(sampleAnalyzerUser);
@@ -138,7 +109,18 @@ describe("useAuthSession", () => {
     expect(mockHttpGet.mock.calls[0][0]).toBe("/auth/me");
   });
 
-  it("does not query /auth/me when checkAnalyzerSession is true but user is not authenticated", () => {
+  it("skips /auth/me when checkAnalyzerSession is explicitly false", () => {
+    const { result } = renderHook(
+      () => useAuthSession({ checkAnalyzerSession: false }),
+      { wrapper: createWrapper(queryClient) },
+    );
+
+    expect(mockHttpGet).not.toHaveBeenCalled();
+    expect(result.current.betterUser).toEqual(sampleBetterUser);
+    expect(result.current.analyzerUser).toBeNull();
+  });
+
+  it("does not query /auth/me when user is not authenticated", () => {
     mockUseBetterSession.mockReturnValue({
       session: null,
       user: null,
@@ -146,149 +128,28 @@ describe("useAuthSession", () => {
       isLoading: false,
     });
 
-    const { result } = renderHook(
-      () => useAuthSession({ checkAnalyzerSession: true }),
-      { wrapper: createWrapper(queryClient) },
-    );
+    const { result } = renderHook(() => useAuthSession(), {
+      wrapper: createWrapper(queryClient),
+    });
 
     expect(mockHttpGet).not.toHaveBeenCalled();
     expect(result.current.isAuthenticated).toBe(false);
     expect(result.current.analyzerUser).toBeNull();
   });
 
-  it("subscribes to onUnauthorized, marks analyzerSessionRequired, and clears it via clearAnalyzerSessionRequired", () => {
-    const { result, unmount } = renderHook(() => useAuthSession(), {
-      wrapper: createWrapper(queryClient),
-    });
-
-    expect(unauthorizedListeners.size).toBe(1);
-
-    act(() => {
-      emitUnauthorized();
-    });
-    expect(result.current.analyzerSessionRequired).toBe(true);
-
-    act(() => {
-      result.current.clearAnalyzerSessionRequired();
-    });
-    expect(result.current.analyzerSessionRequired).toBe(false);
-
-    unmount();
-    expect(unauthorizedListeners.size).toBe(0);
-  });
-
-  it("loginAnalyzer updates query cache and resets analyzerSessionRequired", async () => {
-    mockHttpPost.mockResolvedValueOnce({ user: sampleAnalyzerUser });
-
-    const { result } = renderHook(() => useAuthSession(), {
-      wrapper: createWrapper(queryClient),
-    });
-
-    act(() => {
-      emitUnauthorized();
-    });
-    expect(result.current.analyzerSessionRequired).toBe(true);
-
-    let loggedInUser: AnalyzerUser | undefined;
-    await act(async () => {
-      loggedInUser = await result.current.loginAnalyzer({
-        email: "admin@wisensor.cl",
-        password: "secret",
-      });
-    });
-
-    expect(loggedInUser).toEqual(sampleAnalyzerUser);
-    expect(mockHttpPost).toHaveBeenCalledWith("/auth/login", {
-      email: "admin@wisensor.cl",
-      password: "secret",
-    });
-    expect(queryClient.getQueryData(ANALYZER_AUTH_QUERY_KEY)).toEqual(
-      sampleAnalyzerUser,
-    );
-    expect(result.current.analyzerUser).toEqual(sampleAnalyzerUser);
-    expect(result.current.analyzerSessionRequired).toBe(false);
-  });
-
-  it("signOut logs out analyzer (ignoring errors), removes query cache, clears flag, and calls betterAuth.signOut", async () => {
+  it("signOut clears analyzer query cache and calls betterAuth.signOut without /auth/logout", async () => {
     queryClient.setQueryData(ANALYZER_AUTH_QUERY_KEY, sampleAnalyzerUser);
-    mockHttpPost.mockRejectedValueOnce(new Error("Network error"));
 
     const { result } = renderHook(() => useAuthSession(), {
       wrapper: createWrapper(queryClient),
     });
-
-    act(() => {
-      emitUnauthorized();
-    });
-    expect(result.current.analyzerSessionRequired).toBe(true);
 
     await act(async () => {
       await result.current.signOut();
     });
 
-    expect(mockHttpPost).toHaveBeenCalledWith("/auth/logout", {});
     expect(queryClient.getQueryData(ANALYZER_AUTH_QUERY_KEY)).toBeUndefined();
-    expect(result.current.analyzerSessionRequired).toBe(false);
     expect(mockSignOut).toHaveBeenCalledTimes(1);
-  });
-
-  it("synchronizes analyzerSessionRequired across multiple consumers with a single onUnauthorized listener without re-rendering usePermissions", async () => {
-    mockHttpPost.mockResolvedValueOnce({ user: sampleAnalyzerUser });
-    let standalonePermRenders = 0;
-
-    const { result } = renderHook(
-      () => {
-        const consumerA = useAuthSession();
-        const consumerB = useAuthSession();
-        return { consumerA, consumerB };
-      },
-      { wrapper: createWrapper(queryClient) },
-    );
-
-    const { result: standalonePermResult } = renderHook(
-      () => {
-        standalonePermRenders += 1;
-        return usePermissions();
-      },
-      { wrapper: createWrapper(queryClient) },
-    );
-
-    expect(unauthorizedListeners.size).toBe(1);
-    const rendersBeforeUnauthorized = standalonePermRenders;
-
-    act(() => {
-      emitUnauthorized();
-    });
-
-    expect(result.current.consumerA.analyzerSessionRequired).toBe(true);
-    expect(result.current.consumerB.analyzerSessionRequired).toBe(true);
-    expect(standalonePermRenders).toBe(rendersBeforeUnauthorized);
-    expect(standalonePermResult.current.role).toBe("admin");
-
-    act(() => {
-      result.current.consumerA.clearAnalyzerSessionRequired();
-    });
-
-    expect(result.current.consumerA.analyzerSessionRequired).toBe(false);
-    expect(result.current.consumerB.analyzerSessionRequired).toBe(false);
-    expect(standalonePermRenders).toBe(rendersBeforeUnauthorized);
-
-    act(() => {
-      emitUnauthorized();
-    });
-    expect(result.current.consumerB.analyzerSessionRequired).toBe(true);
-
-    await act(async () => {
-      await result.current.consumerA.loginAnalyzer({
-        email: "admin@wisensor.cl",
-        password: "secret",
-      });
-    });
-
-    expect(result.current.consumerA.analyzerSessionRequired).toBe(false);
-    expect(result.current.consumerB.analyzerSessionRequired).toBe(false);
-    expect(result.current.consumerB.analyzerUser).toEqual(sampleAnalyzerUser);
-    expect(standalonePermResult.current.role).toBe("admin");
   });
 });
 
@@ -296,7 +157,6 @@ describe("usePermissions", () => {
   let queryClient: QueryClient;
 
   beforeEach(() => {
-    resetAnalyzerSessionStore();
     queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
@@ -322,15 +182,14 @@ describe("usePermissions", () => {
     queryClient.clear();
   });
 
-  it("computes permissions from both BetterAuth and Analyzer sessions", async () => {
+  it("computes permissions from unified BetterAuth + /auth/me role", async () => {
     mockHttpGet.mockResolvedValueOnce({
       user: { ...sampleAnalyzerUser, role: "lector" },
     });
 
-    const { result } = renderHook(
-      () => usePermissions({ checkAnalyzerSession: true }),
-      { wrapper: createWrapper(queryClient) },
-    );
+    const { result } = renderHook(() => usePermissions(), {
+      wrapper: createWrapper(queryClient),
+    });
 
     await waitFor(() => {
       expect(result.current.role).toBe("lector");

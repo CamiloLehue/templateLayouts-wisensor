@@ -1,11 +1,10 @@
-import { Suspense, lazy, useEffect, useState } from "react";
+import { Suspense, lazy, useEffect, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { IconKey } from "@tabler/icons-react";
-import { Button } from "@/components/ui";
 import { registerServiceWorker } from "@/features/profile/services/pwa";
-import { setAnalyzerSessionRequired } from "../hooks/analyzerSessionStore";
+import { useToast } from "@/libs/sonner";
+import { onUnauthorized } from "@/services/analyzerHttp";
+import { ANALYZER_AUTH_QUERY_KEY } from "../services/auth.service";
 import { useAuthSession } from "../hooks/useAuthSession";
-import { AnalyzerSessionModal } from "./AnalyzerSessionModal";
 
 const LazyReportJobsTray = lazy(() =>
   import("@/features/reports/components/ReportJobsTray").then((m) => ({
@@ -14,72 +13,46 @@ const LazyReportJobsTray = lazy(() =>
 );
 
 /**
- * Global bridge mounted by migrated analyzer pages that listens for HTTP 401
- * (`onUnauthorized`), opens `AnalyzerSessionModal` with the BetterAuth email,
- * refetches domain queries on successful authentication, and renders global
- * floating tools (re-open trigger and active report queue tray).
+ * Puente global de sesión BetterAuth: registra el Service Worker PWA tras
+ * autenticar, monta la bandeja flotante de informes (`ReportJobsTray`) e
+ * invalida la caché de perfil ante respuestas HTTP `401` sin abrir segundo login.
  */
 export function AnalyzerSessionBridge() {
+  const { isAuthenticated, analyzerUser } = useAuthSession();
   const queryClient = useQueryClient();
-  const {
-    analyzerSessionRequired,
-    analyzerUser,
-    betterUser,
-    clearAnalyzerSessionRequired,
-  } = useAuthSession({ checkAnalyzerSession: true });
-  const [dismissedAfter401, setDismissedAfter401] = useState(false);
+  const toast = useToast();
+  const swAttemptedRef = useRef(false);
+  const unauthorizedNotifiedRef = useRef(false);
 
   useEffect(() => {
-    registerServiceWorker();
-  }, []);
-
-  const [prevRequired, setPrevRequired] = useState(analyzerSessionRequired);
-  if (analyzerSessionRequired !== prevRequired) {
-    setPrevRequired(analyzerSessionRequired);
-    if (analyzerSessionRequired) {
-      setDismissedAfter401(false);
+    if (!isAuthenticated) {
+      swAttemptedRef.current = false;
+      unauthorizedNotifiedRef.current = false;
+      return;
     }
+    if (!swAttemptedRef.current) {
+      swAttemptedRef.current = true;
+      void registerServiceWorker();
+    }
+  }, [isAuthenticated]);
+
+  useEffect(() => {
+    return onUnauthorized(() => {
+      queryClient.invalidateQueries({ queryKey: ANALYZER_AUTH_QUERY_KEY });
+      if (!unauthorizedNotifiedRef.current) {
+        unauthorizedNotifiedRef.current = true;
+        toast.error("Tu sesión expiró o no es válida. Vuelve a iniciar sesión.");
+      }
+    });
+  }, [queryClient, toast]);
+
+  if (!analyzerUser) {
+    return null;
   }
 
-  const handleClose = () => {
-    setDismissedAfter401(true);
-    clearAnalyzerSessionRequired();
-  };
-
-  const handleAuthenticated = () => {
-    setDismissedAfter401(false);
-    void queryClient.invalidateQueries({
-      predicate: (query) => query.queryKey[0] !== "auth",
-    });
-  };
-
   return (
-    <>
-      <AnalyzerSessionModal
-        open={analyzerSessionRequired}
-        onClose={handleClose}
-        defaultEmail={betterUser?.email ?? ""}
-        onAuthenticated={handleAuthenticated}
-      />
-
-      {dismissedAfter401 && !analyzerSessionRequired && (
-        <div className="fixed bottom-4 right-4 z-40">
-          <Button
-            size="sm"
-            variant="solid"
-            onClick={() => setAnalyzerSessionRequired(true)}
-            leftIcon={<IconKey size={14} />}
-          >
-            Iniciar sesión en Analizador
-          </Button>
-        </div>
-      )}
-
-      {Boolean(analyzerUser) && !analyzerSessionRequired && (
-        <Suspense fallback={null}>
-          <LazyReportJobsTray />
-        </Suspense>
-      )}
-    </>
+    <Suspense fallback={null}>
+      <LazyReportJobsTray />
+    </Suspense>
   );
 }

@@ -56,30 +56,8 @@ describe("authService", () => {
       signal: controller.signal,
     });
     expect(user).toEqual(expected);
-  });
-
-  it("login() posts credentials to /auth/login and returns user", async () => {
-    const expected = makeAnalyzerUser({ role: "operador" });
-    const postSpy = vi
-      .spyOn(analyzerHttp, "post")
-      .mockResolvedValueOnce({ user: expected });
-
-    const payload = { email: "op@wisensor.cl", password: "secret" };
-    const user = await authService.login(payload);
-
-    expect(postSpy).toHaveBeenCalledWith("/auth/login", payload);
-    expect(user).toEqual(expected);
-  });
-
-  it("logout() posts empty payload to /auth/logout and resolves void", async () => {
-    const postSpy = vi
-      .spyOn(analyzerHttp, "post")
-      .mockResolvedValueOnce({ ok: true });
-
-    const result = await authService.logout();
-
-    expect(postSpy).toHaveBeenCalledWith("/auth/logout", {});
-    expect(result).toBeUndefined();
+    expect("login" in authService).toBe(false);
+    expect("logout" in authService).toBe(false);
   });
 });
 
