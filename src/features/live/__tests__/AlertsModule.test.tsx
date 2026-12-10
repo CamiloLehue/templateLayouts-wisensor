@@ -270,4 +270,28 @@ describe("Alerts module (AlertCard, AlertsTab, AlertRuleModal)", () => {
       );
     });
   });
+
+  it("resiste si /api/alerts/meta devuelve kinds como objeto legado sin romper render", async () => {
+    vi.spyOn(liveService, "getAlertMeta").mockResolvedValue({
+      kinds: {
+        ingreso_zona: { label: "Ingreso a zona", desc: "Traza dentro de zona", zone: true },
+        permanencia: { label: "Permanencia", desc: "Permanencia prolongada", zone: true },
+      } as unknown as AlertMetaResponse["kinds"],
+      severities: ["baja", "media", "alta"],
+      zone_categories: ["MODULO"],
+      classes: [{ id: "persona", label: "Persona", color: "#ef4444" }],
+    });
+    vi.spyOn(liveService, "listAlertRules").mockResolvedValue(sampleRules);
+
+    renderWithProviders(
+      <AlertRuleModal
+        open
+        onClose={vi.fn()}
+        sites={[{ id: 10, name: "Centro Quellón" }]}
+      />,
+    );
+
+    expect(await screen.findByText("Persona en módulo nocturno")).toBeInTheDocument();
+    expect(screen.getByText(/Ingreso a zona/)).toBeInTheDocument();
+  });
 });

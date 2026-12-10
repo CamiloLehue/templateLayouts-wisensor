@@ -85,6 +85,54 @@ interface RuleFormProps {
   onCancel: () => void;
 }
 
+function normalizeAlertMeta(
+  raw: AlertMetaResponse | undefined,
+): AlertMetaResponse | undefined {
+  if (!raw) return undefined;
+  const zoneKinds = new Set(["ingreso_zona", "permanencia", "aproximacion"]);
+  const rawKinds = raw.kinds as unknown;
+  let kinds: AlertMetaResponse["kinds"] = [];
+  if (Array.isArray(rawKinds)) {
+    kinds = rawKinds.map((k) => ({
+      id: String(k?.id ?? ""),
+      label: String(k?.label ?? k?.id ?? ""),
+      desc: String(k?.desc ?? ""),
+      zone: typeof k?.zone === "boolean" ? k.zone : zoneKinds.has(String(k?.id)),
+      params: Array.isArray(k?.params) ? k.params : [],
+    }));
+  } else if (rawKinds && typeof rawKinds === "object") {
+    kinds = Object.entries(rawKinds as Record<string, Record<string, unknown>>).map(
+      ([id, info]) => {
+        const rawParams = info?.params;
+        const params = Array.isArray(rawParams)
+          ? (rawParams as AlertMetaResponse["kinds"][number]["params"])
+          : rawParams && typeof rawParams === "object"
+            ? Object.entries(rawParams as Record<string, unknown>).map(([key, def]) => ({
+                key,
+                label: key,
+                default: Number(def) || 0,
+                min: 0,
+                step: 1,
+              }))
+            : [];
+        return {
+          id,
+          label: String(info?.label ?? id),
+          desc: String(info?.desc ?? info?.description ?? ""),
+          zone: typeof info?.zone === "boolean" ? info.zone : zoneKinds.has(id),
+          params,
+        };
+      },
+    );
+  }
+  return {
+    kinds,
+    severities: Array.isArray(raw.severities) ? raw.severities : [],
+    zone_categories: Array.isArray(raw.zone_categories) ? raw.zone_categories : [],
+    classes: Array.isArray(raw.classes) ? raw.classes : [],
+  };
+}
+
 function RuleForm({
   meta,
   sites,
@@ -570,12 +618,17 @@ export function AlertRuleModal({ open, onClose, sites }: AlertRuleModalProps) {
   const [editing, setEditing] = useState<RuleDraft | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
+  const normalizedMeta = useMemo(
+    () => normalizeAlertMeta(metaQuery.data),
+    [metaQuery.data],
+  );
+
   const kindLabels = useMemo(
     () =>
       Object.fromEntries(
-        (metaQuery.data?.kinds ?? []).map((k) => [k.id, k.label]),
+        (normalizedMeta?.kinds ?? []).map((k) => [k.id, k.label]),
       ),
-    [metaQuery.data],
+    [normalizedMeta],
   );
 
   const formatTargetSites = (ids: number[]) => {
@@ -626,13 +679,13 @@ export function AlertRuleModal({ open, onClose, sites }: AlertRuleModalProps) {
         <p className="py-6 text-center text-sm text-secondary">
           Cargando reglas de alerta…
         </p>
-      ) : metaQuery.isError || !metaQuery.data || rulesQuery.isError ? (
+      ) : metaQuery.isError || !normalizedMeta || rulesQuery.isError ? (
         <Alert variant="error">
           No se pudieron cargar las reglas de alerta.
         </Alert>
       ) : editing ? (
         <RuleForm
-          meta={metaQuery.data}
+          meta={normalizedMeta}
           sites={sites}
           initial={editing}
           canMutate={canMutate}
