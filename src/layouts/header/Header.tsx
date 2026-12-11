@@ -12,6 +12,31 @@ import {
   IconSearch,
 } from "@tabler/icons-react";
 import { NavLink } from "react-router";
+import {
+  useServices,
+  type ServiceHealthColor,
+} from "@/features/services-status";
+
+const SERVICE_STATUS_META: Record<
+  ServiceHealthColor,
+  { dotClass: string; textClass: string; label: string }
+> = {
+  green: {
+    dotClass: "bg-green-400",
+    textClass: "text-emerald-600 dark:text-emerald-400",
+    label: "Operativo",
+  },
+  yellow: {
+    dotClass: "bg-yellow-400",
+    textClass: "text-amber-600 dark:text-amber-300",
+    label: "Atención / en espera",
+  },
+  red: {
+    dotClass: "bg-red-400",
+    textClass: "text-rose-600 dark:text-rose-400",
+    label: "Con error / detenido",
+  },
+};
 
 const HEADER_TOOLTIPS: Record<string, string> = {
   "/live": "Mapa radar en vivo y alertas recientes por centro",
@@ -43,6 +68,10 @@ function Header({
 }) {
   const { isMobile } = useBreakpoint();
   const [isQuickOpen, setIsQuickOpen] = useState(false);
+  const { services } = useServices();
+
+
+
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -117,10 +146,32 @@ function Header({
           );
         })}
       </div>
-      <div className="px-10 flex gap-4 items-center">
-        <div className="h-1.5 w-1.5 bg-green-400 rounded-full "></div>
-        <div className="h-1.5 w-1.5 bg-amber-300 rounded-full "></div>
-        <div className="h-1.5 w-1.5 bg-green-400 rounded-full "></div>
+      <div className="px-10 flex gap-2 items-center">
+        {services.map((s) => {
+          const meta = SERVICE_STATUS_META[s.status] ?? SERVICE_STATUS_META.yellow;
+          return (
+            <div
+              key={s.id}
+              tabIndex={0}
+              aria-label={`${s.name}: ${meta.label}`}
+              className="group relative flex cursor-pointer items-center justify-center p-1 cursor-default focus:outline-none"
+            >
+              <span className={`h-1.5 w-1.5 rounded-full ${meta.dotClass}`} />
+              <div
+                role="tooltip"
+                className="pointer-events-none invisible absolute top-full left-1/2 z-50 mt-1.5 -translate-x-1/2 whitespace-nowrap rounded-lg border border-border bg-foreground/50 backdrop-blur-2xl px-2.5 py-1.5 text-xs opacity-0 shadow-lg transition-opacity duration-150 group-hover:visible group-hover:opacity-100 group-focus-visible:visible group-focus-visible:opacity-100"
+              >
+                <p className="font-medium text-primary text-xs">{s.name}</p>
+                <div className="mt-0.5 flex items-center gap-1.5">
+                  <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${meta.dotClass}`} />
+                  <span className={`text-[11px] font-medium ${meta.textClass}`}>
+                    {meta.label}
+                  </span>
+                </div>
+              </div>
+            </div>
+          );
+        })}
       </div>
       <div className="w-full flex items-center justify-between  ">
         <div className="relative border-t border-red-500 shadow px-5 flex gap-1 bg-linear-to-bl from-card to-card/10 rounded-tr-none py-1 rounded-full">

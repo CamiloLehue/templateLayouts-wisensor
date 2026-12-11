@@ -54,27 +54,27 @@
 @layer base {
   :root {
     /* Fondos (Backgrounds) */
-    --background: #f2f2f2;
-    --foreground: #e7e7e7;
+    --background: #e6ded5;
+    --foreground: #f5ece2;
     --card: #e51616;
     --contrast: #000000;
 
     /* Interacción */
-    --accent: #e2e8f0;
+    --accent: #e6ded5;
 
     /* Colores de Marca y Acción */
     --brand-100: #c2e02c;
-    --brand-200: #ff4b4b;
+    --brand-200: #d0a038;
 
     /* Textos */
     --primary: #1f2937;
     --secondary: #0a2955;
-    --foreground-100: #9ca3af;
+    --foreground-100: #c3af50;
     --contrast-100: #f2f2f2;
 
     /* Bordes y Separadores */
-    --border-100: #dedfdf;
-    --border-200: #e2e8f0;
+    --border-100: #f8f8f8;
+    --border-200: #006dfc;
   }
 
   .dark {
@@ -164,7 +164,7 @@
   }
 
   section:not([aria-label]) {
-    @apply w-full min-h-150;
+    @apply w-full;
   }
 }
 

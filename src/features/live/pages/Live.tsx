@@ -562,7 +562,6 @@ export function LivePage() {
         </div>
       </TopBar>
 
-      {/* Fila 1 Bento: 5 KPI Bento cards + Filtros rápidos de estado */}
       <div className="grid grid-cols-1 gap-3 xl:grid-cols-12">
         <div className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5 xl:col-span-7">
           {[
@@ -678,7 +677,6 @@ export function LivePage() {
         </BentoTile>
       </div>
 
-      {/* Fila 2 Bento: 8 cols Mapa 3D + 4 cols Drawer de Radares y Alertas */}
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
         <article
           aria-label="Mapa 3D en vivo"
@@ -882,7 +880,6 @@ export function LivePage() {
           </div>
         </article>
 
-        {/* Right Bento drawer: Radares / Alertas + Reglas */}
         <article
           aria-label="Radares y alertas en vivo"
           className="flex min-w-0 flex-col gap-3 rounded-2xl border border-border bg-foreground p-3.5 shadow-sm lg:col-span-4"
@@ -972,17 +969,23 @@ export function LivePage() {
                     <div
                       key={site.id}
                       className={cn(
-                        "flex flex-col gap-2 rounded-xl border bg-background/60 p-3 transition-colors",
+                        "relative flex flex-col gap-2 border bg-background/50 p-3 transition-colors",
                         isSelected
                           ? "border-brand-200 bg-background"
-                          : "border-border hover:border-accent",
+                          : "border-border hover:border-primary/40",
                       )}
-                      style={{
-                        borderLeftWidth: "3px",
-                        borderLeftColor: st.color,
-                      }}
+
                     >
-                      <div className="flex items-center justify-between gap-2">
+                      <div className="absolute -left-14 top-0  h-30 w-100 rounded-full blur-3xl opacity-10" style={{
+                        backgroundColor: st.color
+                      }}></div>
+                      <div
+                        className="pointer-events-none absolute left-0 top-0 h-full w-0.5"
+                        style={{
+                          backgroundImage: `linear-gradient(to bottom, transparent, ${st.color}, transparent)`,
+                        }}
+                      />
+                      <div className="relative flex items-center justify-between gap-2">
                         <div className="flex min-w-0 items-center gap-2">
                           <span
                             className="inline-block h-2.5 w-2.5 shrink-0 rounded-full"
@@ -1012,7 +1015,7 @@ export function LivePage() {
                         </div>
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-secondary">
+                      <div className="relative flex flex-wrap items-center gap-1.5 text-[11px] text-secondary">
                         {site.models.map((m) => (
                           <span
                             key={m}
@@ -1028,7 +1031,7 @@ export function LivePage() {
                         </span>
                       </div>
 
-                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-secondary">
+                      <div className="relative flex flex-wrap items-center justify-between gap-2 text-xs text-secondary">
                         <span>
                           <strong className="text-primary">
                             {fmtNum(site.tracks_10m)}
@@ -1059,7 +1062,7 @@ export function LivePage() {
                         </span>
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-1.5">
+                      <div className="relative flex flex-wrap items-center gap-1.5">
                         <Button
                           size="sm"
                           variant={isSelected ? "solid" : "outline"}
@@ -1070,7 +1073,7 @@ export function LivePage() {
                         </Button>
                         <Button
                           size="sm"
-                          variant="ghost"
+                          variant="outline"
                           onClick={() =>
                             navigate(`/360?site=${site.id}&mode=vivo`)
                           }
@@ -1079,7 +1082,7 @@ export function LivePage() {
                         </Button>
                         <Button
                           size="sm"
-                          variant="ghost"
+                          variant="outline"
                           onClick={() => navigate(`/360?site=${site.id}`)}
                         >
                           Análisis
